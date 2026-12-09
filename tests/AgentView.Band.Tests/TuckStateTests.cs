@@ -49,6 +49,16 @@ public sealed class TuckStateTests
     }
 
     [Fact]
+    public void PruneNullSids_drops_loaded_null_sids_without_a_card_and_keeps_chars()
+    {
+        TuckState t = TuckState.FromSave(new SaveTucked { Chars = { "mikku" }, NullSids = { "gone", "s1" } });
+        SessionCard open = Card("s1", UnitState.Working, isNull: true);
+        Assert.True(t.PruneNullSids(Members(open)));
+        Assert.Equal(new[] { "mikku", "s1" }, t.Keys.OrderBy(k => k).ToArray());
+        Assert.False(t.PruneNullSids(Members(open)));
+    }
+
+    [Fact]
     public void Calling_turning_true_releases()
     {
         var t = new TuckState();

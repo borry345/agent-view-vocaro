@@ -27,7 +27,8 @@ internal sealed class CardBandWindow : Window, IBandActions
 {
     private readonly App _host;
     private readonly HashSet<string> _expanded = new(StringComparer.Ordinal);
-    private readonly TuckState _tuck = new();
+    private TuckState _tuck = new();
+    private bool _tuckLoaded;
     private BandModel? _model;
     private ResponseWindow? _response;
     private int? _responsePid;
@@ -111,6 +112,12 @@ internal sealed class CardBandWindow : Window, IBandActions
         ArgumentNullException.ThrowIfNull(model);
         _model = model;
         SaveSettings s = _host.Settings;
+        if (!_tuckLoaded)
+        {
+            _tuck = TuckState.FromSave(_host.SavedTucked);
+            _tuckLoaded = true;
+        }
+
         long now = _host.Clock.WallMs();
         BarScope scope = s.BarScope == "everyone" ? BarScope.Everyone : BarScope.SessionsOnly;
         LabelSource label = s.LabelSource == "folder" ? LabelSource.Folder : LabelSource.Title;
@@ -119,7 +126,14 @@ internal sealed class CardBandWindow : Window, IBandActions
         CardBandPresenter.Built built = CardBandPresenter.Build(model, now, _host.Data, ui, _host.Text, this);
         if (_cards is not null)
         {
-            _tuck.AutoRelease(_cards, built.Cards);
+            if (_tuck.AutoRelease(_cards, built.Cards).Count > 0)
+            {
+                _host.SaveTuck(_tuck.ToSave());
+            }
+        }
+        else if (_tuck.PruneNullSids(built.Cards))
+        {
+            _host.SaveTuck(_tuck.ToSave());
         }
 
         _cards = built.Cards;
@@ -336,7 +350,11 @@ internal sealed class CardBandWindow : Window, IBandActions
 
     public void Tuck(string key)
     {
-        _tuck.Tuck(key, _cards?.Visible.Any(c => c.IsNull && c.Sid == key) == true);
+        if (_tuck.Tuck(key, _cards?.Visible.Any(c => c.IsNull && c.Sid == key) == true))
+        {
+            _host.SaveTuck(_tuck.ToSave());
+        }
+
         if (_model is not null)
         {
             Render(_model, true);

@@ -40,6 +40,14 @@ public sealed class TuckState
     /// <summary>Unfolds the card. True when the set changed.</summary>
     public bool Untuck(string key) => _chars.Remove(key) | _nullSids.Remove(key);
 
+    /// <summary>After a load: drops tucked null sids that have no card in the first snapshot. True when the set changed.</summary>
+    public bool PruneNullSids(BandCards current)
+    {
+        ArgumentNullException.ThrowIfNull(current);
+        IReadOnlyList<SessionCard> cards = current.Members ?? current.Visible;
+        return _nullSids.RemoveWhere(sid => !cards.Any(c => c.IsNull && c.Sid == sid)) > 0;
+    }
+
     /// <summary>Unfolds everything.</summary>
     public void Clear()
     {

@@ -239,6 +239,17 @@ public partial class App : Application
         RefreshUi();
     }
 
+    /// <summary>Tucked cards as saved (F13 R38, F14 tucked).</summary>
+    internal SaveTucked SavedTucked => (_save ?? throw new InvalidOperationException("Save is not loaded yet.")).Tucked;
+
+    /// <summary>Stores the tucked set after it changed and schedules a save. No UI refresh: the band already redrew.</summary>
+    internal void SaveTuck(SaveTucked tucked)
+    {
+        ArgumentNullException.ThrowIfNull(tucked);
+        (_save ?? throw new InvalidOperationException("Save is not loaded yet.")).Tucked = tucked;
+        _scheduler?.MarkDirty(_clock.WallMs());
+    }
+
     /// <summary>Stores the band position after a drag (physical pixels on a named screen).</summary>
     internal void SaveBandPosition(BandPosition position)
     {
@@ -256,6 +267,7 @@ public partial class App : Application
         if (result.Ok && _save is not null)
         {
             _save.Hook.InstalledAtMs = _clock.WallMs();
+            _engine?.SetHookInstalledAt(_save.Hook.InstalledAtMs);
         }
 
         NoteHookStatus(status);
@@ -510,6 +522,7 @@ public partial class App : Application
                                        Math.Max(Data.Timing.Save.DebounceSec, Data.Timing.Save.MaxDelaySec) * 1_000L, OnSaveFailed,
                                        retryMs: Data.Timing.Save.RetrySec * 1_000L);
         _engine = new Engine(Data, save, paths, _eventReader, _scanner, _scheduler, Random.Shared);
+        _engine.SetHookInstalledAt(save.Hook.InstalledAtMs > 0 ? save.Hook.InstalledAtMs : null);
         long now = onboardingNow ?? _clock.WallMs();
         if (onboardingNow is not null)
         {
@@ -624,7 +637,7 @@ public partial class App : Application
 
         // 5c order: the worker is created after the catch-up (Startup, or the first GateReopened when the gate was closed at
         // startup), so its "last sent" event cursor is the one the catch-up left behind and no cursor-only batch follows.
-        _worker = new IngestWorker(_eventReader, _scanner, _clock, Data.Timing);
+        _worker = new IngestWorker(_eventReader, _scanner, _clock, Data.Timing, new AgentWatch(new ProcessProbe()));
         _worker.Start();
         _workerStarted = true;
         _ = ConsumeAsync(_worker.Reader);
