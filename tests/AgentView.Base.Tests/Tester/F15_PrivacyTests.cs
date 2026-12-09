@@ -73,8 +73,6 @@ public sealed class F15_PrivacyTests : IDisposable
         GameData data = TestSupport.Defaults();
         var save = new SaveModel();
         save.Settings.SortKey = data.Ui.DefaultSort;
-        save.Settings.Scale = data.Ui.DefaultScale;
-        save.Settings.Overlay = data.Ui.OverlayDefault;
         var store = new SaveStore(clock, new FileMover());
         Assert.Equal(LoadStatus.Fresh, store.Load(paths).Status);
         var engine = new Engine(data, save, paths, new EmptyEvents(), new EmptyTranscripts(), new NullFlusher(), new Random(1));

@@ -28,8 +28,6 @@ public partial class SettingsWindow : Window
         HooksTab.Header = text.Get(UiKeys.SettingsTabHooks);
         AboutTab.Header = text.Get(UiKeys.SettingsTabAbout);
         SortLabel.Text = text.Get(UiKeys.SettingsSort);
-        OverlayBox.Content = text.Get(UiKeys.SettingsOverlay);
-        ScaleLabel.Text = text.Get(UiKeys.SettingsScale);
         AutostartBox.Content = text.Get(UiKeys.SettingsAutostart);
         UninstallButton.Content = text.Get(UiKeys.SettingsUninstall);
         ReinstallButton.Content = text.Get(UiKeys.SettingsReinstall);
@@ -43,8 +41,6 @@ public partial class SettingsWindow : Window
         SetHookStatus(host.LastHookStatus);
 
         SortBox.SelectionChanged += (_, _) => Change(s => s.SortKey = (string)((ComboBoxItem)SortBox.SelectedItem).Tag);
-        OverlayBox.Click += (_, _) => Change(s => s.Overlay = OverlayBox.IsChecked == true);
-        ScaleBox.SelectionChanged += (_, _) => Change(s => s.Scale = (int)((ComboBoxItem)ScaleBox.SelectedItem).Tag);
         AutostartBox.Click += (_, _) =>
         {
             bool wanted = AutostartBox.IsChecked == true;
@@ -96,22 +92,6 @@ public partial class SettingsWindow : Window
                 SortBox.SelectedItem = item;
             }
         }
-
-        foreach (int scale in ui.Scales)
-        {
-            var item = new ComboBoxItem
-            {
-                Content = _host.Text.Format(UiKeys.SettingsScaleItem, ("scale", scale.ToString(CultureInfo.InvariantCulture))),
-                Tag = scale,
-            };
-            ScaleBox.Items.Add(item);
-            if (scale == settings.Scale)
-            {
-                ScaleBox.SelectedItem = item;
-            }
-        }
-
-        OverlayBox.IsChecked = settings.Overlay;
 
         // F18: the checkbox shows the real registry value read now (falls back to the saved flag when access is disabled).
         AutostartBox.IsChecked = AutoStart.Disabled ? settings.Autostart : AutoStart.IsEnabled();

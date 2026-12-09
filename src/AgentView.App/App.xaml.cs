@@ -140,7 +140,7 @@ public partial class App : Application
             _tray.Balloon(string.Join(Environment.NewLine, DataIssues.Select(IssueText)));
         }
 
-        _store = new SaveStore(_clock, new FileMover());
+        _store = new SaveStore(_clock, new FileMover(), 100, Data.Ui.SaveDefaults);
         LoadResult loaded = _store.Load(_paths);
         AppLog.Write(LogLevel.Info, LogCategory, "Save load status: " + loaded.Status + ".");
         if (loaded.Status == LoadStatus.TooNew)
@@ -218,7 +218,7 @@ public partial class App : Application
     /// <summary>Text for a command result: the ReasonKey string, or the generic done text.</summary>
     internal string ResultText(TxResult result) => result.Ok ? Text.Get(UiKeys.CommonDone) : Text.Get(result.ReasonKey ?? "command.unknown");
 
-    /// <summary>Applies a settings change (sort, overlay, scale, autostart flag) and schedules a save.</summary>
+    /// <summary>Applies a settings change (sort, autostart flag) and schedules a save.</summary>
     internal void ChangeSettings(Action<SaveSettings> change)
     {
         ArgumentNullException.ThrowIfNull(change);
@@ -461,8 +461,10 @@ public partial class App : Application
     {
         var save = new SaveModel();
         save.Settings.SortKey = Data.Ui.DefaultSort;
-        save.Settings.Scale = Data.Ui.DefaultScale;
-        save.Settings.Overlay = Data.Ui.OverlayDefault;
+        SaveDefaults defaults = Data.Ui.SaveDefaults;
+        save.Settings.BarScope = defaults.BarScope;
+        save.Settings.LabelSource = defaults.LabelSource;
+        save.Settings.Tooltip = defaults.Tooltip;
         return save;
     }
 

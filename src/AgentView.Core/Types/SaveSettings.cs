@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace AgentView.Core.Types;
 
 /// <summary>Save settings section.</summary>
@@ -5,12 +7,6 @@ public sealed class SaveSettings
 {
     /// <summary>Selected band sort key.</summary>
     public string SortKey { get; set; } = "favorite_affection";
-
-    /// <summary>Text overlay on/off.</summary>
-    public bool Overlay { get; set; } = true;
-
-    /// <summary>Integer art scale.</summary>
-    public int Scale { get; set; } = 3;
 
     /// <summary>Saved band position or null for the default.</summary>
     public BandPosition? BandPos { get; set; }
@@ -20,4 +16,22 @@ public sealed class SaveSettings
 
     /// <summary>Start with Windows.</summary>
     public bool Autostart { get; set; }
+
+    /// <summary>Band position locked.</summary>
+    public bool BandLocked { get; set; }
+
+    /// <summary>Band stowed into the screen edge.</summary>
+    public bool BandStowed { get; set; }
+
+    /// <summary>One-time hints already shown.</summary>
+    public List<string> HintsShown { get; set; } = new();
+
+    /// <summary>"sessions_only" or "everyone".</summary>
+    public string BarScope { get; set; } = "sessions_only";
+
+    /// <summary>"title" or "folder".</summary>
+    public string LabelSource { get; set; } = "title";
+
+    /// <summary>Session tooltip on/off.</summary>
+    public bool Tooltip { get; set; } = true;
 }

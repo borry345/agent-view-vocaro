@@ -376,39 +376,36 @@
         "sort_key": {
           "type": "string"
         },
-        "overlay": {
+        "band_pos": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "band_locked": {
           "type": "boolean"
         },
-        "scale": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 8
+        "band_stowed": {
+          "type": "boolean"
         },
-        "band_pos": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "object",
-              "properties": {
-                "screen_name": {
-                  "type": "string"
-                },
-                "x": {
-                  "type": "integer"
-                },
-                "y": {
-                  "type": "integer"
-                }
-              },
-              "required": [
-                "screen_name",
-                "x",
-                "y"
-              ]
-            }
+        "hints_shown": {
+          "$ref": "#/$defs/strings"
+        },
+        "bar_scope": {
+          "enum": [
+            "sessions_only",
+            "everyone"
           ]
+        },
+        "label_source": {
+          "enum": [
+            "title",
+            "folder",
+            "session_name"
+          ]
+        },
+        "tooltip": {
+          "type": "boolean"
         },
         "band_hidden": {
           "type": "boolean"
@@ -418,6 +415,20 @@
         }
       },
       "required": []
+    },
+    "tucked": {
+      "type": "object",
+      "properties": {
+        "chars": {
+          "$ref": "#/$defs/strings"
+        },
+        "null_sids": {
+          "$ref": "#/$defs/strings"
+        }
+      }
+    },
+    "on_leave": {
+      "$ref": "#/$defs/strings"
     },
     "hook": {
       "type": "object",
@@ -437,6 +448,12 @@
     }
   },
   "$defs": {
+    "strings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "slot": {
       "type": "object",
       "properties": {

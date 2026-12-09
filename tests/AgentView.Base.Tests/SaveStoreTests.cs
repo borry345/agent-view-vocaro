@@ -158,10 +158,10 @@ public sealed class SaveStoreTests : IDisposable
         string versionBak = Path.Combine(_paths.AppDataDir, "save.v0.bak.json");
         Assert.True(File.Exists(versionBak));
         Assert.Equal(original, File.ReadAllBytes(versionBak));
-        Assert.Equal(1, result.Save!.SaveVersion);
+        Assert.Equal(3, result.Save!.SaveVersion);
         Assert.Equal(TestSupport.FixedWallMs, result.Save.Ingest.LastIngestMs);
         JsonNode written = JsonNode.Parse(File.ReadAllBytes(SavePath))!;
-        Assert.Equal(1, (int)written["save_version"]!);
+        Assert.Equal(3, (int)written["save_version"]!);
         Assert.Equal(File.ReadAllBytes(SavePath), File.ReadAllBytes(BakPath));
     }
 
@@ -223,7 +223,7 @@ public sealed class SaveStoreTests : IDisposable
         store.Load(_paths);
         Assert.True(store.Save(SampleModel()));
         string text = File.ReadAllText(SavePath, Encoding.UTF8);
-        Assert.StartsWith("{\n  \"save_version\": 1,\n", text, StringComparison.Ordinal);
+        Assert.StartsWith("{\n  \"save_version\": 3,\n", text, StringComparison.Ordinal);
         Assert.DoesNotContain("\r", text, StringComparison.Ordinal);
         Assert.EndsWith("}\n", text, StringComparison.Ordinal);
     }

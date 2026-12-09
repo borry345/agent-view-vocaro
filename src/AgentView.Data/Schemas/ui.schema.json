@@ -53,6 +53,32 @@
     "overlay_default": {
       "type": "boolean"
     },
+    "band": {
+      "type": "object",
+      "properties": {
+        "bar_scope_default": {
+          "enum": [
+            "sessions_only",
+            "everyone"
+          ]
+        },
+        "label_source_default": {
+          "enum": [
+            "title",
+            "folder"
+          ]
+        },
+        "tooltip_default": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "bar_scope_default",
+        "label_source_default",
+        "tooltip_default"
+      ],
+      "additionalProperties": false
+    },
     "bubble": {
       "type": "object",
       "properties": {

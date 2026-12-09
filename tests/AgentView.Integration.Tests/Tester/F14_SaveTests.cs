@@ -31,10 +31,10 @@ public sealed class F14_SaveTests
 
         // One JSON file with an integer version field.
         JsonObject tree = Assert.IsType<JsonObject>(JsonNode.Parse(bytes));
-        Assert.Equal(1, tree["save_version"]!.GetValue<int>());
+        Assert.Equal(3, tree["save_version"]!.GetValue<int>());
         foreach (string key in new[] { "economy", "roster", "favorites", "characters", "dorm", "furniture", "items", "session_links",
                                        "null_sessions", "folder_regulars", "cheer_cooldowns", "last_big_gift_ms", "streaks",
-                                       "ingest", "settings", "hook", "first_run_ms", "last_game_day", "sim_clock_ms" })
+                                       "ingest", "settings", "tucked", "on_leave", "hook", "first_run_ms", "last_game_day", "sim_clock_ms" })
         {
             Assert.True(tree.ContainsKey(key), "save.json is missing the key " + key);
         }
@@ -65,8 +65,9 @@ public sealed class F14_SaveTests
         Assert.Equal(new[] { "f1", "f2", "f3", "f4" }, model.Furniture!.Select(f => f.Iid));
         Assert.Contains(model.Furniture!, f => f.Iid == "f2" && f.Placed is null);
         Assert.Contains(model.Furniture!, f => f.Iid == "f3" && f.OwnerChar == "rin");
-        Assert.Equal(4, app.Save.Settings.Scale);
-        Assert.False(app.Save.Settings.Overlay);
+        Assert.True(app.Save.Settings.BandStowed);
+        Assert.False(app.Save.Settings.Tooltip);
+        Assert.Equal(new[] { "rin" }, app.Save.OnLeave);
         Assert.True(app.Save.Settings.Autostart);
         Assert.True(app.Save.Hook.Installed);
         Assert.Equal("rin", app.Save.FolderRegulars["demo"]);

@@ -385,8 +385,8 @@ public sealed class F13_BandTests
 
         save.Settings.SortKey = "name"; // the App edits Settings in place (no Engine command exists for it)
         Assert.Equal("name", rig.Engine.Snapshot().SortKey);
-        save.Settings.Overlay = false;
-        Assert.False(save.Settings.Overlay);
+        save.Settings.Tooltip = false;
+        Assert.False(save.Settings.Tooltip);
         Assert.DoesNotContain(Enum.GetNames<ChronicleType>(), n => n.Contains("Sort", StringComparison.Ordinal));
     }
 

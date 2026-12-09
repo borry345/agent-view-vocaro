@@ -34,6 +34,7 @@ public sealed class SaveStore
     private readonly IClockSource _clock;
     private readonly IFileMover _mover;
     private readonly int _retryMs;
+    private readonly SaveDefaults _defaults;
     private string? _savePath;
     private JsonObject? _tree;
     private bool _readOnly;
@@ -45,13 +46,14 @@ public sealed class SaveStore
     }
 
     /// <summary>Same as the two-argument constructor with a custom move retry delay (tests pass 0).</summary>
-    public SaveStore(IClockSource clock, IFileMover mover, int retryMs)
+    public SaveStore(IClockSource clock, IFileMover mover, int retryMs, SaveDefaults? defaults = null)
     {
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(mover);
         _clock = clock;
         _mover = mover;
         _retryMs = Math.Max(0, retryMs);
+        _defaults = defaults ?? new SaveDefaults();
     }
 
     /// <summary>Backup path next to the save (save.bak.json).</summary>
@@ -218,7 +220,7 @@ public sealed class SaveStore
         }
     }
 
-    private static Candidate Inspect(string path)
+    private Candidate Inspect(string path)
     {
         if (!File.Exists(path))
         {
@@ -272,7 +274,7 @@ public sealed class SaveStore
         {
             if (migrated)
             {
-                tree = SaveMigrations.Migrate(tree);
+                tree = SaveMigrations.Migrate(tree, _defaults);
             }
 
             IReadOnlyList<DataIssue> issues = SchemaValidator.Validate(DataFiles.Save, tree);
@@ -281,12 +283,34 @@ public sealed class SaveStore
                 return Candidate.Invalid;
             }
 
+            Tolerate(tree);
             SaveModel? model = tree.Deserialize<SaveModel>(SaveJson.Options);
             return model is null ? Candidate.Invalid : new Candidate(true, true, false, tree, model, bytes, version, migrated);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or NotSupportedException or FormatException)
         {
             return Candidate.Invalid;
+        }
+    }
+
+    // One odd UI setting must not turn the whole save into a corrupt one (F14).
+    private static void Tolerate(JsonObject tree)
+    {
+        if (tree["settings"] is not JsonObject settings)
+        {
+            return;
+        }
+
+        if (settings["band_pos"] is JsonObject pos
+            && !(pos["screen_name"] is JsonValue name && name.TryGetValue(out string? _)
+                 && pos["bottom"] is JsonValue bottom && bottom.TryGetValue(out int _)))
+        {
+            settings["band_pos"] = null;
+        }
+
+        if (settings["label_source"] is JsonValue label && label.TryGetValue(out string? source) && source == "session_name")
+        {
+            settings["label_source"] = "title";
         }
     }
 

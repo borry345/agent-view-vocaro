@@ -88,7 +88,7 @@ public partial class BandWindow : Window
     internal void ApplyScale()
     {
         _dpr = PresentationSource.FromVisual(this) is null ? 1 : VisualTreeHelper.GetDpi(this).DpiScaleX;
-        _p = BandMetrics.PhysicalScale(_host.Settings.Scale, _dpr);
+        _p = BandMetrics.PhysicalScale(_host.Data.Ui.DefaultScale, _dpr);
         _lastSignature = null;
         _placedKey = null;
         if (_model is not null)
@@ -134,7 +134,7 @@ public partial class BandWindow : Window
             UpdateHudTooltips(model);
         }
 
-        BandScene scene = BandScene.Build(model, _host.Data, _host.Text, _host.Settings.Overlay,
+        BandScene scene = BandScene.Build(model, _host.Data, _host.Text, _host.Data.Ui.OverlayDefault,
                                           _reaction, _reactionChar);
         string signature = scene.Signature + "|" + _p + "|" + _dpr.ToString(CultureInfo.InvariantCulture)
                            + "|" + model.Balance + "|" + model.GameDay;
@@ -368,7 +368,7 @@ public partial class BandWindow : Window
         NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, x, y, w, h, NativeMethods.SwpNoZOrder | NativeMethods.SwpNoActivate);
     }
 
-    // Saved screen and position when that screen still exists, clamped into its work area; else primary bottom-left (F13).
+    // Right edge of the saved screen with the saved bottom, clamped into its work area; else primary bottom-right (F13).
     private (int X, int Y) TargetPosition(int w, int h)
     {
         BandPosition? saved = _host.Settings.BandPos;
@@ -376,12 +376,12 @@ public partial class BandWindow : Window
         if (saved is null || screen is null)
         {
             System.Drawing.Rectangle wa = (WinForms.Screen.PrimaryScreen ?? WinForms.Screen.AllScreens[0]).WorkingArea;
-            return (wa.Left, wa.Bottom - h);
+            return (Math.Max(wa.Left, wa.Right - w), wa.Bottom - h);
         }
 
         System.Drawing.Rectangle area = screen.WorkingArea;
-        int x = Math.Clamp(saved.X, area.Left, Math.Max(area.Left, area.Right - w));
-        int y = Math.Clamp(saved.Y, area.Top, Math.Max(area.Top, area.Bottom - h));
+        int x = Math.Max(area.Left, area.Right - w);
+        int y = Math.Clamp(saved.Bottom - h, area.Top, Math.Max(area.Top, area.Bottom - h));
         return (x, y);
     }
 
@@ -443,6 +443,6 @@ public partial class BandWindow : Window
         }
 
         WinForms.Screen screen = WinForms.Screen.FromHandle(hwnd);
-        _host.SaveBandPosition(new BandPosition(screen.DeviceName, rect.Left, rect.Top));
+        _host.SaveBandPosition(new BandPosition(screen.DeviceName, rect.Bottom));
     }
 }

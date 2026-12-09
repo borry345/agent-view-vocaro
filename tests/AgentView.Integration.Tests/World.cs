@@ -86,8 +86,6 @@ internal sealed class World
 
         var save = new SaveModel();
         save.Settings.SortKey = data.Ui.DefaultSort;
-        save.Settings.Scale = data.Ui.DefaultScale;
-        save.Settings.Overlay = data.Ui.OverlayDefault;
 
         var probe = new FileProbe();
         var events = new EventReader(home.Paths.EventsDir, new EventCursor(null, 0, null, null), probe);

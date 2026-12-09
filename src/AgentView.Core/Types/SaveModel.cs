@@ -6,7 +6,7 @@ namespace AgentView.Core.Types;
 public sealed class SaveModel
 {
     /// <summary>Save format version.</summary>
-    public int SaveVersion { get; set; } = 1;
+    public int SaveVersion { get; set; } = 3;
 
     /// <summary>Baseline time (onboarding completion).</summary>
     public long FirstRunMs { get; set; }
@@ -67,6 +67,12 @@ public sealed class SaveModel
 
     /// <summary>User settings.</summary>
     public SaveSettings Settings { get; set; } = new();
+
+    /// <summary>Cards the user tucked away.</summary>
+    public SaveTucked Tucked { get; set; } = new();
+
+    /// <summary>Characters on leave.</summary>
+    public List<string> OnLeave { get; set; } = new();
 
     /// <summary>Hook state display copy.</summary>
     public SaveHookInfo Hook { get; set; } = new();

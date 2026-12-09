@@ -181,15 +181,6 @@ internal static class UiKeys
     /// <summary>Sort label.</summary>
     public const string SettingsSort = "ui.settings.sort";
 
-    /// <summary>Overlay checkbox.</summary>
-    public const string SettingsOverlay = "ui.settings.overlay";
-
-    /// <summary>Scale label.</summary>
-    public const string SettingsScale = "ui.settings.scale";
-
-    /// <summary>"{scale}배".</summary>
-    public const string SettingsScaleItem = "ui.settings.scale_item";
-
     /// <summary>Auto start checkbox.</summary>
     public const string SettingsAutostart = "ui.settings.autostart";
 

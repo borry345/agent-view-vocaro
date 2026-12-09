@@ -9,6 +9,11 @@
   "scales": [ 2, 3, 4 ],
   "default_scale": 3,
   "overlay_default": true,
+  "band": {
+    "bar_scope_default": "sessions_only",
+    "label_source_default": "title",
+    "tooltip_default": true
+  },
   "bubble": {
     "working": null,
     "asking": "?",
