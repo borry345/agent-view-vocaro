@@ -8,4 +8,4 @@
 - [x] 3. `error` 플래그(R44)·`ApplyFaults`·StopFailure·순서 모순 — TA1-27
 - [x] 4. `ApplyAgentExits`·`ExitCause`·소멸 퇴근 뒤 재출근 규칙 — TA1-26·31
 - [x] 5. 훅 이벤트를 본 세션만 연다·`FirstHookTs` — TA1-34
-- [ ] 6. `HookSilenceMonitor`(R46) — F16 악수·대조·설치 전 안내
+- [x] 6. `HookSilenceMonitor`(R46) — F16 악수·대조·설치 전 안내
