@@ -50,6 +50,7 @@
 - 미확인: Windows 확대 배율 125%·150% 화면, 트레이 정상 종료 때의 즉시 저장.
 - 미확인: 훅의 AOT 게시 빌드와 실행 시간, 실제 터미널에서 잡히는 `host_pid`(M25·M27).
 - 사용자가 덮어쓴 옛 `hook_mapping.json`(v1)에는 `SessionStart` 규칙이 없어 시작 사건이 활동으로 보임.
-- 카드 띠 화면 미구현(계산 로직은 Core에 있음): 끌어 옮기기, 집어넣기, 빼꼼 알림, 응답 창, 남은 시간 게이지 그리기, 높이 넘침 반영, 메뉴 동작, 메뉴 머리글 표시.
+- 카드 띠 화면 중 아직 그리지 않은 것(계산은 Core에 있음): 끌어 옮기기, 집어넣기, 빼꼼 알림, 응답 창, 남은 시간 게이지 그리기. 카드·툴팁·우클릭 메뉴는 `CardBandPresenter`로 실제 모델에 연결됨(D27).
 
 | D26 | 엔진 연결(계획 6) 임의 결정: ①`CatchupRunner.Run`에 선택 인자 `observe`(이벤트·스캔을 받는 콜백)를 추가해 따라잡기가 읽은 묶음을 `HookSilenceMonitor.Observe`로 넘김 ②`SessionTokens`는 열려 있는 세션의 라이브 `TokenDelta.Total`(메인·하위 모두)을 합산하고 세션이 닫히면 지움 ③`AskContents`는 호기별 최신 1건, `AskClose`의 `Ref`가 그 `ToolUseId`와 같을 때만 지움 ④완수 효과는 세션당 1개(새 완수가 옛것을 대체), `Tick`에서 `UntilMs` 지나면 지움 ⑤`ParseFault`·`AgentExit`는 신호 적용 뒤 순서로 처리 | 명세에 세부 순서·보관 방식이 없음 | |
+| D27 | 띠 UI 1단계 임의 결정: ①`CardBandPresenter`가 `BandModel`→`SessionCards`→렌더러→툴팁·메뉴를 한 번에 만들고, 메뉴는 `IBandActions`(답하기·터미널·숙소에서 보기·잠시 치우기·트리 펼침)만 부른다 ②툴팁 폭 128·최대 140×70은 승인된 미리보기 값 그대로(ui.json 이전 예정) ③잠시 치우기 키는 캐릭터 id, 널 캐릭터는 세션 id ④`--preview-cards`는 이제 가짜 `BandModel`로 같은 경로를 탐(`UnitState`에 완료가 없어 휴식+완수 효과로 표현) | 명세에 연결 단위·키 규칙이 없음 | |

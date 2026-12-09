@@ -25,7 +25,7 @@ internal static class CardPreview
     {
         var (data, _) = GameDataLoader.Load(Path.Combine(Path.GetTempPath(), "agentview-preview-no-override"));
         var text = new UiText(data.Strings);
-        return gallery ? Gallery(text) : Bar(text);
+        return gallery ? Gallery(text) : Bar(data, text);
     }
 
     private static SessionCard Card(string sid, string charId, string badge, string label, bool calling = false,
@@ -40,33 +40,72 @@ internal static class CardPreview
         new SubagentRow("a3", 4, RowDot.Done, "Plan", false),
     };
 
-    private static Window Bar(UiText text)
+    private sealed class PreviewActions : IBandActions
     {
-        var cards = new BandCards(new[]
+        public Action<string>? Toggle { get; set; }
+
+        public void Reply(string sid, string? aid) { }
+
+        public void OpenTerminal(int pid) { }
+
+        public void ShowInDorm(string charId) { }
+
+        public void Tuck(string key) { }
+
+        public void ToggleTree(string sid) => Toggle?.Invoke(sid);
+    }
+
+    private static SessionView Live(string sid, string cwd, UnitState state, string? tool = null, bool wait = false, int? pid = null,
+                                    params (string Aid, int N, UnitState State, string Type)[] subs)
+    {
+        var units = new List<UnitStateView> { new(sid, null, 1, state, 0, null, 0, null, false, tool) };
+        units.AddRange(subs.Select(s => new UnitStateView(sid, s.Aid, s.N, s.State, 0, null, 0, null, false, null, s.Type)));
+        return new SessionView(sid, cwd, state, 0, units, false, state, pid, wait, false, null, null);
+    }
+
+    // The same path the live band takes: BandModel -> SessionCards -> CardBandRenderer (+ tooltip and menu).
+    private static Window Bar(GameData data, UiText text)
+    {
+        var sessions = new[]
         {
-            Card("s1", "miku", "badge_working", "agentview", rows: Rows()),
-            Card("s2", "teto", "badge_asking", "a1b2c3d4", calling: true),
-            Card("s3", "rin", "badge_complete", "api-server"),
-            Card("s4", "len", "badge_working", "docs-site", rows: Rows().Take(1).ToArray()),
-        }, 3, new HudModel(1240, 1, 1, 2, false));
+            Live("s1", @"C:\work\agentview", UnitState.Working, "Edit", true, 4242,
+                 ("a1", 2, UnitState.Working, "Explore"), ("a2", 3, UnitState.Working, "general-purpose")),
+            Live("s2", @"C:\work\a1b2c3d4", UnitState.Asking, pid: 4343),
+            Live("s3", @"C:\work\api-server", UnitState.Bored),
+            Live("s4", @"C:\work\docs-site", UnitState.Working, "Grep"),
+        };
+        string[] chars = { "miku", "teto", "rin", "len" };
+        var model = new BandModel(1240, 1, 0, chars.Select((c, i) => new RosterEntry(c, i + 1, 0, "default", null, false)).ToList(),
+                                  sessions, sessions.Select((s, i) => new Assignment(s.Sid, chars[i], 0, i + 1, null)).ToList(),
+                                  new List<string>(), "favorite_affection", null, null,
+                                  Effects: new[] { new SessionEffect("s3", new CardEffect("complete", 0, long.MaxValue, 0)) });
 
         Window window = Frameless();
         window.Title = "agentview cards preview";
         var expanded = new HashSet<string>(StringComparer.Ordinal);
+        var actions = new PreviewActions();
+        var clock = new AgentView.Core.Time.SystemClock();
         void Draw()
         {
-            FrameworkElement band = CardBandRenderer.Build(cards, text, expanded, sid =>
-            {
-                if (!expanded.Remove(sid))
-                {
-                    expanded.Add(sid);
-                }
-
-                Draw();
-            });
-            Decorate(band, text, window);
+            var ui = new BandUiState(BarScope.SessionsOnly, LabelSource.Folder, new HashSet<string>(), expanded,
+                                     SystemParameters.WorkArea.Height - 40, false, 0);
+            FrameworkElement band = CardBandPresenter.Build(model, clock.WallMs(), data, ui, text, actions).Element;
+            // The HUD menu is the way to close the preview.
+            var close = new MenuItem { Header = "Close preview" };
+            close.Click += (_, _) => window.Close();
+            Descendants(band).First(e => e.Uid == "hud").ContextMenu = new ContextMenu { Items = { close } };
             window.Content = band;
         }
+
+        actions.Toggle = sid =>
+        {
+            if (!expanded.Remove(sid))
+            {
+                expanded.Add(sid);
+            }
+
+            Draw();
+        };
 
         // The bottom edge stays put, so the band grows upwards (F13).
         window.SizeChanged += (_, _) =>
@@ -125,49 +164,6 @@ internal static class CardPreview
         SizeToContent = SizeToContent.WidthAndHeight,
         ResizeMode = ResizeMode.NoResize,
     };
-
-    // Tooltip on the left of each card and the band menu (F13, F22). Menu items do nothing in the preview.
-    private static void Decorate(FrameworkElement band, UiText text, Window window)
-    {
-        foreach (FrameworkElement card in Descendants(band).Where(e => e.Uid == "card"))
-        {
-            var model = (SessionCard)card.Tag;
-            var tip = new StackPanel { Width = 128 };
-            tip.Children.Add(new TextBlock { Text = model.Label + " · " + model.FolderLabel, FontWeight = FontWeights.Bold, FontSize = 10.5 });
-            tip.Children.Add(new TextBlock { Text = text.Format("ui.card.tooltip.running", ("tool", "Edit")), FontSize = 10.5 });
-            if (model.Rows.Count > 0)
-            {
-                int working = model.Rows.Count(r => r.Dot == RowDot.Working);
-                tip.Children.Add(new TextBlock
-                {
-                    Text = text.Format("ui.card.tooltip.subagents", ("working", working.ToString()), ("total", model.Rows.Count.ToString())),
-                    FontSize = 10.5,
-                    Foreground = Brushes.DimGray,
-                });
-            }
-
-            card.ToolTip = new ToolTip { Content = tip, Placement = PlacementMode.Left, MaxWidth = 140, MaxHeight = 70 };
-
-            var menu = new ContextMenu();
-            menu.Items.Add(new MenuItem { Header = model.Label, IsEnabled = false });
-            if (model.Calling)
-            {
-                menu.Items.Add(new MenuItem { Header = text.Get("ui.card.menu.reply") });
-            }
-
-            menu.Items.Add(new MenuItem { Header = text.Get("ui.card.menu.terminal") });
-            menu.Items.Add(new Separator());
-            menu.Items.Add(new MenuItem { Header = text.Get("ui.card.menu.show_in_dorm") });
-            menu.Items.Add(new Separator());
-            menu.Items.Add(new MenuItem { Header = text.Get("ui.card.menu.tuck") });
-            card.ContextMenu = menu;
-        }
-
-        // The HUD menu is the way to close the preview.
-        var close = new MenuItem { Header = "Close preview" };
-        close.Click += (_, _) => window.Close();
-        Descendants(band).First(e => e.Uid == "hud").ContextMenu = new ContextMenu { Items = { close } };
-    }
 
     private static IEnumerable<FrameworkElement> Descendants(DependencyObject root)
     {
