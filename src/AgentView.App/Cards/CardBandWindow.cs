@@ -34,6 +34,8 @@ internal sealed class CardBandWindow : Window, IBandActions
     private string? _replySid;
     private string? _replyAid;
     private BandCards? _cards;
+    private PeekWindow? _peek;
+    private long? _peekT0;
     private double _dpr = 1;
     private double _bottom = double.NaN;
     private Point? _press;
@@ -61,6 +63,7 @@ internal sealed class CardBandWindow : Window, IBandActions
         PreviewMouseLeftButtonDown += OnPress;
         PreviewMouseMove += OnMove;
         PreviewMouseLeftButtonUp += OnRelease;
+        IsVisibleChanged += (_, _) => UpdatePeek();
     }
 
     internal bool AnimationRunning => false;
@@ -113,6 +116,7 @@ internal sealed class CardBandWindow : Window, IBandActions
             ShowReply();
         }
 
+        UpdatePeek();
         if (s.BandStowed)
         {
             Content = Handle();
@@ -122,6 +126,39 @@ internal sealed class CardBandWindow : Window, IBandActions
         FrameworkElement hud = Find(built.Element, "hud");
         hud.ContextMenu = HudMenu();
         Content = built.Element;
+    }
+
+    /// <summary>R57: shows or hides the peek alert from <see cref="PeekModel"/>; the App only keeps the period start.</summary>
+    private void UpdatePeek()
+    {
+        SaveSettings s = _host.Settings;
+        long now = _host.Clock.WallMs();
+        TimingConfig t = _host.Data.Timing;
+        PeekView? view = null;
+        if (_cards is not null && IsVisible && t.PeekPeriodSec > 0)
+        {
+            var clock = new PeekClock(_peekT0, s.BandStowed, s.BandHidden, _response is not null, false);
+            view = PeekModel.Build(_cards.Members ?? _cards.Visible, clock, now, new PeekConfig(t.PeekPeriodSec, t.PeekShowSec));
+        }
+
+        if (view is null)
+        {
+            _peekT0 = null;
+        }
+        else
+        {
+            _peekT0 ??= now;
+        }
+
+        if (view is null || !view.Shown)
+        {
+            _peek?.Hide();
+            return;
+        }
+
+        _peek ??= new PeekWindow((sid, aid) => Reply(sid, aid), () => _host.ChangeSettings(st => st.BandStowed = false));
+        WinForms.Screen screen = CurrentScreen();
+        _peek.Show(view, CurrentBottom() - (Handle().Height * _dpr), screen);
     }
 
     // ---- IBandActions ------------------------------------------------------------------------------------------------

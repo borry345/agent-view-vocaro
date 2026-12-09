@@ -142,7 +142,7 @@ internal static class CardBandRenderer
         return area;
     }
 
-    private static Brush PortraitFill(string? charId)
+    internal static Brush PortraitFill(string? charId)
     {
         int hash = 0;
         foreach (char c in charId ?? string.Empty)
