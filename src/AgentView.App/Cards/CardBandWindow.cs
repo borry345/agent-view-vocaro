@@ -1,0 +1,388 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using AgentView.App.Win32;
+using AgentView.Core.Control;
+using AgentView.Core.Layout;
+using AgentView.Core.Types;
+using Rect = AgentView.Core.Types.Rect;
+using MenuItem = System.Windows.Controls.MenuItem;
+using WinForms = System.Windows.Forms;
+
+namespace AgentView.App.Cards;
+
+/// <summary>
+/// The live band (F13, F22): one transparent topmost window on the right edge of a work area. It draws the card band through
+/// <see cref="CardBandPresenter"/>, moves vertically by dragging, stows into the edge leaving a handle (R55, R56) and keeps the
+/// bottom edge as the saved value. No game rule is computed here.
+/// </summary>
+internal sealed class CardBandWindow : Window, IBandActions
+{
+    private readonly App _host;
+    private readonly HashSet<string> _expanded = new(StringComparer.Ordinal);
+    private readonly TuckState _tuck = new();
+    private BandModel? _model;
+    private BandCards? _cards;
+    private double _dpr = 1;
+    private double _bottom = double.NaN;
+    private Point? _press;
+    private bool _dragging;
+    private StowAction _dragAction = StowAction.None;
+    private double _dragStartBottom;
+    private Point _dragStartScreen;
+
+    internal CardBandWindow(App host)
+    {
+        _host = host ?? throw new ArgumentNullException(nameof(host));
+        WindowStyle = WindowStyle.None;
+        AllowsTransparency = true;
+        Background = Brushes.Transparent;
+        Topmost = true;
+        ShowInTaskbar = false;
+        ShowActivated = false;
+        ResizeMode = ResizeMode.NoResize;
+        SizeToContent = SizeToContent.WidthAndHeight;
+        Title = "agentview";
+        UseLayoutRounding = true;
+        SourceInitialized += (_, _) => NativeMethods.AddExStyle(new WindowInteropHelper(this).Handle, NativeMethods.WsExToolWindow);
+        SizeChanged += (_, _) => Reposition();
+        DpiChanged += (_, _) => Dispatcher.BeginInvoke(new Action(ApplyScale));
+        PreviewMouseLeftButtonDown += OnPress;
+        PreviewMouseMove += OnMove;
+        PreviewMouseLeftButtonUp += OnRelease;
+    }
+
+    internal bool AnimationRunning => false;
+
+    internal void NoteReaction()
+    {
+    }
+
+    internal void ShowBand()
+    {
+        if (!IsVisible)
+        {
+            Show();
+        }
+
+        ApplyScale();
+    }
+
+    internal void ApplyScale()
+    {
+        _dpr = PresentationSource.FromVisual(this) is null ? 1 : VisualTreeHelper.GetDpi(this).DpiScaleX;
+        if (_model is not null)
+        {
+            Render(_model);
+        }
+
+        Reposition();
+    }
+
+    /// <summary>Draws a snapshot (called from the 1 s refresh and after every command).</summary>
+    internal void Render(BandModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        _model = model;
+        SaveSettings s = _host.Settings;
+        long now = _host.Clock.WallMs();
+        BarScope scope = s.BarScope == "everyone" ? BarScope.Everyone : BarScope.SessionsOnly;
+        LabelSource label = s.LabelSource == "folder" ? LabelSource.Folder : LabelSource.Title;
+        double height = AvailableHeight() / _dpr;
+        var ui = new BandUiState(scope, label, new HashSet<string>(_tuck.Keys, StringComparer.Ordinal), _expanded, height, false, 0);
+        CardBandPresenter.Built built = CardBandPresenter.Build(model, now, _host.Data, ui, _host.Text, this);
+        if (_cards is not null)
+        {
+            _tuck.AutoRelease(_cards, built.Cards);
+        }
+
+        _cards = built.Cards;
+        if (s.BandStowed)
+        {
+            Content = Handle();
+            return;
+        }
+
+        FrameworkElement hud = Find(built.Element, "hud");
+        hud.ContextMenu = HudMenu();
+        Content = built.Element;
+    }
+
+    // ---- IBandActions ------------------------------------------------------------------------------------------------
+
+    public void Reply(string sid, string? aid)
+    {
+        // The response window is the next slice of plan 7 (ResponseModel); until then the click is a no-op.
+    }
+
+    public void OpenTerminal(int pid)
+    {
+        try
+        {
+            using Process p = Process.GetProcessById(pid);
+            IntPtr h = p.MainWindowHandle;
+            if (h != IntPtr.Zero)
+            {
+                SetForegroundWindow(h);
+            }
+        }
+        catch (ArgumentException)
+        {
+            // The process already ended.
+        }
+    }
+
+    public void ShowInDorm(string charId) => _host.OpenShop(3);
+
+    public void Tuck(string key)
+    {
+        _tuck.Tuck(key, _cards?.Visible.Any(c => c.IsNull && c.Sid == key) == true);
+        if (_model is not null)
+        {
+            Render(_model);
+        }
+    }
+
+    public void ToggleTree(string sid)
+    {
+        if (!_expanded.Remove(sid))
+        {
+            _expanded.Add(sid);
+        }
+
+        if (_model is not null)
+        {
+            Render(_model);
+        }
+    }
+
+    // ---- drag, stow -------------------------------------------------------------------------------------------------
+
+    private void OnPress(object sender, MouseButtonEventArgs e)
+    {
+        _press = PointToScreen(e.GetPosition(this));
+        _dragging = false;
+        _dragAction = StowAction.None;
+    }
+
+    private void OnMove(object sender, MouseEventArgs e)
+    {
+        if (_press is not Point press || e.LeftButton != MouseButtonState.Pressed)
+        {
+            return;
+        }
+
+        Point now = PointToScreen(e.GetPosition(this));
+        double threshold = (_host.Data.Ui.Drag?.Threshold ?? 4) * _dpr;
+        if (!_dragging)
+        {
+            if (!DragGesture.Exceeds(new PointD(press.X, press.Y), new PointD(now.X, now.Y), threshold))
+            {
+                return;
+            }
+
+            _dragging = true;
+            _dragStartBottom = CurrentBottom();
+            _dragStartScreen = press;
+            _dragAction = BandStow.Decide(new BandStowInput(_host.Settings.BandStowed, _host.Settings.BandLocked, false, false,
+                                                            now.X - press.X, now.Y - press.Y));
+            CaptureMouse();
+            ApplyStow(_dragAction);
+        }
+
+        if (_dragAction == StowAction.Move)
+        {
+            _bottom = _dragStartBottom + (now.Y - _dragStartScreen.Y);
+            Reposition();
+        }
+    }
+
+    private void OnRelease(object sender, MouseButtonEventArgs e)
+    {
+        bool wasDragging = _dragging;
+        _press = null;
+        _dragging = false;
+        if (IsMouseCaptured)
+        {
+            ReleaseMouseCapture();
+        }
+
+        if (wasDragging)
+        {
+            if (_dragAction == StowAction.Move)
+            {
+                SaveBottom();
+            }
+
+            e.Handled = true;
+            return;
+        }
+
+        if (_host.Settings.BandStowed)
+        {
+            ApplyStow(BandStow.Decide(new BandStowInput(true, _host.Settings.BandLocked, false, true, 0, 0)));
+            e.Handled = true;
+        }
+    }
+
+    private void ApplyStow(StowAction action)
+    {
+        if (action is not (StowAction.Stow or StowAction.Unstow))
+        {
+            return;
+        }
+
+        bool stow = action == StowAction.Stow;
+        _host.ChangeSettings(s => s.BandStowed = stow);
+    }
+
+    private FrameworkElement Handle()
+    {
+        UiBandDefaults? b = _host.Data.Ui.Band;
+        double w = b is { HandleWidth: > 0 } ? b.HandleWidth : 14;
+        double h = b is { HandleHeight: > 0 } ? b.HandleHeight : 56;
+        return new Border
+        {
+            Width = w,
+            Height = h,
+            Background = new SolidColorBrush(Color.FromArgb(0xE0, 0x3A, 0x2E, 0x22)),
+            CornerRadius = new CornerRadius(6, 0, 0, 6),
+            Cursor = Cursors.Hand,
+            Child = new TextBlock
+            {
+                Text = "◂",
+                Foreground = Brushes.White,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            },
+        };
+    }
+
+    // ---- placement --------------------------------------------------------------------------------------------------
+
+    private WinForms.Screen CurrentScreen()
+    {
+        BandPosition? saved = _host.Settings.BandPos;
+        WinForms.Screen? screen = saved is null ? null : WinForms.Screen.AllScreens.FirstOrDefault(s => s.DeviceName == saved.ScreenName);
+        return screen ?? WinForms.Screen.PrimaryScreen ?? WinForms.Screen.AllScreens[0];
+    }
+
+    private double AvailableHeight() => CurrentScreen().WorkingArea.Height;
+
+    private double CurrentBottom()
+    {
+        if (!double.IsNaN(_bottom))
+        {
+            return _bottom;
+        }
+
+        System.Drawing.Rectangle wa = CurrentScreen().WorkingArea;
+        BandPosition? saved = _host.Settings.BandPos;
+        return saved is not null && wa.Contains(wa.Left, saved.Bottom - 1) ? saved.Bottom : wa.Bottom;
+    }
+
+    private void Reposition()
+    {
+        IntPtr hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero || ActualWidth <= 0)
+        {
+            return;
+        }
+
+        System.Drawing.Rectangle wa = CurrentScreen().WorkingArea;
+        double w = ActualWidth * _dpr;
+        double h = ActualHeight * _dpr;
+        Rect r = BandPlacement.Place(CurrentBottom(), w, h, new Rect(wa.X, wa.Y, wa.Width, wa.Height));
+        _bottom = r.Y + r.H;
+        NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, (int)Math.Round(r.X), (int)Math.Round(r.Y), (int)Math.Round(w), (int)Math.Round(h),
+                                   NativeMethods.SwpNoZOrder | NativeMethods.SwpNoActivate);
+    }
+
+    private void SaveBottom()
+    {
+        IntPtr hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero)
+        {
+            return;
+        }
+
+        WinForms.Screen screen = WinForms.Screen.FromHandle(hwnd);
+        _host.SaveBandPosition(new BandPosition(screen.DeviceName, (int)Math.Round(_bottom)));
+    }
+
+    // ---- HUD menu ---------------------------------------------------------------------------------------------------
+
+    private ContextMenu HudMenu()
+    {
+        UiText t = _host.Text;
+        var menu = new ContextMenu();
+        menu.Items.Add(Item(t.Get(UiKeys.TrayShop), () => _host.OpenShop(0)));
+        menu.Items.Add(Item(t.Get(UiKeys.TrayDorm), () => _host.OpenShop(3)));
+        menu.Items.Add(Item(t.Get(UiKeys.TrayRecruit), () => _host.OpenShop(4)));
+        menu.Items.Add(Item(t.Get(UiKeys.TraySettings), () => _host.OpenSettings(false)));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(Item(t.Get(UiKeys.TrayHideBand), () => _host.ToggleBandHidden()));
+        return menu;
+    }
+
+    private static MenuItem Item(string header, Action click)
+    {
+        var item = new MenuItem { Header = header };
+        item.Click += (_, _) => click();
+        return item;
+    }
+
+    private static FrameworkElement Find(DependencyObject root, string uid)
+    {
+        foreach (object child in LogicalTreeHelper.GetChildren(root))
+        {
+            if (child is FrameworkElement fe)
+            {
+                if (fe.Uid == uid)
+                {
+                    return fe;
+                }
+
+                FrameworkElement? deeper = TryFind(fe, uid);
+                if (deeper is not null)
+                {
+                    return deeper;
+                }
+            }
+        }
+
+        return (FrameworkElement)root;
+    }
+
+    private static FrameworkElement? TryFind(DependencyObject root, string uid)
+    {
+        foreach (object child in LogicalTreeHelper.GetChildren(root))
+        {
+            if (child is FrameworkElement fe)
+            {
+                if (fe.Uid == uid)
+                {
+                    return fe;
+                }
+
+                FrameworkElement? deeper = TryFind(fe, uid);
+                if (deeper is not null)
+                {
+                    return deeper;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+}

@@ -61,7 +61,7 @@ public partial class App : Application
     private long _nextHookCheckMono;
     private DispatcherTimer? _tick;
     private TrayIcon? _tray;
-    private BandWindow? _band;
+    private Cards.CardBandWindow? _band;
     private OnboardingWindow? _onboarding;
     private InstallGuideWindow? _guide;
     private SettingsWindow? _settings;
@@ -516,7 +516,7 @@ public partial class App : Application
             _engine.CompleteOnboarding(now);
         }
 
-        _band = new BandWindow(this);
+        _band = new Cards.CardBandWindow(this);
         _tray?.SetRunning(true);
         NoteHookStatus(status);
         if (status == HookStatus.Ok)

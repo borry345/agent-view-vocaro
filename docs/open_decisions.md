@@ -54,3 +54,11 @@
 
 | D26 | 엔진 연결(계획 6) 임의 결정: ①`CatchupRunner.Run`에 선택 인자 `observe`(이벤트·스캔을 받는 콜백)를 추가해 따라잡기가 읽은 묶음을 `HookSilenceMonitor.Observe`로 넘김 ②`SessionTokens`는 열려 있는 세션의 라이브 `TokenDelta.Total`(메인·하위 모두)을 합산하고 세션이 닫히면 지움 ③`AskContents`는 호기별 최신 1건, `AskClose`의 `Ref`가 그 `ToolUseId`와 같을 때만 지움 ④완수 효과는 세션당 1개(새 완수가 옛것을 대체), `Tick`에서 `UntilMs` 지나면 지움 ⑤`ParseFault`·`AgentExit`는 신호 적용 뒤 순서로 처리 | 명세에 세부 순서·보관 방식이 없음 | |
 | D27 | 띠 UI 1단계 임의 결정: ①`CardBandPresenter`가 `BandModel`→`SessionCards`→렌더러→툴팁·메뉴를 한 번에 만들고, 메뉴는 `IBandActions`(답하기·터미널·숙소에서 보기·잠시 치우기·트리 펼침)만 부른다 ②툴팁 폭 128·최대 140×70은 승인된 미리보기 값 그대로(ui.json 이전 예정) ③잠시 치우기 키는 캐릭터 id, 널 캐릭터는 세션 id ④`--preview-cards`는 이제 가짜 `BandModel`로 같은 경로를 탐(`UnitState`에 완료가 없어 휴식+완수 효과로 표현) | 명세에 연결 단위·키 규칙이 없음 | |
+
+## D28 — 실제 띠 창 `CardBandWindow` (계획 7 둘째 조각)
+- 임의 결정: 1세대 `BandWindow`는 `App`에서만 떼고 파일은 남겼다(`BandScene`·`BandRenderer`·`UnitMenu`가 테스트와 얽혀 있어 삭제하지 않는다). 정리는 계획 8에서 한다.
+- 임의 결정: 잠시 치우기(`TuckState`)는 창 안 메모리에만 둔다. 저장(`SaveModel.Tucked`) 연결은 계획 8.
+- 임의 결정: 답하기(`Reply`)는 응답 창을 만들 때까지 아무것도 하지 않는다. 터미널은 `host_pid`의 주 창을 앞으로 가져온다(창이 없으면 무시).
+- 임의 결정: 집어넣은 상태의 손잡이는 `ui.json` `handle_width/height`(없으면 14×56)의 어두운 막대와 `◂`이다. 목업 모양과의 비교는 아직 안 했다.
+- 임의 결정: HUD 우클릭 메뉴는 상점·숙소·모집·설정·띠 숨기기(트레이 메뉴와 같은 키). 위치 잠금 토글은 아직 메뉴에 없다.
+- 미검증: 실제 창의 끌기·집어넣기·여러 모니터·125%/150% 확대는 눈으로 확인하지 못했다(결정 로직은 `BandStow`·`DragGesture` 테스트가 덮는다).
