@@ -137,12 +137,15 @@ public sealed class SessionTracker
                 CaptureMeta(entry, ev);
                 entry.LastEventTs = Math.Max(entry.LastEventTs, ev.Ts);
                 Close(entry, ev.Ts, changes);
+                entry.SessionEndTs = ev.Ts;
             }
 
             return Filter(changes, mode);
         }
 
+        bool late = entry != null && !entry.IsOpen && entry.SessionEndTs is long endedAt && ev.Ts < endedAt;
         entry = EnsureOpen(entry, ev.Sid, ev.Ts, changes);
+        entry.Error |= late;
         CaptureCwd(entry, ev.Cwd);
         CaptureMeta(entry, ev);
         entry.LastEventTs = Math.Max(entry.LastEventTs, ev.Ts);
@@ -171,6 +174,32 @@ public sealed class SessionTracker
         }
 
         return Filter(changes, mode);
+    }
+
+    /// <summary>R44: a transcript line that is not the last one failed to parse (Aid null = the session's main file, else that
+    /// sub-agent's file). Sets the error flag on an open session or a live unit; unknown or closed sessions are ignored.
+    /// The flag is not a state, so no change is returned.</summary>
+    public IReadOnlyList<SessionChange> ApplyFaults(IReadOnlyList<ParseFault> faults, long nowMs)
+    {
+        ArgumentNullException.ThrowIfNull(faults);
+        foreach (ParseFault fault in faults)
+        {
+            if (!IsTracked(fault.Sid) || !_sessions.TryGetValue(fault.Sid, out Entry? entry) || !entry.IsOpen)
+            {
+                continue;
+            }
+
+            if (fault.Aid == null)
+            {
+                entry.Error = true;
+            }
+            else if (entry.Units.TryGetValue(fault.Aid, out Unit? unit))
+            {
+                unit.Error = true;
+            }
+        }
+
+        return Array.Empty<SessionChange>();
     }
 
     /// <summary>Applies thresholds due at nowMs to every open session (bored, off duty, sub-agent expiry). Threshold closes carry
@@ -412,6 +441,7 @@ public sealed class SessionTracker
                 break;
             case ActionTurnEndError:
                 EnterHumming(entry, ev.Ts, ev.Ts, changes, completed: false);
+                entry.Error = true;
                 break;
             default:
                 MainActivity(entry, ev.Ts, changes);
@@ -439,6 +469,7 @@ public sealed class SessionTracker
         {
             case ActionUnitAdd:
                 entry.LastSubStartTs = Math.Max(entry.LastSubStartTs, ev.Ts);
+                entry.SeenStarts.Add(aid);
                 if (unit == null)
                 {
                     // A finished row keeps its number only while nobody else took it (R39); finished rows reserve nothing.
@@ -467,6 +498,10 @@ public sealed class SessionTracker
                     {
                         EnterHumming(entry, ev.Ts, ev.Ts, changes);
                     }
+                }
+                else if (!string.IsNullOrEmpty(ev.AgentType) && !entry.SeenStarts.Contains(aid))
+                {
+                    entry.Error = true;
                 }
 
                 break;
@@ -542,6 +577,7 @@ public sealed class SessionTracker
             {
                 entry.LastActivityTs = Math.Max(entry.LastActivityTs, ts);
                 entry.PendingTurnEndTs = null;
+                entry.Error = false;
                 SetMain(entry, UnitState.Working, ts, changes);
             }
 
@@ -575,6 +611,9 @@ public sealed class SessionTracker
             entry.OpenTools.Clear();
             entry.DeferredStopTs = null;
             entry.DoneUnits.Clear();
+            entry.SeenStarts.Clear();
+            entry.Error = false;
+            entry.SessionEndTs = null;
             entry.LastActivityTs = ts;
             entry.LastEventTs = Math.Max(entry.LastEventTs, ts);
             entry.LastSubTs = long.MinValue;
@@ -662,6 +701,8 @@ public sealed class SessionTracker
         entry.OpenAsks.Clear();
         entry.DeferredStopTs = null;
         entry.DoneUnits.Clear();
+        entry.Error = false;
+        entry.SessionEndTs = null;
         entry.PendingTurnEndTs = null;
         entry.Main = UnitState.OffDuty;
         changes.Add(new SessionChange(ChangeKind.Closed, entry.Sid, null, ts, UnitState.OffDuty, previous));
@@ -753,17 +794,17 @@ public sealed class SessionTracker
         UnitState displayed = main == UnitState.Humming && subWorking ? UnitState.Working : main;
         var units = new List<UnitStateView>
         {
-            new(entry.Sid, null, 1, displayed, entry.LastEventTs, null, entry.MainSince, entry.Permissions.Latest, false,
+            new(entry.Sid, null, 1, displayed, entry.LastEventTs, null, entry.MainSince, entry.Permissions.Latest, entry.Error,
                 CurrentToolOf(entry.OpenTools)),
         };
         units.AddRange(entry.Units.Values
             .OrderBy(u => u.Number)
             .Select(u => new UnitStateView(entry.Sid, u.Aid, u.Number, u.State, u.LastTs, null, u.Since, u.Permissions.Latest,
-                false, CurrentToolOf(u.OpenTools), u.AgentType)));
+                u.Error, CurrentToolOf(u.OpenTools), u.AgentType)));
         bool wait = displayed == UnitState.Working && entry.Units.Count > 0
             && (entry.DeferredStopTs != null || main == UnitState.Humming || entry.LastMainTs < entry.LastSubStartTs);
         return new SessionView(entry.Sid, entry.Cwd, main, entry.LastEventTs, units, entry.Headless, displayed,
-            entry.HostPid, wait, false, entry.SessionTitle, entry.DoneUnits.Select(d => d.Aid).ToList());
+            entry.HostPid, wait, entry.Error, entry.SessionTitle, entry.DoneUnits.Select(d => d.Aid).ToList());
     }
 
     private sealed class Entry
@@ -818,6 +859,14 @@ public sealed class SessionTracker
 
         public bool PendingTurnEndInterrupted { get; set; }
 
+        // R44: shown as a badge/dot, never a state. Raised by StopFailure, parse faults and event-order contradictions.
+        public bool Error { get; set; }
+
+        // A SessionEnd closes the session at this ts; an older-ts event arriving later is an order contradiction (R44 b).
+        public long? SessionEndTs { get; set; }
+
+        public HashSet<string> SeenStarts { get; } = new(StringComparer.Ordinal);
+
         public int? HostPid { get; set; }
 
         public string? SessionTitle { get; set; }
@@ -847,6 +896,8 @@ public sealed class SessionTracker
         public string? AgentType { get; set; }
 
         public long Since { get; set; }
+
+        public bool Error { get; set; }
     }
 
     // Per-unit PermissionRequest multiset (TA1-2) plus arrival order, so the newest still-open tool name can be shown.
