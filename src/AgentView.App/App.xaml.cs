@@ -104,6 +104,17 @@ public partial class App : Application
             return;
         }
 
+#if DEBUG
+        string? preview = e.Args.FirstOrDefault(a => a.StartsWith(Cards.CardPreview.Switch, StringComparison.Ordinal));
+        if (preview is not null)
+        {
+            Window window = Cards.CardPreview.Create(preview.EndsWith("=all", StringComparison.Ordinal));
+            window.Closed += (_, _) => Shutdown(0);
+            window.Show();
+            return;
+        }
+
+#endif
         _single = SingleInstance.TryStart();
         if (_single is null)
         {
