@@ -122,7 +122,7 @@ internal sealed class CardBandWindow : Window, IBandActions
         BarScope scope = s.BarScope == "everyone" ? BarScope.Everyone : BarScope.SessionsOnly;
         LabelSource label = s.LabelSource == "folder" ? LabelSource.Folder : LabelSource.Title;
         double height = AvailableHeight() / _dpr;
-        var ui = new BandUiState(scope, label, new HashSet<string>(_tuck.Keys, StringComparer.Ordinal), _expanded, height, false, 0);
+        var ui = new BandUiState(scope, label, new HashSet<string>(_tuck.Keys, StringComparer.Ordinal), _expanded, height, false, _host.UnresolvedIssues);
         CardBandPresenter.Built built = CardBandPresenter.Build(model, now, _host.Data, ui, _host.Text, this);
         if (_cards is not null)
         {
@@ -440,7 +440,48 @@ internal sealed class CardBandWindow : Window, IBandActions
         {
             ApplyStow(BandStow.Decide(new BandStowInput(true, _host.Settings.BandLocked, false, true, 0, 0)));
             e.Handled = true;
+            return;
         }
+
+        switch (ChipUidAt(e.OriginalSource as DependencyObject))
+        {
+            case "app_warning":
+                _host.OpenSettings(true);
+                e.Handled = true;
+                break;
+            case "tucked_chip":
+                UntuckAll();
+                e.Handled = true;
+                break;
+        }
+    }
+
+    /// <summary>TA13-27: the tucked count chip unfolds every card.</summary>
+    public void UntuckAll()
+    {
+        _tuck.Clear();
+        _host.SaveTuck(_tuck.ToSave());
+        if (_model is not null)
+        {
+            Render(_model, true);
+        }
+    }
+
+    private static string? ChipUidAt(DependencyObject? node)
+    {
+        while (node is not null)
+        {
+            if (node is FrameworkElement { Uid: "app_warning" or "tucked_chip" } fe)
+            {
+                return fe.Uid;
+            }
+
+            node = node is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+                ? System.Windows.Media.VisualTreeHelper.GetParent(node)
+                : LogicalTreeHelper.GetParent(node);
+        }
+
+        return null;
     }
 
     private void ApplyStow(StowAction action)

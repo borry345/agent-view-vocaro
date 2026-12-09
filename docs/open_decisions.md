@@ -114,3 +114,9 @@
 - `IngestWorker`는 `AgentExits`와 `EventPolled`를 이미 채운다(코드 확인). 앱이 `AgentWatch`를 넘기지 않아 종료 감시가 꺼져 있던 것을 `new AgentWatch(new ProcessProbe())`로 연결했다.
 - 훅 설치 시각을 시작 때와 설치 직후 `Engine.SetHookInstalledAt`에 넘긴다(훅 무응답 판정용).
 - 아직 안 한 것: 앱 이상 장부(`AppIssueBook`)의 App 연결과 HUD 경고 수, 전체 화면 감지, 1세대 창 정리, 훅 NativeAOT·시작 시간.
+
+## D36. 앱 이상 장부 연결과 HUD 칩 클릭 (계획 8)
+
+- `App`이 `AppIssueBook`을 하나 갖는다. 올리는 곳: 시작 때 사용자 데이터 문제(`data_file`), 저장 복구·새로 시작(`save_load`), 매 게임 틱의 저장 실패(`save_write`, `LastSaveFailed`가 풀리면 해제), 훅 침묵 판정(`AppIssueSync.HookSilence`, 켜지면 올리고 꺼지면 해제). HUD 경고 수는 `UnresolvedCount`다.
+- `⚠` 칩을 누르면 설정 창(정보 탭)을 열고, `◂N` 칩을 누르면 접은 카드를 모두 펼친다(TA13-27). 칩 클릭은 단위 테스트가 없고(WPF 창 안), 스크린샷으로도 확인하지 않았다.
+- **아직 안 한 것:** 이상 요약 키(`ui.issue.*`)의 표시 문구와 설정 창 정보 탭의 목록·동작 버튼(폴더 열기, 기본값 복원, 다시 시도, 훅 다시 설치)은 만들지 않았다. 지금은 수만 센다.

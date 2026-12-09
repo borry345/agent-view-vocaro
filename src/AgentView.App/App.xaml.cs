@@ -46,6 +46,7 @@ public partial class App : Application
     private GameData? _data;
     private UiText? _text;
     private SaveStore? _store;
+    private readonly Core.Issues.AppIssueBook _issues = new();
     private SaveModel? _save;
     private SpriteSheets? _sprites;
     private HookInstaller? _installer;
@@ -146,6 +147,13 @@ public partial class App : Application
         _text = new UiText(Data.Strings);
         AppLog.Write(LogLevel.Info, LogCategory, "Data loaded; user data issues: " + DataIssues.Count + ".");
         _tray = new TrayIcon(this);
+        foreach (DataIssue di in DataIssues)
+        {
+            _issues.Raise(Core.Issues.AppIssueKind.DataFile, "ui.issue.data_file",
+                          new[] { new KeyValuePair<string, string>("file", di.FileName), new KeyValuePair<string, string>("path", di.FirstErrorPath) },
+                          _clock.WallMs());
+        }
+
         if (DataIssues.Count > 0)
         {
             _tray.Balloon(string.Join(Environment.NewLine, DataIssues.Select(IssueText)));
@@ -168,6 +176,12 @@ public partial class App : Application
         else if (loaded.Status == LoadStatus.Fresh && loaded.NoticeKey is not null)
         {
             NoticeDialog.ShowModal(this, Text.Get(loaded.NoticeKey));
+        }
+
+        if (loaded.NoticeKey is not null && loaded.Status is LoadStatus.Restored or LoadStatus.Fresh)
+        {
+            _issues.Raise(Core.Issues.AppIssueKind.SaveLoad, "ui.issue.save_load",
+                          new[] { new KeyValuePair<string, string>("status", loaded.Status.ToString()) }, _clock.WallMs());
         }
 
         _save = loaded.Save ?? FreshSave();
@@ -197,6 +211,9 @@ public partial class App : Application
     internal string IssueText(DataIssue issue) => issue.PeerFileName is null
         ? Text.Format("data.issue.notice", ("file", issue.FileName), ("path", issue.FirstErrorPath))
         : Text.Format("data.issue.notice_peer", ("file", issue.FileName), ("path", issue.FirstErrorPath), ("peer", issue.PeerFileName));
+
+    /// <summary>Unresolved app issues (R43): the HUD warning count.</summary>
+    internal int UnresolvedIssues => _issues.UnresolvedCount;
 
     /// <summary>Current snapshot (Engine.Snapshot), or null before onboarding completes.</summary>
     internal BandModel? Snapshot() => _engine?.Snapshot();
@@ -684,6 +701,16 @@ public partial class App : Application
         long now = _clock.WallMs();
         long mono = _clock.MonoMs();
         _engine.Tick(now, mono);
+        Core.Issues.AppIssueSync.HookSilence(_issues, _engine.Snapshot().HookSilence, now);
+        if (_scheduler.LastSaveFailed)
+        {
+            _issues.Raise(Core.Issues.AppIssueKind.SaveWrite, "ui.issue.save_write", System.Array.Empty<KeyValuePair<string, string>>(), now);
+        }
+        else
+        {
+            _issues.ResolveKind(Core.Issues.AppIssueKind.SaveWrite, now);
+        }
+
         if (_scheduler.Due(now))
         {
             _scheduler.FlushNow();
