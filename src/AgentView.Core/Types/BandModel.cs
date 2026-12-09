@@ -8,7 +8,8 @@ namespace AgentView.Core.Types;
 /// currently shown; Chat = current chatter line; LastReaction (+ LastReactionCharId) = last interaction reaction;
 /// GameDay = displayed game day; RecentlyClosed = sessions still shown with the off-duty overlay;
 /// RecruitCandidates = pool characters that can be recruited now (Roster.Candidates); Effects = timed card effects (runtime);
-/// OnLeave = characters on leave.
+/// OnLeave = characters on leave; AskContents = latest AskUserQuestion content per unit (key sid|aid, runtime);
+/// SessionTokens = live token sum per open session (runtime); HookSilence = R46 verdict.
 /// </summary>
 public sealed record BandModel(long Balance, int DormGrade, int Comfort, IReadOnlyList<RosterEntry> Roster,
                                IReadOnlyList<SessionView> Sessions, IReadOnlyList<Assignment> Assignments,
@@ -19,4 +20,6 @@ public sealed record BandModel(long Balance, int DormGrade, int Comfort, IReadOn
                                ChatLine? Chat = null, Reaction? LastReaction = null, string? LastReactionCharId = null,
                                long GameDay = 1, IReadOnlyList<ClosedSessionView>? RecentlyClosed = null,
                                IReadOnlyList<string>? RecruitCandidates = null,
-                               IReadOnlyList<SessionEffect>? Effects = null, IReadOnlyList<string>? OnLeave = null);
+                               IReadOnlyList<SessionEffect>? Effects = null, IReadOnlyList<string>? OnLeave = null,
+                               IReadOnlyDictionary<string, AskContent>? AskContents = null,
+                               IReadOnlyDictionary<string, long>? SessionTokens = null, HookSilenceView? HookSilence = null);

@@ -51,3 +51,5 @@
 - 미확인: 훅의 AOT 게시 빌드와 실행 시간, 실제 터미널에서 잡히는 `host_pid`(M25·M27).
 - 사용자가 덮어쓴 옛 `hook_mapping.json`(v1)에는 `SessionStart` 규칙이 없어 시작 사건이 활동으로 보임.
 - 카드 띠 화면 미구현(계산 로직은 Core에 있음): 끌어 옮기기, 집어넣기, 빼꼼 알림, 응답 창, 남은 시간 게이지 그리기, 높이 넘침 반영, 메뉴 동작, 메뉴 머리글 표시.
+
+| D26 | 엔진 연결(계획 6) 임의 결정: ①`CatchupRunner.Run`에 선택 인자 `observe`(이벤트·스캔을 받는 콜백)를 추가해 따라잡기가 읽은 묶음을 `HookSilenceMonitor.Observe`로 넘김 ②`SessionTokens`는 열려 있는 세션의 라이브 `TokenDelta.Total`(메인·하위 모두)을 합산하고 세션이 닫히면 지움 ③`AskContents`는 호기별 최신 1건, `AskClose`의 `Ref`가 그 `ToolUseId`와 같을 때만 지움 ④완수 효과는 세션당 1개(새 완수가 옛것을 대체), `Tick`에서 `UntilMs` 지나면 지움 ⑤`ParseFault`·`AgentExit`는 신호 적용 뒤 순서로 처리 | 명세에 세부 순서·보관 방식이 없음 | |

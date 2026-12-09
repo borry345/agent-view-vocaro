@@ -37,6 +37,11 @@ public sealed class Engine
     private readonly long _chatShowMs;
     private readonly long _overlayMs;
     private readonly List<ClosedSessionView> _recentlyClosed = new();
+    private readonly List<SessionEffect> _effects = new();
+    private readonly Dictionary<string, AskContent> _asks = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, long> _sessionTokens = new(StringComparer.Ordinal);
+    private readonly HookSilenceMonitor _hookSilence;
+    private readonly long _completeEffectMs;
     private Clocks _clocks;
     private Reaction? _lastReaction;
     private string? _lastReactionCharId;
@@ -75,6 +80,8 @@ public sealed class Engine
         _closeFallbackMs = _graceMs + (2L * data.Timing.Poll.TranscriptsSec * 1_000L);
         _chatShowMs = data.Chronicle.Subtitle.DisplaySec * 1_000L;
         _overlayMs = data.Timing.OffDutyCardMin * 60_000L;
+        _completeEffectMs = data.Timing.CompleteEffectSec * 1_000L;
+        _hookSilence = new HookSilenceMonitor(data.Timing);
         _clocks = NewClocks();
         _now = save.FirstRunMs;
     }
@@ -91,6 +98,10 @@ public sealed class Engine
     /// <summary>Startup catch-up: clamps future save times (F19), runs CatchupRunner.Run with the constructor's sources, clears
     /// gate_closed_at and marks the save dirty. Returns the catch-up report.</summary>
     public CatchupReport Startup(long now) => RunCatchup(now);
+
+    /// <summary>Install time from install_state.json for the hook-silence monitor (R46); the App calls it at start and after
+    /// (re)install. Engine does not know the Installer.</summary>
+    public void SetHookInstalledAt(long? installedAtMs) => _hookSilence.SetInstalledAt(installedAtMs);
 
     /// <summary>
     /// Applies one ingest batch (F1 K1 order): (1) events stably sorted by ts, each through ApplyEvent(Live) and its
@@ -126,6 +137,18 @@ public sealed class Engine
             List<TranscriptSignal> signals = scan.Signals.OrderBy(s => s.Ts).ToList();
             Process(State.Sessions.ApplySignals(signals, ApplyMode.Live), scan);
         }
+
+        if (scan.Faults is { Count: > 0 })
+        {
+            State.Sessions.ApplyFaults(scan.Faults, _now);
+        }
+
+        if (batch.AgentExits is { Count: > 0 })
+        {
+            Process(State.Sessions.ApplyAgentExits(batch.AgentExits, _now), scan);
+        }
+
+        ObserveBandRuntime(batch);
 
         var ready = new List<TokenDelta>();
         var lateClosed = new List<TokenDelta>();
@@ -205,6 +228,7 @@ public sealed class Engine
         if (!gateClosed)
         {
             Process(State.Sessions.Tick(wallMs), null);
+            _effects.RemoveAll(e => e.Effect.UntilMs <= wallMs);
             SettleOverdueTurns(wallMs);
             CheckUpgrade(wallMs);
             State.Characters.SimTick(simMs, UnitStatesWithChars(), State.Economy.Comfort());
@@ -224,6 +248,7 @@ public sealed class Engine
             }
         }
 
+        _hookSilence.Tick(wallMs);
         State.Chronicle.Subtitles.Tick(monoMs);
         if (_dirty)
         {
@@ -493,7 +518,50 @@ public sealed class Engine
             _lastReactionCharId,
             Math.Max(1, _save.LastGameDay),
             _recentlyClosed.OrderBy(c => c.ClosedAtMs).ThenBy(c => c.Sid, StringComparer.Ordinal).ToList(),
-            State.Roster.Candidates());
+            State.Roster.Candidates(),
+            _effects.ToList(),
+            _save.OnLeave.ToList(),
+            new Dictionary<string, AskContent>(_asks, StringComparer.Ordinal),
+            new Dictionary<string, long>(_sessionTokens, StringComparer.Ordinal),
+            _hookSilence.View());
+    }
+
+    // Runtime-only band inputs of one ingest round (not saved): hook-silence feed, ask contents, live token sums.
+    private void ObserveBandRuntime(IngestBatch batch)
+    {
+        ScanBatch scan = batch.Scan;
+        _hookSilence.Observe(batch.Events, scan, _now, batch.EventPolled);
+        foreach (AskContent ask in scan.AskContents ?? Array.Empty<AskContent>())
+        {
+            _asks[AskKey(ask.Sid, ask.Aid)] = ask;
+        }
+
+        foreach (TranscriptSignal sig in scan.Signals.Where(s => s.Kind == SignalKind.AskClose))
+        {
+            string key = AskKey(sig.Sid, sig.Aid);
+            if (_asks.TryGetValue(key, out AskContent? ask) && ask.ToolUseId == sig.Ref)
+            {
+                _asks.Remove(key);
+            }
+        }
+
+        var open = State.Sessions.View().Select(v => v.Sid).ToHashSet(StringComparer.Ordinal);
+        foreach (TokenDelta delta in scan.Deltas.Where(d => open.Contains(d.Sid)))
+        {
+            _sessionTokens[delta.Sid] = _sessionTokens.GetValueOrDefault(delta.Sid) + delta.Total;
+        }
+    }
+
+    private static string AskKey(string sid, string? aid) => sid + "|" + (aid ?? string.Empty);
+
+    private void DropRuntime(string sid)
+    {
+        _effects.RemoveAll(e => e.Sid == sid);
+        _sessionTokens.Remove(sid);
+        foreach (string key in _asks.Keys.Where(k => k.StartsWith(sid + "|", StringComparison.Ordinal)).ToList())
+        {
+            _asks.Remove(key);
+        }
     }
 
     /// <summary>Records the gate close time (R6: simulation stops while closed).</summary>
@@ -501,6 +569,7 @@ public sealed class Engine
     {
         _now = now;
         _save.GateClosedAt = now;
+        _hookSilence.GateClosed();
         _flusher.MarkDirty(now);
     }
 
@@ -542,7 +611,8 @@ public sealed class Engine
         _now = now;
         ClampFutureTimes(now);
         State.Assigner.SetAssignable(State.Roster.Assignable());
-        CatchupReport report = CatchupRunner.Run(State, _events, _transcripts, _flusher, now);
+        CatchupReport report = CatchupRunner.Run(State, _events, _transcripts, _flusher, now,
+            (events, scan) => _hookSilence.Observe(events, scan, now, afterEventPoll: true));
         State.ScheduleOrphanLinkExpiry(now);
         _save.GateClosedAt = null;
         _flusher.MarkDirty(now);
@@ -563,6 +633,7 @@ public sealed class Engine
                     HandleOpened(change, scan);
                     break;
                 case ChangeKind.Closed when change.Aid is null:
+                    DropRuntime(change.Sid);
                     HandleClosed(change);
                     break;
                 case ChangeKind.TurnEnd when change.Aid is null:
@@ -575,6 +646,11 @@ public sealed class Engine
                         }
                     }
 
+                    break;
+                case ChangeKind.TurnCompleted when change.Aid is null:
+                    _effects.RemoveAll(e => e.Sid == change.Sid);
+                    _effects.Add(new SessionEffect(change.Sid,
+                        new CardEffect("complete", change.Ts, change.Ts + _completeEffectMs, change.Ts)));
                     break;
                 case ChangeKind.FirstWait when change.Aid is null:
                     HandleFirstWait(change);
@@ -649,7 +725,7 @@ public sealed class Engine
 
         // Live closes only (catch-up closes never pass through here): kept for the off-duty overlay, not saved.
         _recentlyClosed.RemoveAll(c => c.Sid == sid);
-        _recentlyClosed.Add(new ClosedSessionView(sid, assignment.CharId, closedCwd, change.Ts));
+        _recentlyClosed.Add(new ClosedSessionView(sid, assignment.CharId, closedCwd, change.Ts, change.ExitCause ?? ExitCause.Normal));
         _dirty = true;
         FillVacancies(change.Ts);
     }

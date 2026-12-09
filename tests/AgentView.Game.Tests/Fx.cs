@@ -62,17 +62,21 @@ internal static class Fx
     public static IngestBatch Batch(IEnumerable<HookEvent>? events = null, IEnumerable<TokenDelta>? deltas = null,
                                     IEnumerable<TranscriptSignal>? signals = null, long? pollStart = null,
                                     IReadOnlyDictionary<string, string>? cwdSeen = null,
-                                    IReadOnlyDictionary<string, bool>? headless = null)
+                                    IReadOnlyDictionary<string, bool>? headless = null,
+                                    IReadOnlyList<AskContent>? askContents = null, IReadOnlyList<ParseFault>? faults = null,
+                                    IReadOnlyList<TranscriptStart>? starts = null, IReadOnlyList<AgentExit>? agentExits = null,
+                                    bool eventPolled = false)
     {
         var scan = new ScanBatch(
             (deltas ?? Array.Empty<TokenDelta>()).ToList(),
             (signals ?? Array.Empty<TranscriptSignal>()).ToList(),
             cwdSeen ?? new Dictionary<string, string>(),
-            headless ?? new Dictionary<string, bool>());
+            headless ?? new Dictionary<string, bool>(),
+            askContents, faults, starts);
         TranscriptState? after = pollStart is long p
             ? new TranscriptState(new Dictionary<string, FileCursor>(), new Dictionary<string, SeenIdEntry>(), p)
             : null;
-        return new IngestBatch(scan, (events ?? Array.Empty<HookEvent>()).ToList(), null, after);
+        return new IngestBatch(scan, (events ?? Array.Empty<HookEvent>()).ToList(), null, after, agentExits, eventPolled);
     }
 
     /// <summary>Chronicle lines of a file as parsed JSON elements (empty when the file does not exist).</summary>

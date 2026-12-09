@@ -28,7 +28,8 @@ public static class CatchupRunner
     /// session_start when R16 allows; (5) chronicle days follow each event time (Chronicle.Record); (6) the applied cursors move
     /// into save.ingest, the save is flushed, and only then are old event files pruned.
     /// </summary>
-    public static CatchupReport Run(GameState state, IEventSource events, ITranscriptSource transcripts, ISaveFlusher flusher, long nowMs)
+    public static CatchupReport Run(GameState state, IEventSource events, ITranscriptSource transcripts, ISaveFlusher flusher, long nowMs,
+                                    Action<IReadOnlyList<HookEvent>, ScanBatch>? observe = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(events);
@@ -57,6 +58,7 @@ public static class CatchupRunner
         IReadOnlyList<HookEvent> afterCursor = events.Poll();
         ScanBatch scan = transcripts.Poll(nowMs, fullWalk: true);
         sessions.ObserveScan(scan.CwdSeen, scan.Headless);
+        observe?.Invoke(afterCursor, scan);
 
         // Step 3: one ts-ordered stream; hook events win ties (TECH F1 "hook beats transcript").
         var run = new RunContext(state);
