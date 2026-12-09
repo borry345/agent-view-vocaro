@@ -57,6 +57,8 @@ public sealed class HookInstaller
         new("SubagentStart", null),
         new("SubagentStop", null),
         new("Notification", "idle_prompt"),
+        new("SessionStart", null),
+        new("StopFailure", null),
     };
 
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
@@ -84,7 +86,7 @@ public sealed class HookInstaller
         _mover = mover;
     }
 
-    /// <summary>The eight app hook events, in install order.</summary>
+    /// <summary>The ten app hook events, in install order.</summary>
     public static IReadOnlyList<string> Events { get; } = Groups.Select(g => g.Event).ToArray();
 
     /// <summary>Test hook: runs after the new text is built and before the mtime re-check (attempt number 1..3).</summary>
@@ -97,9 +99,13 @@ public sealed class HookInstaller
     public static string BuildCommand(Paths paths, RunMode mode, string ev, string? kind) =>
         FormatCommand(DefaultHookExe(paths, mode), ev, kind);
 
+    /// <summary>R49: installed but not working. NotInstalled is not broken.</summary>
+    public static bool IsBroken(HookStatus status) => status is not HookStatus.Ok and not HookStatus.NotInstalled;
+
     /// <summary>
-    /// R11 checks in order: settings readable, not disableAllHooks, eight marked groups, exe path current and present,
-    /// events dir writable, last self test not failed. settings.json is reparsed only when its mtime or length changes.
+    /// R11/R49 checks in order: settings readable, any marked entry (none = not installed), not disableAllHooks, install record,
+    /// ten marked groups, exe path current and present, events dir writable, last self test not failed. settings.json is
+    /// reparsed only when its mtime or length changes.
     /// </summary>
     public HookStatus CheckStatus(Paths paths, RunMode mode)
     {
@@ -112,31 +118,26 @@ public sealed class HookInstaller
 
         if (read.Outcome != ReadOutcome.Ok || read.File is null)
         {
-            return HookStatus.SettingsUnreadable;
+            // The marked entries cannot be counted: only an install record tells a broken setup from none.
+            return ReadInstallState(paths) is null ? HookStatus.NotInstalled : HookStatus.SettingsUnreadable;
         }
 
         JsonObject root = read.File.Root;
+        List<string> marked = MarkedCommands(root);
+        if (marked.Count == 0)
+        {
+            return HookStatus.NotInstalled;
+        }
+
         if (root["disableAllHooks"] is JsonValue disabled && disabled.GetValueKind() == JsonValueKind.True)
         {
             return HookStatus.Disabled;
         }
 
-        List<string> marked = MarkedCommands(root);
-        int present = Groups.Count(g => HasGroup(root, g));
-        if (present == 0)
-        {
-            return HookStatus.NotInstalled;
-        }
-
-        if (present < Groups.Length)
+        InstallState? state = ReadInstallState(paths);
+        if (state is null || !Groups.All(g => HasGroup(root, g)))
         {
             return HookStatus.Partial;
-        }
-
-        InstallState? state = ReadInstallState(paths);
-        if (state is null)
-        {
-            return HookStatus.NotInstalled;
         }
 
         string currentExe = NormalizeExe(_hookExe(paths, mode));
@@ -156,7 +157,7 @@ public sealed class HookInstaller
     }
 
     /// <summary>
-    /// Merges the eight groups (after removing every marked entry) into settings.json, writes the backup once on the success
+    /// Merges the ten groups (after removing every marked entry) into settings.json, writes the backup once on the success
     /// path and records install_state.json. A file with comments, duplicate keys or non-JSON text is left untouched.
     /// </summary>
     public InstallResult Install(Paths paths, RunMode mode)

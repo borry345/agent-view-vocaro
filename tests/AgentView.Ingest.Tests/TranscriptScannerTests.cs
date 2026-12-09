@@ -59,6 +59,62 @@ public sealed class TranscriptScannerTests
     }
 
     [Fact]
+    public void ToolBlocks_YieldOpenAndCloseSignals_R48()
+    {
+        var fs = new FakeFileProbe();
+        fs.Write(MainPath(SlugA, "t1"), TestSupport.Lines(
+            "{\"type\":\"assistant\",\"sessionId\":\"t1\",\"timestamp\":\"2026-11-09T00:00:01Z\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"u1\",\"name\":\"Bash\",\"input\":{\"command\":\"secret\"}}]}}",
+            "{\"type\":\"user\",\"sessionId\":\"t1\",\"timestamp\":\"2026-11-09T00:00:02Z\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"u1\"}]}}"));
+
+        ScanBatch batch = Scanner(fs).Poll(T0 + 100_000, fullWalk: true);
+
+        TranscriptSignal open = Assert.Single(batch.Signals, s => s.Kind == SignalKind.ToolOpen);
+        Assert.Equal(("u1", "Bash"), (open.Ref, open.ToolName));
+        Assert.Equal("u1", Assert.Single(batch.Signals, s => s.Kind == SignalKind.ToolClose).Ref);
+        Assert.Null(batch.AskContents);
+    }
+
+    [Fact]
+    public void AskUserQuestion_CarriesQuestionsAndOptionLabelsOnly()
+    {
+        var fs = new FakeFileProbe();
+        fs.Write(MainPath(SlugA, "q1"), TestSupport.Lines(
+            "{\"type\":\"assistant\",\"sessionId\":\"q1\",\"timestamp\":\"2026-11-09T00:00:01Z\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"u1\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which?\",\"header\":\"h\",\"options\":[{\"label\":\"A\",\"description\":\"d\"},{\"label\":\"B\"}]}]}}]}}"));
+
+        AskContent ask = Assert.Single(Scanner(fs).Poll(T0 + 100_000, fullWalk: true).AskContents!);
+
+        Assert.Equal(("q1", (string?)null, "u1"), (ask.Sid, ask.Aid, ask.ToolUseId));
+        AskQuestion question = Assert.Single(ask.Questions);
+        Assert.Equal("Which?", question.Text);
+        Assert.Equal(new[] { "A", "B" }, question.Options);
+    }
+
+    [Fact]
+    public void BrokenMiddleLine_IsAFault_ButABrokenLastLineIsNot()
+    {
+        var fs = new FakeFileProbe();
+        fs.Write(MainPath(SlugA, "f1"), TestSupport.Lines(TestSupport.User("f1", T0 + 1), "broken", TestSupport.User("f1", T0 + 2)));
+        fs.Write(MainPath(SlugA, "f2"), TestSupport.Lines(TestSupport.User("f2", T0 + 1), "broken"));
+
+        ScanBatch batch = Scanner(fs).Poll(T0 + 100, fullWalk: true);
+
+        Assert.Equal(new ParseFault("f1", null), Assert.Single(batch.Faults!));
+    }
+
+    [Fact]
+    public void NewMainTranscript_ReportsItsStartOnce_R46()
+    {
+        var fs = new FakeFileProbe();
+        fs.Write(MainPath(SlugA, "n1"), TestSupport.Lines(TestSupport.User("n1", T0 + 5), TestSupport.User("n1", T0 + 6)));
+        fs.Write(SubPath(SlugA, "n1", "a1"), TestSupport.Lines(TestSupport.User("n1", T0 + 7)));
+        TranscriptScanner scanner = Scanner(fs);
+
+        Assert.Equal(new TranscriptStart("n1", T0 + 5), Assert.Single(scanner.Poll(T0 + 100, fullWalk: true).Starts!));
+        fs.Append(MainPath(SlugA, "n1"), TestSupport.Lines(TestSupport.User("n1", T0 + 8)));
+        Assert.Null(scanner.Poll(T0 + 200, fullWalk: false).Starts);
+    }
+
+    [Fact]
     public void SameMessageAcrossLinesAndFiles_IsCreditedOnce_TA3()
     {
         var fs = new FakeFileProbe();

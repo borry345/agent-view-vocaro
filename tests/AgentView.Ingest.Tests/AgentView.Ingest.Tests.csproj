@@ -17,6 +17,7 @@
     <ProjectReference Include="..\..\src\AgentView.Core\AgentView.Core.csproj" />
     <ProjectReference Include="..\..\src\AgentView.Ingest\AgentView.Ingest.csproj" />
     <ProjectReference Include="..\..\src\AgentView.Installer\AgentView.Installer.csproj" />
+    <ProjectReference Include="..\..\src\AgentView.Hook\AgentView.Hook.csproj" />
     <ProjectReference Include="..\AgentView.TestKit\AgentView.TestKit.csproj" />
     <!-- M1 helper exe (separate processes). Built first, not referenced as an assembly. -->
     <ProjectReference Include="AppendBench\AppendBench.csproj" ReferenceOutputAssembly="false" />

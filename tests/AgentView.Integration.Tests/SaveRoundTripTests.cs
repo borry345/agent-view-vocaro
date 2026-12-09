@@ -17,7 +17,7 @@ public sealed class SaveRoundTripTests
         using var home = new Home();
         long t0 = home.T0;
         World first = World.FirstRun(home, t0);
-        home.AppendEvent("SessionStart", "s1", t0 + World.Sec);
+        home.AppendEvent("UserPromptSubmit", "s1", t0 + World.Sec);
         home.AppendAssistant("s1", "m1", t0 + (2 * World.Sec), 25_000);
         home.AppendEvent("PermissionRequest", "s1", t0 + (3 * World.Sec), tool: "Bash");
         long savedAt = t0 + (4 * World.Sec);

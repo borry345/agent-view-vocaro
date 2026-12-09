@@ -44,7 +44,7 @@ public sealed class F17_IdleTests
         using var home = new Home();
         long t0 = home.T0;
         (GameData data, _) = GameDataLoader.Load(home.Paths.DataOverrideDir);
-        home.AppendEvent("SessionStart", "s1", t0);
+        home.AppendEvent("UserPromptSubmit", "s1", t0);
         home.AppendAssistant("s1", "m1", t0 + 1_000, 10_000);
 
         var probe = new CountingProbe();
@@ -84,7 +84,7 @@ public sealed class F17_IdleTests
         using var home = new Home();
         long t0 = home.T0;
         World app = World.FirstRun(home, t0);
-        home.AppendEvent("SessionStart", "s1", t0 + World.Sec);
+        home.AppendEvent("UserPromptSubmit", "s1", t0 + World.Sec);
         app.Pump(t0 + (2 * World.Sec));
         var worker = new IngestWorker(app.Events, app.Transcripts, new SystemClock(), app.Data.Timing);
         worker.Start();

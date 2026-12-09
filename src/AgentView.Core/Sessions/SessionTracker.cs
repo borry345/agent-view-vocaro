@@ -19,6 +19,8 @@ public sealed class SessionTracker
     private const string ActionUnitAdd = "unit_add";
     private const string ActionUnitRemove = "unit_remove";
     private const string ActionIdleHint = "idle_hint";
+    private const string ActionMetaOnly = "meta_only";
+    private const string ActionTurnEndError = "turn_end_error";
     private const string NoKey = "";
 
     private readonly IReadOnlyList<HookRule> _rules;
@@ -94,6 +96,12 @@ public sealed class SessionTracker
         if (entry != null && entry.IsOpen)
         {
             Expire(entry, ev.Ts, changes);
+        }
+
+        if (action == ActionMetaOnly)
+        {
+            // SessionStart arrives before any prompt: it must neither open a session nor count as activity.
+            return Filter(changes, mode);
         }
 
         if (action == ActionIdleHint)
@@ -177,7 +185,8 @@ public sealed class SessionTracker
     private void ApplySignal(TranscriptSignal sig, List<SessionChange> changes)
     {
         ArgumentNullException.ThrowIfNull(sig);
-        if (!IsTracked(sig.Sid))
+        // Tool open/close only feed the current-tool and hook-silence rules; they never change state here.
+        if (!IsTracked(sig.Sid) || sig.Kind is SignalKind.ToolOpen or SignalKind.ToolClose)
         {
             return;
         }
@@ -331,6 +340,7 @@ public sealed class SessionTracker
 
                 break;
             case ActionTurnEnd:
+            case ActionTurnEndError:
                 EnterHumming(entry, ev.Ts, ev.Ts, changes);
                 break;
             default:

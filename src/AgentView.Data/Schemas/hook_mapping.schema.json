@@ -21,7 +21,9 @@
               "SessionEnd",
               "SubagentStart",
               "SubagentStop",
-              "Notification"
+              "Notification",
+              "SessionStart",
+              "StopFailure"
             ]
           },
           "kind": {
@@ -40,7 +42,9 @@
               "unit_remove",
               "idle_hint",
               "activity",
-              "ignore"
+              "ignore",
+              "meta_only",
+              "turn_end_error"
             ]
           }
         },

@@ -15,7 +15,7 @@ public sealed class RestartCatchupTests
         using var home = new Home();
         long t0 = home.T0;
         World first = World.FirstRun(home, t0);
-        home.AppendEvent("SessionStart", "s1", t0 + World.Sec);
+        home.AppendEvent("UserPromptSubmit", "s1", t0 + World.Sec);
         home.AppendEvent("PostToolUse", "s1", t0 + (2 * World.Sec), tool: "Bash");
         first.Pump(t0 + (3 * World.Sec));
         Assert.True(first.Store.Save(first.Save));
@@ -48,7 +48,7 @@ public sealed class RestartCatchupTests
         using var home = new Home();
         long t0 = home.T0;
         World first = World.FirstRun(home, t0);
-        home.AppendEvent("SessionStart", "s1", t0 + World.Sec);
+        home.AppendEvent("UserPromptSubmit", "s1", t0 + World.Sec);
         home.AppendEvent("Stop", "s1", t0 + (2 * World.Sec));
         first.Pump(t0 + (3 * World.Sec));
         Assert.True(first.Store.Save(first.Save));

@@ -10,11 +10,12 @@ namespace AgentView.Ingest.Tests;
 
 /// <summary>
 /// R10 contract between the duplicated Hook.HookRecord and Core.Types.HookEvent: a line written by the built hook exe is read
-/// back with the single parser and every field matches, and the key set is exactly the nine R10 keys.
+/// back with the single parser and every field matches, and the key set is exactly the fourteen R10 v2 keys.
 /// </summary>
 public sealed class HookRecordContractTests
 {
-    public static readonly string[] R10Keys = { "v", "ts", "ev", "sid", "aid", "tool", "cwd", "pm", "kind" };
+    public static readonly string[] R10Keys =
+        { "v", "ts", "ev", "sid", "aid", "tool", "cwd", "pm", "kind", "host_pid", "ancestors", "agent_type", "session_title", "bg_subagents" };
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
 
@@ -48,18 +49,62 @@ public sealed class HookRecordContractTests
 
         Assert.NotNull(ev);
         Assert.InRange(ev!.Ts, before, after);
-        Assert.Equal(new HookEvent(ev.Ts, "Notification", "sid-1", "a9", "Bash", "C:\\work\\\uD55C\uAE00", "plan", "idle_prompt"), ev);
+        Assert.Equal(new HookEvent(ev.Ts, "Notification", "sid-1", "a9", "Bash", "C:\\work\\\uD55C\uAE00", "plan", "idle_prompt") { HostPid = ev.HostPid, Ancestors = ev.Ancestors }, ev);
+        Assert.NotNull(ev.Ancestors);
+        Assert.Equal(Environment.ProcessId, ev.Ancestors![0].Pid);
         Assert.Equal(R10Keys, Keys(line));
     }
 
     [Fact]
-    public void MinimalPayload_StillWritesAllNineKeys_WithNulls()
+    public void MinimalPayload_StillWritesAllKeys_WithNulls()
     {
         using var temp = new TempDirectory();
         string line = RunHook(temp, "{\"session_id\":\"s\"}", "--av-hook", "agentview-v1", "--event", "Stop");
 
         Assert.Equal(R10Keys, Keys(line));
-        Assert.Equal(new HookEvent(EventRecordParser.Parse(Encoding.UTF8.GetBytes(line))!.Ts, "Stop", "s", null, null, null, null, null),
-            EventRecordParser.Parse(Encoding.UTF8.GetBytes(line)));
+        HookEvent ev = EventRecordParser.Parse(Encoding.UTF8.GetBytes(line))!;
+        Assert.Equal(new HookEvent(ev.Ts, "Stop", "s", null, null, null, null, null) { HostPid = ev.HostPid, Ancestors = ev.Ancestors }, ev);
+    }
+
+    [Fact]
+    public void MetaFields_AreCopiedAndForbiddenOnesIgnored_TA1_28()
+    {
+        using var temp = new TempDirectory();
+        string m = TestSupport.BodyMarker;
+        string line = RunHook(temp,
+            "{\"session_id\":\"s\",\"agent_type\":\"\",\"session_title\":\"" + m + "-title\",\"last_assistant_message\":\"" + m + "\"," +
+            "\"agent_transcript_path\":\"" + m + "\",\"reason\":\"" + m + "\",\"background_tasks\":[{\"type\":\"subagent\",\"description\":\"" + m +
+            "\",\"command\":\"" + m + "\"},{\"type\":\"shell\"},{\"type\":\"subagent\"},{\"type\":\"monitor\"}]}",
+            "--av-hook", "agentview-v1", "--event", "Stop");
+
+        Assert.DoesNotContain(m, line, StringComparison.Ordinal); // session_title is SessionStart only
+        HookEvent ev = EventRecordParser.Parse(Encoding.UTF8.GetBytes(line))!;
+        Assert.Equal(2, ev.BgSubagents);
+        Assert.Equal(string.Empty, ev.AgentType);
+        Assert.Null(ev.SessionTitle);
+    }
+
+    [Fact]
+    public void SessionStart_CarriesTheTitle_AndNoBackgroundCount()
+    {
+        using var temp = new TempDirectory();
+        string line = RunHook(temp, "{\"session_id\":\"s\",\"session_title\":\"my title\",\"background_tasks\":[]}",
+            "--av-hook", "agentview-v1", "--event", "SessionStart");
+
+        HookEvent ev = EventRecordParser.Parse(Encoding.UTF8.GetBytes(line))!;
+        Assert.Equal("my title", ev.SessionTitle);
+        Assert.Null(ev.BgSubagents);
+        Assert.Null(ev.AgentType);
+    }
+
+    [Fact]
+    public void SessionEnd_CollectsNoProcessData_TA1_38()
+    {
+        using var temp = new TempDirectory();
+        string line = RunHook(temp, "{\"session_id\":\"s\"}", "--av-hook", "agentview-v1", "--event", "SessionEnd");
+
+        HookEvent ev = EventRecordParser.Parse(Encoding.UTF8.GetBytes(line))!;
+        Assert.Null(ev.HostPid);
+        Assert.Null(ev.Ancestors);
     }
 }

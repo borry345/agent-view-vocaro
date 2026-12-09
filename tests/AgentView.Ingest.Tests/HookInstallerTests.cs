@@ -95,7 +95,7 @@ public sealed class HookInstallerTests
 
             InstallResult installed = installer.Install(paths, RunMode.Dev);
             Assert.True(installed.Ok, fixture.Key + ": " + installed.ReasonKey);
-            Assert.Equal(8, CountMarked(paths.ClaudeSettings));
+            Assert.Equal(10, CountMarked(paths.ClaudeSettings));
             JsonTreeAssert.Equal(JsonNode.Parse(Encoding.UTF8.GetString(original).TrimStart('\uFEFF')),
                 StripApp(JsonNode.Parse(File.ReadAllText(paths.ClaudeSettings).TrimStart('\uFEFF'))!.AsObject()));
 
@@ -129,7 +129,7 @@ public sealed class HookInstallerTests
         Assert.True(installer.Install(paths, RunMode.Dev).Ok);
         Assert.True(installer.Install(paths, RunMode.Dev).Ok);
 
-        Assert.Equal(8, CountMarked(paths.ClaudeSettings));
+        Assert.Equal(10, CountMarked(paths.ClaudeSettings));
         JsonObject hooks = JsonNode.Parse(File.ReadAllText(paths.ClaudeSettings))!["hooks"]!.AsObject();
         foreach (string ev in HookInstaller.Events)
         {
@@ -157,7 +157,8 @@ public sealed class HookInstallerTests
         Assert.Equal("install.settings_not_json", result.ReasonKey);
         Assert.Equal(before, File.ReadAllBytes(paths.ClaudeSettings));
         Assert.False(File.Exists(paths.ClaudeSettings + HookInstaller.BackupSuffix));
-        Assert.Equal(HookStatus.SettingsUnreadable, installer.CheckStatus(paths, RunMode.Dev));
+        // No install record, so an unreadable file counts as "not installed" (R49, P34).
+        Assert.Equal(HookStatus.NotInstalled, installer.CheckStatus(paths, RunMode.Dev));
     }
 
     [Fact]
@@ -260,6 +261,53 @@ public sealed class HookInstallerTests
     }
 
     [Fact]
+    public void EightGroupInstall_IsPartial_AndReinstallMakesItOk_TA16_12()
+    {
+        using var temp = new TempDirectory();
+        (HookInstaller installer, Paths paths, _) = Create(temp);
+        Assert.True(installer.Install(paths, RunMode.Dev).Ok);
+        JsonObject root = JsonNode.Parse(File.ReadAllText(paths.ClaudeSettings))!.AsObject();
+        root["hooks"]!.AsObject().Remove("SessionStart");
+        root["hooks"]!.AsObject().Remove("StopFailure");
+        File.WriteAllText(paths.ClaudeSettings, root.ToJsonString());
+        Assert.Equal(HookStatus.Partial, installer.CheckStatus(paths, RunMode.Dev));
+
+        Assert.True(installer.Install(paths, RunMode.Dev).Ok);
+
+        Assert.Equal(HookStatus.Ok, installer.CheckStatus(paths, RunMode.Dev));
+        Assert.Equal(10, CountMarked(paths.ClaudeSettings));
+    }
+
+    [Fact]
+    public void NotInstalled_AndBroken_AreSplitByTheMarkedEntries_R49()
+    {
+        using var temp = new TempDirectory();
+        (HookInstaller installer, Paths paths, _) = Create(temp);
+        string statePath = Path.Combine(paths.AppDataDir, HookInstaller.InstallStateFileName);
+
+        // Unreadable settings with no install record is "not installed".
+        WriteSettings(paths, "{ broken");
+        Assert.Equal(HookStatus.NotInstalled, installer.CheckStatus(paths, RunMode.Dev));
+
+        // Marked entries without a record are broken, not missing.
+        WriteSettings(paths, "{}");
+        Assert.True(installer.Install(paths, RunMode.Dev).Ok);
+        string installed = File.ReadAllText(paths.ClaudeSettings);
+        File.Delete(statePath);
+        Assert.Equal(HookStatus.Partial, installer.CheckStatus(paths, RunMode.Dev));
+
+        // A record with no marked entry is "not installed", even with disableAllHooks.
+        Assert.True(installer.Install(paths, RunMode.Dev).Ok);
+        File.WriteAllText(paths.ClaudeSettings, "{\"disableAllHooks\":true}");
+        Assert.Equal(HookStatus.NotInstalled, installer.CheckStatus(paths, RunMode.Dev));
+
+        Assert.False(HookInstaller.IsBroken(HookStatus.Ok));
+        Assert.False(HookInstaller.IsBroken(HookStatus.NotInstalled));
+        Assert.True(HookInstaller.IsBroken(HookStatus.Partial));
+        Assert.True(HookInstaller.IsBroken(HookStatus.SelftestFailed));
+    }
+
+    [Fact]
     public void Uninstall_RemovesOnlyAppEntries_AndInstallState()
     {
         using var temp = new TempDirectory();
@@ -271,7 +319,7 @@ public sealed class HookInstallerTests
         Assert.Equal("agentview-v1", (string?)state["marker"]);
         Assert.Equal(exe.Replace('\\', '/'), (string?)state["hook_cmd_path"]);
         Assert.Equal(Now, (long)state["installed_at_ms"]!);
-        Assert.Equal(8, state["events"]!.AsArray().Count);
+        Assert.Equal(10, state["events"]!.AsArray().Count);
 
         Assert.True(installer.Uninstall(paths).Ok);
 
@@ -291,7 +339,7 @@ public sealed class HookInstallerTests
 
         Assert.True(result.Ok);
         Assert.Null(result.BackupPath);
-        Assert.Equal(8, CountMarked(paths.ClaudeSettings));
+        Assert.Equal(10, CountMarked(paths.ClaudeSettings));
     }
 
     [Fact]

@@ -21,7 +21,6 @@ public sealed class TranscriptScanner : ITranscriptSource
     /// <summary>Default "active" window: off-duty threshold T (180 min) + 1 hour (F17).</summary>
     public const long DefaultActiveWindowMs = (180 + 60) * 60 * 1000L;
 
-    private const string AskToolName = "AskUserQuestion";
 
     private static readonly TokenWeights UnitWeights = new(1, 1, 1, 1);
 
@@ -431,13 +430,27 @@ public sealed class TranscriptScanner : ITranscriptSource
 
         (IReadOnlyList<ReadOnlyMemory<byte>> lines, FileCursor next) = LineReader.ReadNewLines(file.Path, cursor, _fs, stat);
         file.LastChangeMs = Math.Max(file.LastChangeMs, MtimeMs(stat));
-        foreach (ReadOnlyMemory<byte> line in lines)
+        bool awaitingStart = file.Aid is null && !_cursors.ContainsKey(file.Key);
+        for (int i = 0; i < lines.Count; i++)
         {
+            ReadOnlyMemory<byte> line = lines[i];
             TranscriptExtractor.Record? record = TranscriptExtractor.Extract(line, _weights);
             if (record is null)
             {
                 BrokenLines++;
+                // The last line may still be being written; a broken one before it is a real fault.
+                if (i < lines.Count - 1)
+                {
+                    batch.Faults.Add(new ParseFault(file.Sid, file.Aid));
+                }
+
                 continue;
+            }
+
+            if (awaitingStart && record.Ts is long firstTs)
+            {
+                batch.Starts.Add(new TranscriptStart(file.Sid, firstTs));
+                awaitingStart = false;
             }
 
             Apply(file, record, batch);
@@ -480,10 +493,21 @@ public sealed class TranscriptScanner : ITranscriptSource
                 batch.Activity(sid, aid, ts);
                 foreach (TranscriptExtractor.ContentRef block in record.Content)
                 {
-                    if (block.Type == "tool_use" && block.Name == AskToolName && block.Id is not null)
+                    if (block.Type != "tool_use" || block.Id is null)
+                    {
+                        continue;
+                    }
+
+                    batch.Signals.Add(new TranscriptSignal(sid, aid, ts, SignalKind.ToolOpen, block.Id, block.Name));
+                    if (block.Name == TranscriptExtractor.AskToolName)
                     {
                         batch.Signals.Add(new TranscriptSignal(sid, aid, ts, SignalKind.AskOpen, block.Id));
                     }
+                }
+
+                foreach ((string toolUseId, IReadOnlyList<AskQuestion> questions) in record.Asks)
+                {
+                    batch.Asks.Add(new AskContent(sid, aid, toolUseId, questions));
                 }
 
                 if (record.StopReason == "end_turn")
@@ -508,6 +532,7 @@ public sealed class TranscriptScanner : ITranscriptSource
                 {
                     if (block.Type == "tool_result" && block.ToolUseId is not null)
                     {
+                        batch.Signals.Add(new TranscriptSignal(sid, aid, ts, SignalKind.ToolClose, block.ToolUseId));
                         batch.Signals.Add(new TranscriptSignal(sid, aid, ts, SignalKind.AskClose, block.ToolUseId));
                     }
                 }
@@ -550,6 +575,12 @@ public sealed class TranscriptScanner : ITranscriptSource
 
         public Dictionary<string, bool> Headless { get; } = new(StringComparer.Ordinal);
 
+        public List<AskContent> Asks { get; } = new();
+
+        public List<ParseFault> Faults { get; } = new();
+
+        public List<TranscriptStart> Starts { get; } = new();
+
         public void Activity(string sid, string? aid, long ts)
         {
             if (Signals.Count > 0)
@@ -568,6 +599,9 @@ public sealed class TranscriptScanner : ITranscriptSource
             Deltas.ToArray(),
             Signals.ToArray(),
             new ReadOnlyDictionary<string, string>(CwdSeen),
-            new ReadOnlyDictionary<string, bool>(Headless));
+            new ReadOnlyDictionary<string, bool>(Headless),
+            Asks.Count == 0 ? null : Asks.ToArray(),
+            Faults.Count == 0 ? null : Faults.ToArray(),
+            Starts.Count == 0 ? null : Starts.ToArray());
     }
 }

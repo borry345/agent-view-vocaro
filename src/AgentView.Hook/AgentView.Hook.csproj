@@ -27,4 +27,8 @@
     <PublishTrimmed>true</PublishTrimmed>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="AgentView.Ingest.Tests" />
+  </ItemGroup>
+
 </Project>

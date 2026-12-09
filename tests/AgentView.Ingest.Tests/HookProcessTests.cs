@@ -86,7 +86,7 @@ public sealed class HookProcessTests
         Assert.Equal(0, exit);
         Assert.Equal(string.Empty, stdout);
         HookEvent? ev = EventRecordParser.Parse(Encoding.UTF8.GetBytes(Assert.Single(lines)));
-        Assert.Equal(new HookEvent(ev!.Ts, "Stop", string.Empty, null, null, null, null, null), ev);
+        Assert.Equal(new HookEvent(ev!.Ts, "Stop", string.Empty, null, null, null, null, null) { HostPid = ev.HostPid, Ancestors = ev.Ancestors }, ev);
     }
 
     [Fact]

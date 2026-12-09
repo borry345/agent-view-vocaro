@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text.Json;
 using AgentView.Core.Types;
 
@@ -7,14 +8,17 @@ namespace AgentView.Ingest;
 /// <summary>The only R10 line parser (EventReader and HookRecordContractTests).</summary>
 public static class EventRecordParser
 {
-    /// <summary>Current R10 record version.</summary>
-    public const int Version = 1;
+    /// <summary>Current R10 record version (v1 lines are still accepted).</summary>
+    public const int Version = 2;
 
     /// <summary>
-    /// Parses one R10 line into a HookEvent. Broken JSON, a non-object, v != 1, a missing or mistyped ts/ev/sid, or a
+    /// Parses one R10 line into a HookEvent. Broken JSON, a non-object, an unknown v, a missing or mistyped ts/ev/sid, or a
     /// mistyped optional field returns null (never throws). Unknown keys are ignored.
     /// </summary>
-    public static HookEvent? Parse(ReadOnlySpan<byte> line)
+    public static HookEvent? Parse(ReadOnlySpan<byte> line) => ParseDetailed(line).Event;
+
+    /// <summary>Like Parse, and also reports the sid of a line that is complete JSON but breaks the record shape.</summary>
+    public static ParseResult ParseDetailed(ReadOnlySpan<byte> line)
     {
         try
         {
@@ -22,20 +26,21 @@ public static class EventRecordParser
         }
         catch (JsonException)
         {
-            return null;
+            return new ParseResult(null, null);
         }
         catch (InvalidOperationException)
         {
-            return null;
+            return new ParseResult(null, null);
         }
     }
 
-    private static HookEvent? ParseCore(ReadOnlySpan<byte> line)
+    private static ParseResult ParseCore(ReadOnlySpan<byte> line)
     {
+        var none = new ParseResult(null, null);
         var reader = new Utf8JsonReader(line, new JsonReaderOptions { CommentHandling = JsonCommentHandling.Disallow });
         if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject)
         {
-            return null;
+            return none;
         }
 
         int? version = null;
@@ -47,6 +52,12 @@ public static class EventRecordParser
         string? cwd = null;
         string? pm = null;
         string? kind = null;
+        int? hostPid = null;
+        List<AncestorRef>? ancestors = null;
+        string? agentType = null;
+        string? sessionTitle = null;
+        int? bgSubagents = null;
+        bool valid = true;
         while (reader.Read())
         {
             if (reader.TokenType == JsonTokenType.EndObject)
@@ -56,13 +67,13 @@ public static class EventRecordParser
 
             if (reader.TokenType != JsonTokenType.PropertyName)
             {
-                return null;
+                return none;
             }
 
             string name = reader.GetString() ?? string.Empty;
             if (!reader.Read())
             {
-                return null;
+                return none;
             }
 
             bool ok = name switch
@@ -76,26 +87,95 @@ public static class EventRecordParser
                 "cwd" => TryText(ref reader, required: false, out cwd),
                 "pm" => TryText(ref reader, required: false, out pm),
                 "kind" => TryText(ref reader, required: false, out kind),
-                _ => reader.TrySkip(),
+                "host_pid" => TryNullableInt(ref reader, out hostPid),
+                "ancestors" => TryAncestors(ref reader, out ancestors),
+                "agent_type" => TryText(ref reader, required: false, out agentType),
+                "session_title" => TryText(ref reader, required: false, out sessionTitle),
+                "bg_subagents" => TryNullableInt(ref reader, out bgSubagents),
+                _ => true,
             };
-            if (!ok)
+
+            // Consumes the rest of an unknown or mistyped object/array so the remaining keys (sid) are still read.
+            if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray && !reader.TrySkip())
             {
-                return null;
+                return none;
             }
+
+            valid &= ok;
         }
 
         // Trailing tokens after the object make the line invalid.
         if (reader.TokenType != JsonTokenType.EndObject || reader.Read())
         {
-            return null;
+            return none;
         }
 
-        if (version != Version || ts is null || ev is null || sid is null)
+        if (!valid || version is not (1 or Version) || ts is null || ev is null || sid is null)
         {
-            return null;
+            return new ParseResult(null, string.IsNullOrEmpty(sid) ? null : sid);
         }
 
-        return new HookEvent(ts.Value, ev, sid, aid, tool, cwd, pm, kind);
+        var result = new HookEvent(ts.Value, ev, sid, aid, tool, cwd, pm, kind);
+        if (version == Version)
+        {
+            result = result with
+            {
+                HostPid = hostPid,
+                Ancestors = ancestors,
+                AgentType = agentType,
+                SessionTitle = sessionTitle,
+                BgSubagents = bgSubagents,
+            };
+        }
+
+        return new ParseResult(result, null);
+    }
+
+    private static bool TryNullableInt(ref Utf8JsonReader reader, out int? value)
+    {
+        value = null;
+        return reader.TokenType == JsonTokenType.Null || TryInt(ref reader, out value);
+    }
+
+    /// <summary>[[pid, ct_ms or null], ...] or null. The whole array is consumed even when it has the wrong shape.</summary>
+    private static bool TryAncestors(ref Utf8JsonReader reader, out List<AncestorRef>? value)
+    {
+        value = null;
+        if (reader.TokenType == JsonTokenType.Null)
+        {
+            return true;
+        }
+
+        if (reader.TokenType != JsonTokenType.StartArray)
+        {
+            return false;
+        }
+
+        using JsonDocument doc = JsonDocument.ParseValue(ref reader);
+        var list = new List<AncestorRef>();
+        foreach (JsonElement pair in doc.RootElement.EnumerateArray())
+        {
+            if (pair.ValueKind != JsonValueKind.Array || pair.GetArrayLength() != 2
+                || pair[0].ValueKind != JsonValueKind.Number || !pair[0].TryGetInt32(out int pid))
+            {
+                return false;
+            }
+
+            long? createdMs = null;
+            if (pair[1].ValueKind == JsonValueKind.Number && pair[1].TryGetInt64(out long ms))
+            {
+                createdMs = ms;
+            }
+            else if (pair[1].ValueKind != JsonValueKind.Null)
+            {
+                return false;
+            }
+
+            list.Add(new AncestorRef(pid, createdMs));
+        }
+
+        value = list;
+        return true;
     }
 
     private static bool TryInt(ref Utf8JsonReader reader, out int? value)

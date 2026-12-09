@@ -122,7 +122,7 @@ public sealed class F19_TimeTests
         using var home = new Home();
         long t0 = home.T0;
         World app = G2Kit.Onboard(home, t0);
-        home.AppendEvent("SessionStart", "s1", t0 + World.Sec);
+        home.AppendEvent("UserPromptSubmit", "s1", t0 + World.Sec);
         long stop = t0 + World.Hour;
         home.AppendEvent("Stop", "s1", stop);
         app.Pump(stop + (2 * World.Sec));
@@ -131,7 +131,7 @@ public sealed class F19_TimeTests
 
         // Off: s2 starts and ends in the second game day.
         long g = t0 + (13 * World.Hour);
-        home.AppendEvent("SessionStart", "s2", g);
+        home.AppendEvent("UserPromptSubmit", "s2", g);
         home.AppendAssistant("s2", "m1", g + World.Min, 10_000);
         home.AppendEvent("SessionEnd", "s2", g + (2 * World.Min));
         long now = t0 + (30 * World.Hour);
@@ -271,7 +271,7 @@ public sealed class F19_TimeTests
     // Opens s1 and keeps it working until at (the last hook line is one second before at); returns the main unit id.
     private static string StartWorkingSession(World app, Home home, long t0, long at)
     {
-        home.AppendEvent("SessionStart", "s1", t0 + World.Sec);
+        home.AppendEvent("UserPromptSubmit", "s1", t0 + World.Sec);
         home.AppendEvent("PostToolUse", "s1", at - World.Sec, tool: "Bash");
         app.Pump(at);
         Assignment assignment = Assert.Single(app.Engine.Snapshot().Assignments);

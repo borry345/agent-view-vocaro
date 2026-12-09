@@ -37,6 +37,16 @@ public sealed class EventReader : IEventSource
     /// <summary>Position consumed so far (plan 1 shape).</summary>
     public EventCursor Cursor { get; private set; }
 
+    private readonly List<string> _brokenSids = new();
+
+    /// <summary>Sessions whose lines broke the record shape since the last call (F1 error flag).</summary>
+    public IReadOnlyList<string> TakeBrokenSids()
+    {
+        string[] taken = _brokenSids.ToArray();
+        _brokenSids.Clear();
+        return taken;
+    }
+
     /// <summary>Number of broken lines skipped by Poll since construction (content is never logged).</summary>
     public int BrokenLines { get; private set; }
 
@@ -56,10 +66,14 @@ public sealed class EventReader : IEventSource
             (IReadOnlyList<ReadOnlyMemory<byte>> lines, FileCursor next) = LineReader.ReadNewLines(Path.Combine(_dir, name), from, _fs);
             foreach (ReadOnlyMemory<byte> line in lines)
             {
-                HookEvent? ev = EventRecordParser.Parse(line.Span);
+                (HookEvent? ev, string? brokenSid) = EventRecordParser.ParseDetailed(line.Span);
                 if (ev is null)
                 {
                     BrokenLines++;
+                    if (brokenSid is not null)
+                    {
+                        _brokenSids.Add(brokenSid);
+                    }
                 }
                 else
                 {

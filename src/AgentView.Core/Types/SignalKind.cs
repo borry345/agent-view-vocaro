@@ -9,4 +9,6 @@ public enum SignalKind
     TurnEnd,
     Interrupted,
     Denied,
+    ToolOpen,
+    ToolClose,
 }

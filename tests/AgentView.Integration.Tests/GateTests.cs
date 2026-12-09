@@ -65,7 +65,7 @@ public sealed class GateTests
     private static World Prefix(Home home, long t0, out double xp)
     {
         World app = World.FirstRun(home, t0);
-        home.AppendEvent("SessionStart", "s1", t0 + World.Sec);
+        home.AppendEvent("UserPromptSubmit", "s1", t0 + World.Sec);
         home.AppendAssistant("s1", "m1", t0 + (2 * World.Sec), 20_000);
         home.AppendEvent("Stop", "s1", t0 + (5 * World.Sec));
         app.Pump(t0 + (6 * World.Sec));
@@ -82,7 +82,7 @@ public sealed class GateTests
         home.AppendEvent("PostToolUse", "s1", c + World.Min, tool: "Bash");
         home.AppendAssistant("s1", "m2", c + (2 * World.Min), 30_000);
         home.AppendEvent("Stop", "s1", c + (3 * World.Min));
-        home.AppendEvent("SessionStart", "s2", c + (4 * World.Min));
+        home.AppendEvent("UserPromptSubmit", "s2", c + (4 * World.Min));
         home.AppendAssistant("s2", "m3", c + (5 * World.Min), 10_000);
         home.AppendEvent("SessionEnd", "s2", c + (6 * World.Min));
     }

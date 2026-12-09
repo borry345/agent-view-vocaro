@@ -40,6 +40,20 @@ public sealed class IngestWorkerTests
     }
 
     [Fact]
+    public void PollOnce_ReportsBrokenEventSids_AndMarksTheEventPoll()
+    {
+        var fs = new FakeFileProbe();
+        fs.Write(Path.Combine(Events, "events-2026-11-09.jsonl"), "{\"v\":2,\"ts\":1,\"sid\":\"bad\"}\n");
+        (IngestWorker worker, _, _) = Create(fs, new FakeClock(T0 + 1000, 0));
+
+        Assert.True(worker.PollOnce());
+        IngestBatch batch = Assert.Single(Drain(worker));
+
+        Assert.True(batch.EventPolled);
+        Assert.Equal(new ParseFault("bad", null), Assert.Single(batch.Scan.Faults!));
+    }
+
+    [Fact]
     public void PollOnce_BatchCarriesEventsDeltasAndSnapshots()
     {
         var fs = new FakeFileProbe();

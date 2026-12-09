@@ -38,11 +38,12 @@ public sealed class F15_PrivacyTests : IDisposable
     {
         // Allowed (SPEC F15): usage totals, turn boundaries, tool name, session and message ids, cwd, timestamp, parent link,
         // denial and interruption markers as key presence only, entrypoint as the headless flag, hook permission_mode and kind.
-        AssertMembers(typeof(HookEvent), "Ts", "Ev", "Sid", "Aid", "Tool", "Cwd", "Pm", "Kind");
-        AssertMembers(typeof(TranscriptSignal), "Sid", "Aid", "Ts", "Kind", "Ref");
+        AssertMembers(typeof(HookEvent), "Ts", "Ev", "Sid", "Aid", "Tool", "Cwd", "Pm", "Kind",
+            "HostPid", "Ancestors", "AgentType", "SessionTitle", "BgSubagents");
+        AssertMembers(typeof(TranscriptSignal), "Sid", "Aid", "Ts", "Kind", "Ref", "ToolName");
         AssertMembers(typeof(TokenDelta), "Sid", "Aid", "MsgId", "Ts", "Total");
-        AssertMembers(typeof(ScanBatch), "Deltas", "Signals", "CwdSeen", "Headless");
-        AssertMembers(typeof(IngestBatch), "Scan", "Events", "EventCursorAfter", "TranscriptAfter");
+        AssertMembers(typeof(ScanBatch), "Deltas", "Signals", "CwdSeen", "Headless", "AskContents", "Faults", "Starts");
+        AssertMembers(typeof(IngestBatch), "Scan", "Events", "EventCursorAfter", "TranscriptAfter", "AgentExits", "EventPolled");
     }
 
     [Fact]
@@ -51,7 +52,7 @@ public sealed class F15_PrivacyTests : IDisposable
         // The value of toolDenialKind or interruptedMessageId has no place to live: the signal kinds are plain enum members and
         // TranscriptSignal has no member named after a denial kind or an interrupted message id.
         string[] kinds = Enum.GetNames(typeof(SignalKind));
-        Assert.Equal(new[] { "Activity", "AskOpen", "AskClose", "TurnEnd", "Interrupted", "Denied" }, kinds);
+        Assert.Equal(new[] { "Activity", "AskOpen", "AskClose", "TurnEnd", "Interrupted", "Denied", "ToolOpen", "ToolClose" }, kinds);
         string[] names = typeof(TranscriptSignal).GetProperties().Select(p => p.Name).ToArray();
         Assert.DoesNotContain(names, n => n.Contains("Denial", StringComparison.OrdinalIgnoreCase)
                                          || n.Contains("Interrupted", StringComparison.OrdinalIgnoreCase));

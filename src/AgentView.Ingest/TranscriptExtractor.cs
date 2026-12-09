@@ -16,6 +16,8 @@ namespace AgentView.Ingest;
 /// </summary>
 public static class TranscriptExtractor
 {
+    internal const string AskToolName = "AskUserQuestion";
+
     private static int _saturationLogged;
 
     /// <summary>
@@ -67,6 +69,7 @@ public static class TranscriptExtractor
             string? stopReason = null;
             long? usageTotal = null;
             var content = new List<ContentRef>();
+            var asks = new List<(string ToolUseId, IReadOnlyList<AskQuestion> Questions)>();
             if (root.TryGetProperty("message", out JsonElement message) && message.ValueKind == JsonValueKind.Object)
             {
                 messageId = Text(message, "id");
@@ -82,7 +85,12 @@ public static class TranscriptExtractor
                     {
                         if (block.ValueKind == JsonValueKind.Object)
                         {
-                            content.Add(new ContentRef(Text(block, "type"), Text(block, "name"), Text(block, "id"), Text(block, "tool_use_id")));
+                            var item = new ContentRef(Text(block, "type"), Text(block, "name"), Text(block, "id"), Text(block, "tool_use_id"));
+                            content.Add(item);
+                            if (item is { Type: "tool_use", Name: AskToolName, Id: not null } && Questions(block) is { Count: > 0 } questions)
+                            {
+                                asks.Add((item.Id, questions));
+                            }
                         }
                     }
                 }
@@ -102,12 +110,50 @@ public static class TranscriptExtractor
                 root.TryGetProperty("toolDenialKind", out _),
                 root.TryGetProperty("interruptedMessageId", out _),
                 Text(root, "entrypoint"),
-                Text(root, "subtype"));
+                Text(root, "subtype"))
+            {
+                Asks = asks.Count == 0 ? Array.Empty<(string, IReadOnlyList<AskQuestion>)>() : asks,
+            };
         }
         catch (JsonException)
         {
             return null;
         }
+    }
+
+    /// <summary>The one body read allowed (F15 extension 1): AskUserQuestion questions and option labels.</summary>
+    private static List<AskQuestion> Questions(JsonElement block)
+    {
+        var result = new List<AskQuestion>();
+        if (!block.TryGetProperty("input", out JsonElement input) || input.ValueKind != JsonValueKind.Object
+            || !input.TryGetProperty("questions", out JsonElement questions) || questions.ValueKind != JsonValueKind.Array)
+        {
+            return result;
+        }
+
+        foreach (JsonElement question in questions.EnumerateArray())
+        {
+            if (question.ValueKind != JsonValueKind.Object || Text(question, "question") is not string text)
+            {
+                continue;
+            }
+
+            var options = new List<string>();
+            if (question.TryGetProperty("options", out JsonElement list) && list.ValueKind == JsonValueKind.Array)
+            {
+                foreach (JsonElement option in list.EnumerateArray())
+                {
+                    if (option.ValueKind == JsonValueKind.Object && Text(option, "label") is string label)
+                    {
+                        options.Add(label);
+                    }
+                }
+            }
+
+            result.Add(new AskQuestion(text, options));
+        }
+
+        return result;
     }
 
     private static long AddWeighted(long total, JsonElement usage, string key, int weight, ref bool saturated)
@@ -170,6 +216,10 @@ public static class TranscriptExtractor
         string? Entrypoint,
         string? Subtype)
     {
+        /// <summary>Open question contents of this line (memory only).</summary>
+        public IReadOnlyList<(string ToolUseId, IReadOnlyList<AskQuestion> Questions)> Asks { get; init; } =
+            Array.Empty<(string, IReadOnlyList<AskQuestion>)>();
+
         /// <summary>A record of a type the app does not use (only Type is kept).</summary>
         public static Record Skipped(string type) =>
             new(type, null, null, null, false, null, null, null, null, Array.Empty<ContentRef>(), false, false, null, null);

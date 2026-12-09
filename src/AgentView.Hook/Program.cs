@@ -39,11 +39,33 @@ internal static class Program
             return;
         }
 
+        if (CollectsProcesses(record.Ev))
+        {
+            record = AddProcesses(record);
+        }
+
         byte[] line = Serialize(record);
         string dir = EventsDir();
         Directory.CreateDirectory(dir);
         string file = "events-" + now.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ".jsonl";
         AppendWriter.Append(Path.Combine(dir, file), line);
+    }
+
+    /// <summary>SessionEnd has a 1.5 s budget in Claude Code, so it appends without a process snapshot (F1).</summary>
+    internal static bool CollectsProcesses(string ev) => !string.Equals(ev, "SessionEnd", StringComparison.Ordinal);
+
+    private static HookRecord AddProcesses(HookRecord record)
+    {
+        try
+        {
+            (int? hostPid, long?[][]? ancestors) = ProcessSnapshot.Collect();
+            return record with { HostPid = hostPid, Ancestors = ancestors };
+        }
+        catch (Exception)
+        {
+            // The event line matters more than the process data: write it with both values null.
+            return record;
+        }
     }
 
     private static byte[] ReadStdin()
@@ -63,6 +85,9 @@ internal static class Program
         string? cwd = null;
         string? pm = null;
         string? stdinEvent = null;
+        string? agentType = null;
+        string? sessionTitle = null;
+        int? subagentTasks = null;
         if (input.Length > 0)
         {
             try
@@ -77,6 +102,9 @@ internal static class Program
                     cwd = Text(root, "cwd");
                     pm = Text(root, "permission_mode");
                     stdinEvent = Text(root, "hook_event_name");
+                    agentType = Text(root, "agent_type");
+                    sessionTitle = Text(root, "session_title");
+                    subagentTasks = CountSubagentTasks(root);
                 }
             }
             catch (JsonException)
@@ -91,7 +119,28 @@ internal static class Program
             return null;
         }
 
-        return new HookRecord(1, ts, ev, sid ?? string.Empty, aid, tool, cwd, pm, kind);
+        return new HookRecord(2, ts, ev, sid ?? string.Empty, aid, tool, cwd, pm, kind, null, null, agentType,
+            ev == "SessionStart" ? sessionTitle : null, ev == "Stop" ? subagentTasks : null);
+    }
+
+    /// <summary>Only each element's type is read; description, command and the rest are never touched (F15).</summary>
+    private static int? CountSubagentTasks(JsonElement root)
+    {
+        if (!root.TryGetProperty("background_tasks", out JsonElement tasks) || tasks.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        int count = 0;
+        foreach (JsonElement task in tasks.EnumerateArray())
+        {
+            if (task.ValueKind == JsonValueKind.Object && Text(task, "type") == "subagent")
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     private static string? Text(JsonElement obj, string name) =>
@@ -129,7 +178,7 @@ internal static class Program
 
     private static HookRecord ShrinkLongest(HookRecord r, int excessBytes)
     {
-        string?[] values = { r.Ev, r.Sid, r.Aid, r.Tool, r.Cwd, r.Pm, r.Kind };
+        string?[] values = { r.Ev, r.Sid, r.Aid, r.Tool, r.Cwd, r.Pm, r.Kind, r.AgentType, r.SessionTitle };
         int longest = 0;
         for (int i = 1; i < values.Length; i++)
         {
@@ -147,7 +196,18 @@ internal static class Program
         }
 
         values[longest] = value.Substring(0, keep);
-        return new HookRecord(r.V, r.Ts, values[0] ?? string.Empty, values[1] ?? string.Empty, values[2], values[3], values[4], values[5], values[6]);
+        return r with
+        {
+            Ev = values[0] ?? string.Empty,
+            Sid = values[1] ?? string.Empty,
+            Aid = values[2],
+            Tool = values[3],
+            Cwd = values[4],
+            Pm = values[5],
+            Kind = values[6],
+            AgentType = values[7],
+            SessionTitle = values[8],
+        };
     }
 
     private static string EventsDir()

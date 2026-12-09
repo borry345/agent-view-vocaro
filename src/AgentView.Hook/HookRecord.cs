@@ -15,4 +15,9 @@ internal sealed record HookRecord(
     [property: JsonPropertyName("tool")] string? Tool,
     [property: JsonPropertyName("cwd")] string? Cwd,
     [property: JsonPropertyName("pm")] string? Pm,
-    [property: JsonPropertyName("kind")] string? Kind);
+    [property: JsonPropertyName("kind")] string? Kind,
+    [property: JsonPropertyName("host_pid")] int? HostPid,
+    [property: JsonPropertyName("ancestors")] long?[][]? Ancestors,
+    [property: JsonPropertyName("agent_type")] string? AgentType,
+    [property: JsonPropertyName("session_title")] string? SessionTitle,
+    [property: JsonPropertyName("bg_subagents")] int? BgSubagents);

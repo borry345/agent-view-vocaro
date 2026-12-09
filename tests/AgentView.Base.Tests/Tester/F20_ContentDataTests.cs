@@ -31,8 +31,8 @@ public sealed class F20_ContentDataTests : IDisposable
         foreach (string file in DataFiles.All)
         {
             JsonNode node = DataFiles.ReadDefaultNode(file);
-            // timing.json and characters.json moved to version 2 with the summary bar bundle (F20).
-            int expected = file is DataFiles.Timing or DataFiles.Characters ? 2 : 1;
+            // timing, characters and hook_mapping moved to version 2 with the summary bar bundle (F20).
+            int expected = file is DataFiles.Timing or DataFiles.Characters or DataFiles.HookMapping ? 2 : 1;
             Assert.Equal(expected, (int?)node["schema_version"]);
         }
     }
@@ -175,7 +175,7 @@ public sealed class F20_ContentDataTests : IDisposable
 
         (GameData data, IReadOnlyList<DataIssue> issues) = GameDataLoader.Load(OverrideDir);
         Assert.Equal(DataFiles.HookMapping, Assert.Single(issues).FileName);
-        Assert.Equal(8, data.HookMapping.Rules.Count);
+        Assert.Equal(10, data.HookMapping.Rules.Count);
         Assert.Equal("permission_open", data.HookMapping.Rules[0].Action);
     }
 
@@ -262,7 +262,7 @@ public sealed class F20_ContentDataTests : IDisposable
         Assert.Equal(3, data.Mood.OffDutyBonus);
         Assert.Equal("(미배정)", data.Strings.Strings[data.Characters.NullCharacter.NameKey]);
         Assert.False(string.IsNullOrEmpty(data.Characters.NullCharacter.SpriteDir));
-        Assert.Equal(8, data.HookMapping.Rules.Count);
+        Assert.Equal(10, data.HookMapping.Rules.Count);
         Assert.NotEmpty(data.Poses.States);
         Assert.NotEmpty(data.Poses.Actions);
         Assert.NotEmpty(data.Ui.SortKeys);

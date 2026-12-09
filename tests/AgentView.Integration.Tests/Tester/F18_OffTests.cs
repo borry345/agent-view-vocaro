@@ -61,7 +61,7 @@ public sealed class F18_OffTests
         using var home = new Home();
         long t0 = home.T0;
         World app = G2Kit.Onboard(home, t0);
-        home.AppendEvent("SessionStart", "s1", t0 + World.Sec);
+        home.AppendEvent("UserPromptSubmit", "s1", t0 + World.Sec);
         home.AppendAssistant("s1", "m1", t0 + (2 * World.Sec), 20_000);
         app.Pump(t0 + (3 * World.Sec));
         Assert.Equal(2, app.Engine.Snapshot().Balance);
@@ -92,7 +92,7 @@ public sealed class F18_OffTests
         long t0 = home.T0;
         World app = G2Kit.Onboard(home, t0);
         long c = t0 + World.Min;
-        home.AppendEvent("SessionStart", "s2", c);
+        home.AppendEvent("UserPromptSubmit", "s2", c);
         home.AppendAssistant("s2", "m1", c + World.Sec, 10_000);
         home.AppendEvent("SessionEnd", "s2", c + (2 * World.Sec));
 
@@ -117,7 +117,7 @@ public sealed class F18_OffTests
         using var home = new Home();
         long t0 = home.T0;
         World app = G2Kit.Onboard(home, t0);
-        home.AppendEvent("SessionStart", "s1", t0 + World.Sec);
+        home.AppendEvent("UserPromptSubmit", "s1", t0 + World.Sec);
         home.AppendEvent("PostToolUse", "s1", t0 + (2 * World.Sec), tool: "Bash");
         app.Pump(t0 + (3 * World.Sec));
         double xp0 = app.Save.Characters["miku"].Xp;
@@ -145,8 +145,8 @@ public sealed class F18_OffTests
         using var home = new Home();
         long t0 = home.T0;
         World app = G2Kit.Onboard(home, t0);
-        home.AppendEvent("SessionStart", "s1", t0 + World.Sec);
-        home.AppendEvent("SessionStart", "s2", t0 + (2 * World.Sec));
+        home.AppendEvent("UserPromptSubmit", "s1", t0 + World.Sec);
+        home.AppendEvent("UserPromptSubmit", "s2", t0 + (2 * World.Sec));
         app.Pump(t0 + (3 * World.Sec));
         Assert.Single(app.Engine.Snapshot().Assignments, a => a.Sid == "s1" && a.CharId == "miku");
         Assert.Single(app.Engine.Snapshot().Assignments, a => a.Sid == "s2" && a.CharId is null);
@@ -187,7 +187,7 @@ public sealed class F18_OffTests
             using var home = new Home();
             long t0 = home.T0;
             World app = G2Kit.Onboard(home, t0);
-            home.AppendEvent("SessionStart", "s1", t0 + World.Sec);
+            home.AppendEvent("UserPromptSubmit", "s1", t0 + World.Sec);
             long stop = t0 + (2 * World.Sec);
             home.AppendEvent("Stop", "s1", stop);
             app.Pump(t0 + (3 * World.Sec));
@@ -215,7 +215,7 @@ public sealed class F18_OffTests
         using var home = new Home();
         long t0 = home.T0;
         long old = t0 - World.Hour;
-        home.AppendEvent("SessionStart", "old", old);
+        home.AppendEvent("UserPromptSubmit", "old", old);
         home.AppendAssistant("old", "m1", old + World.Sec, 50_000);
         home.AppendEvent("SessionEnd", "old", old + World.Min);
 
@@ -231,7 +231,7 @@ public sealed class F18_OffTests
         Assert.Equal(new[] { "join" }, home.ChronicleTypes());
 
         // Logs written after the first run do count.
-        home.AppendEvent("SessionStart", "new", t0 + (2 * World.Hour) - World.Min);
+        home.AppendEvent("UserPromptSubmit", "new", t0 + (2 * World.Hour) - World.Min);
         home.AppendAssistant("new", "m9", t0 + (2 * World.Hour) - 30_000, 10_000);
         World third = G2Kit.SaveAndRestart(second, t0 + (2 * World.Hour));
         Assert.Equal(1, third.LastReport!.CurrencyCredited);
@@ -243,8 +243,8 @@ public sealed class F18_OffTests
         using var home = new Home();
         long t0 = home.T0;
         World app = G2Kit.Onboard(home, t0);
-        home.AppendEvent("SessionStart", "s1", t0 + World.Sec);
-        home.AppendEvent("SessionStart", "sn", t0 + (2 * World.Sec));
+        home.AppendEvent("UserPromptSubmit", "s1", t0 + World.Sec);
+        home.AppendEvent("UserPromptSubmit", "sn", t0 + (2 * World.Sec));
         app.Pump(t0 + (3 * World.Sec));
         Assert.Single(app.Save.NullSessions, n => n.Sid == "sn");
         app.GateClosed(t0 + World.Min);
@@ -255,7 +255,7 @@ public sealed class F18_OffTests
         home.AppendAssistant("s1", "m1", c + World.Min, 30_000);
         home.AppendEvent("Stop", "s1", c + (2 * World.Min));
         home.AppendAssistant("sn", "m2", c + (3 * World.Min), 50_000);
-        home.AppendEvent("SessionStart", "s2", c + (4 * World.Min));
+        home.AppendEvent("UserPromptSubmit", "s2", c + (4 * World.Min));
         home.AppendAssistant("s2", "m3", c + (5 * World.Min), 10_000);
         home.AppendEvent("SessionEnd", "s2", c + (6 * World.Min));
         long reopen = c + (10 * World.Min);
@@ -285,7 +285,7 @@ public sealed class F18_OffTests
         using var home = new Home();
         long t0 = home.T0;
         World app = G2Kit.Onboard(home, t0);
-        home.AppendEvent("SessionStart", "s1", t0 + World.Sec);
+        home.AppendEvent("UserPromptSubmit", "s1", t0 + World.Sec);
         app.Pump(t0 + (2 * World.Sec));
         app.GateClosed(t0 + World.Min);
         long stop = t0 + (2 * World.Min);
@@ -305,7 +305,7 @@ public sealed class F18_OffTests
         using var home = new Home();
         long t0 = home.T0;
         World app = G2Kit.Onboard(home, t0);
-        home.AppendEvent("SessionStart", "s1", t0 + World.Sec);
+        home.AppendEvent("UserPromptSubmit", "s1", t0 + World.Sec);
         app.Pump(t0 + (2 * World.Sec));
         app.GateClosed(t0 + World.Min);
         home.AppendAssistant("s1", "m1", t0 + (2 * World.Min), 30_000);
@@ -325,7 +325,7 @@ public sealed class F18_OffTests
         using var home = new Home();
         long t0 = home.T0;
         World first = G2Kit.Onboard(home, t0);
-        home.AppendEvent("SessionStart", "s1", t0 + World.Sec);
+        home.AppendEvent("UserPromptSubmit", "s1", t0 + World.Sec);
         home.AppendEvent("PostToolUse", "s1", t0 + (2 * World.Sec), tool: "Bash");
         first.Pump(t0 + (3 * World.Sec));
         Assert.True(first.Store.Save(first.Save));

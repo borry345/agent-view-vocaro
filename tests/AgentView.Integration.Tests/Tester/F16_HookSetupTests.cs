@@ -24,9 +24,10 @@ namespace AgentView.Integration.Tests.Tester;
 public sealed class F16_HookSetupTests
 {
     private static readonly TimeSpan HookTimeout = TimeSpan.FromSeconds(60);
-    private static readonly string[] EightEvents =
+    private static readonly string[] AppEvents =
     {
         "PermissionRequest", "PostToolUse", "PostToolUseFailure", "Stop", "SessionEnd", "SubagentStart", "SubagentStop", "Notification",
+        "SessionStart", "StopFailure",
     };
 
     private const string HandWritten =
@@ -41,7 +42,7 @@ public sealed class F16_HookSetupTests
         "}\n";
 
     [Fact]
-    public void Install_WritesEightMarkedCommands_InTheSpecFormat_AsyncAndObserveOnly_TA16_5()
+    public void Install_WritesTenMarkedCommands_InTheSpecFormat_AsyncAndObserveOnly_TA16_5()
     {
         using var home = new Home();
         using var dev = new DevHookDir(HookExe.Directory);
@@ -50,9 +51,9 @@ public sealed class F16_HookSetupTests
 
         JsonNode root = JsonNode.Parse(File.ReadAllText(home.Paths.ClaudeSettings))!;
         JsonObject hooks = root["hooks"]!.AsObject();
-        Assert.Equal(EightEvents.OrderBy(e => e, StringComparer.Ordinal), hooks.Select(p => p.Key).OrderBy(e => e, StringComparer.Ordinal));
+        Assert.Equal(AppEvents.OrderBy(e => e, StringComparer.Ordinal), hooks.Select(p => p.Key).OrderBy(e => e, StringComparer.Ordinal));
         string exe = Path.Combine(HookExe.Directory, HookExe.FileName).Replace('\\', '/');
-        foreach (string ev in EightEvents)
+        foreach (string ev in AppEvents)
         {
             JsonObject group = Assert.Single(hooks[ev]!.AsArray())!.AsObject();
             JsonObject hook = Assert.Single(group["hooks"]!.AsArray())!.AsObject();
@@ -68,7 +69,7 @@ public sealed class F16_HookSetupTests
         JsonNode state = JsonNode.Parse(File.ReadAllText(Path.Combine(home.Paths.AppDataDir, HookInstaller.InstallStateFileName)))!;
         Assert.Equal("agentview-v1", (string)state["marker"]!);
         Assert.Equal(exe, ((string)state["hook_cmd_path"]!).Replace('\\', '/'));
-        Assert.Equal(EightEvents, state["events"]!.AsArray().Select(n => (string)n!).ToArray());
+        Assert.Equal(AppEvents, state["events"]!.AsArray().Select(n => (string)n!).ToArray());
         Assert.Equal(home.T0, (long)state["installed_at_ms"]!);
     }
 
@@ -95,7 +96,7 @@ public sealed class F16_HookSetupTests
     }
 
     [Fact]
-    public void HookExe_StoresOnlyTheEightAllowedFields_NeverToolInputOrBody_TA15_3()
+    public void HookExe_StoresOnlyTheAllowedFields_NeverToolInputOrBody_TA15_3()
     {
         using var home = new Home();
         var payload = new JsonObject
@@ -119,7 +120,7 @@ public sealed class F16_HookSetupTests
         Assert.DoesNotContain("SECRET", text, StringComparison.Ordinal);
         Assert.DoesNotContain("transcript", text, StringComparison.OrdinalIgnoreCase);
         JsonObject line = JsonNode.Parse(text.Trim())!.AsObject();
-        Assert.Equal(new[] { "aid", "cwd", "ev", "kind", "pm", "sid", "tool", "ts", "v" }, line.Select(p => p.Key).OrderBy(k => k, StringComparer.Ordinal));
+        Assert.Equal(new[] { "agent_type", "aid", "ancestors", "bg_subagents", "cwd", "ev", "host_pid", "kind", "pm", "session_title", "sid", "tool", "ts", "v" }, line.Select(p => p.Key).OrderBy(k => k, StringComparer.Ordinal));
         Assert.Equal(("PostToolUse", "sid-1", "agent-1", "Bash", Home.Cwd, "default", null),
                      ((string)line["ev"]!, (string)line["sid"]!, (string?)line["aid"], (string?)line["tool"], (string?)line["cwd"], (string?)line["pm"], (string?)line["kind"]));
     }
@@ -213,7 +214,7 @@ public sealed class F16_HookSetupTests
         Assert.Equal(stamp, File.GetLastWriteTimeUtc(home.Paths.ClaudeSettings));
         Assert.False(File.Exists(home.Paths.ClaudeSettings + HookInstaller.BackupSuffix));
         Assert.False(File.Exists(Path.Combine(home.Paths.AppDataDir, HookInstaller.InstallStateFileName)));
-        Assert.Equal(HookStatus.SettingsUnreadable, installer.CheckStatus(home.Paths, RunMode.Dev));
+        Assert.Equal(HookStatus.NotInstalled, installer.CheckStatus(home.Paths, RunMode.Dev));
 
         // Duplicate key nested inside a hooks entry is found as well.
         byte[] nested = Encoding.UTF8.GetBytes("{\"hooks\":{\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"type\":\"x\"}]}]}}");
@@ -267,6 +268,7 @@ public sealed class F16_HookSetupTests
     {
         using var home = new Home();
         using var dev = new DevHookDir(HookExe.Directory);
+        WriteInstallRecord(home);
         WriteSettings(home, Encoding.UTF8.GetBytes(text));
         Assert.Equal(HookStatus.SettingsUnreadable, new HookInstaller(new FakeClock(home.T0, 0)).CheckStatus(home.Paths, RunMode.Dev));
     }
@@ -276,6 +278,7 @@ public sealed class F16_HookSetupTests
     {
         using var home = new Home();
         using var dev = new DevHookDir(HookExe.Directory);
+        WriteInstallRecord(home);
         WriteSettings(home, new byte[] { 0x7B, 0x22, 0x61, 0x22, 0x3A, 0x22, 0xFF, 0xFE, 0x22, 0x7D });
         Assert.Equal(HookStatus.SettingsUnreadable, new HookInstaller(new FakeClock(home.T0, 0)).CheckStatus(home.Paths, RunMode.Dev));
     }
@@ -289,7 +292,7 @@ public sealed class F16_HookSetupTests
         Assert.True(installer.Install(home.Paths, RunMode.Dev).Ok);
         string installedText = File.ReadAllText(home.Paths.ClaudeSettings, Encoding.UTF8);
 
-        // Ok: eight groups, exe present, events dir writable, no failed self test yet.
+        // Ok: ten groups, exe present, events dir writable, no failed self test yet.
         Assert.Equal(HookStatus.Ok, installer.CheckStatus(home.Paths, RunMode.Dev));
         Assert.True(installer.SelfTest(home.Paths, RunMode.Dev, HookTimeout));
         Assert.Equal(HookStatus.Ok, installer.CheckStatus(home.Paths, RunMode.Dev));
@@ -368,7 +371,7 @@ public sealed class F16_HookSetupTests
     }
 
     [Fact]
-    public void Disabled_IsReported_WhenAllEightGroupsArePresent_TA16_6()
+    public void Disabled_IsReported_WhenAllGroupsArePresent_TA16_6()
     {
         using var home = new Home();
         using var dev = new DevHookDir(HookExe.Directory);
@@ -414,7 +417,7 @@ public sealed class F16_HookSetupTests
         Assert.Equal(HookStatus.Ok, installer.CheckStatus(home.Paths, RunMode.Dev));
         JsonNode reinstalled = JsonNode.Parse(File.ReadAllText(home.Paths.ClaudeSettings))!;
         Assert.Single(reinstalled["hooks"]!["PreToolUse"]!.AsArray());
-        foreach (string ev in EightEvents)
+        foreach (string ev in AppEvents)
         {
             Assert.Single(reinstalled["hooks"]![ev]!.AsArray());
         }
@@ -477,7 +480,7 @@ public sealed class F16_HookSetupTests
         JsonNode root = JsonNode.Parse(File.ReadAllText(home.Paths.ClaudeSettings))!;
         int marked = root["hooks"]!.AsObject().SelectMany(p => p.Value!.AsArray())
             .SelectMany(g => g!["hooks"]!.AsArray()).Count(h => ((string)h!["command"]!).Contains("--av-hook agentview-v1", StringComparison.Ordinal));
-        Assert.Equal(8, marked);
+        Assert.Equal(10, marked);
     }
 
     private static void AssertLayout(byte[] bytes, string newline, string indent, bool bom, bool finalNewline, string label)
@@ -503,6 +506,14 @@ public sealed class F16_HookSetupTests
         }
 
         return count;
+    }
+
+    // Unreadable settings count as broken only when the app has an install record (R49).
+    private static void WriteInstallRecord(Home home)
+    {
+        Directory.CreateDirectory(home.Paths.AppDataDir);
+        File.WriteAllText(Path.Combine(home.Paths.AppDataDir, HookInstaller.InstallStateFileName),
+            "{\"marker\":\"agentview-v1\",\"hook_cmd_path\":\"x\",\"events\":[],\"installed_at_ms\":1}");
     }
 
     private static void WriteSettings(Home home, byte[] content)

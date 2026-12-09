@@ -25,7 +25,7 @@ public sealed class FirstRunTests
         Assert.Equal(0, app.LastReport!.EventsReplayed);
         Assert.Equal(new[] { ("join", t0) }, home.Chronicle());
 
-        home.AppendEvent("SessionStart", "s1", t0 + World.Sec);
+        home.AppendEvent("UserPromptSubmit", "s1", t0 + World.Sec);
         home.AppendEvent("PostToolUse", "s1", t0 + (2 * World.Sec), tool: "Bash");
         app.Tick(t0 + (2 * World.Sec));
         var worker = new IngestWorker(app.Events, app.Transcripts, new SystemClock(), app.Data.Timing);

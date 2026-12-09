@@ -28,6 +28,11 @@
 | D11 | 세이브 v3에 `l2_enabled`를 넣지 않음 | 명세에서 기본값 미정(P5) | |
 | D12 | 문서에 없는 데이터 값: 완료 표시 5초, 세션 악수·활동 대조 대기 30초, 빼꼼 나와 있는 시간 4초, 저장 재시도 15초, 손잡이 14×56, 집어넣기 180ms, 빼꼼 슬라이드 220ms·말풍선 폭 220, 끌기 판정 6, 카드 칸 106·트리 행 18·HUD 줄 24, 게이지 폭 3·색 `#FFC857`, 널 틴트 `#808890` | `timing.json`·`ui.json`·`characters.json`에서 바꾸면 됨 | |
 | D13 | `ui.json`의 옛 키(`scales`·`default_scale`·`overlay_default`)와 `schema_version` 1은 띠 UI 작업까지 유지. 훅 매핑 v2·새 문구·초상 경로 규칙은 쓰는 단계에서 추가. `sync_timeout_sec`은 결정 모드 때 | 현행 띠 코드가 아직 사용 | |
+| D14 | `EventRecordParser.Parse`는 그대로 두고 sid까지 돌려주는 `ParseDetailed`를 따로 추가 | 기존 호출부 유지(명세는 `Parse`의 반환형 변경) | |
+| D15 | 훅의 조상 사슬 상한 16 | 명세는 실측(M25) 뒤 결정 | |
+| D16 | AskUserQuestion은 `questions[].question`·`options[].label`을 읽음 | 키 이름이 공식 문서에 없음. 실제 세션에서 확인 필요(M24) | |
+| D17 | `StopFailure`는 지금 일반 턴 종료로만 처리. 오류 표시·완료 연출 없음은 세션 판정 작업에서 | 계획 순서 | |
+| D18 | 세션을 여는 용도로 `SessionStart`를 쓰던 통합 테스트는 `UserPromptSubmit`으로 교체, 설치 기록 없는 "읽을 수 없는 설정"의 기대값은 미설치로 변경 | 명세(F1 `meta_only`, R49)가 바뀐 동작을 정함 | |
 
 ## 남은 결함·빈틈
 
@@ -36,4 +41,6 @@
 - 옛 버전 백업에서 복구하면 `save.v<N>.bak.json`이 남지 않음(기존 동작).
 - 테스트 빈틈: v2 로드 때의 `save.v2.bak.json`, 기본 `ui.json` `band` 읽기.
 - 미확인: Windows 확대 배율 125%·150% 화면, 트레이 정상 종료 때의 즉시 저장.
+- 미확인: 훅의 AOT 게시 빌드와 실행 시간, 실제 터미널에서 잡히는 `host_pid`(M25·M27).
+- 사용자가 덮어쓴 옛 `hook_mapping.json`(v1)에는 `SessionStart` 규칙이 없어 시작 사건이 활동으로 보임.
 - 카드 띠 미구현: 끌어 옮기기, 집어넣기, 빼꼼 알림, 응답 창, 남은 시간 게이지, 높이 넘침 계산, 메뉴 동작, 메뉴 머리글의 상태 표시.
