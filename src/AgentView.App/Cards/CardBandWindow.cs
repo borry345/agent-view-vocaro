@@ -173,8 +173,8 @@ internal sealed class CardBandWindow : Window, IBandActions
             Height = b is { HandleHeight: > 0 } ? b.HandleHeight : 56,
             Background = new SolidColorBrush(Color.FromArgb(0xB0, 0x3A, 0x2E, 0x22)),
             CornerRadius = new CornerRadius(6, 0, 0, 6),
-            // Bottom-aligned like the stowed handle (its window shares the band's bottom edge), so both sit on the same line.
-            VerticalAlignment = VerticalAlignment.Bottom,
+            // Centered like the stowed handle: Slide keeps the same center line across stow and unstow.
+            VerticalAlignment = VerticalAlignment.Center,
             Cursor = Cursors.Hand,
             Child = new TextBlock
             {
@@ -203,11 +203,15 @@ internal sealed class CardBandWindow : Window, IBandActions
         double outWidth = Math.Max(1, _stage.ActualWidth);
         incoming.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         double inWidth = Math.Max(1, incoming.DesiredSize.Width);
+        // The handle and the band share one center line, so the handle sits level with the band's tab.
+        double centerY = CurrentBottom() - (ActualHeight * _dpr / 2);
+        double inHeight = incoming.DesiredSize.Height * _dpr;
 
         void Finish()
         {
             _stage.ClearValue(WidthProperty);
             _sliding = false;
+            SaveBottom();
             if (_model is not null)
             {
                 Render(_model, true);
@@ -216,6 +220,7 @@ internal sealed class CardBandWindow : Window, IBandActions
 
         void SlideIn()
         {
+            _bottom = centerY + (inHeight / 2);
             SetStage(incoming);
             _stage.Width = 1;
             Animate(w => _stage.Width = w, 1, inWidth, 160, Finish);
