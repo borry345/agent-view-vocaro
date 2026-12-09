@@ -61,19 +61,17 @@ internal static class CardBandRenderer
         if (card.Rows.Count > 0 && card.Sid is string sid)
         {
             bool open = expandedSids.Contains(sid);
-            var arrow = new Border
+            var glyph = new TextBlock
             {
-                Uid = "tree_toggle",
-                Background = Brushes.Transparent,
-                Cursor = Cursors.Hand,
-                Child = new Path
-                {
-                    Data = Geometry.Parse(open ? "M0,6 L5,0 L10,6 Z" : "M0,0 L10,0 L5,6 Z"),
-                    Fill = CardBandStyle.Dim,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    Margin = new Thickness(0, 4, 0, 4),
-                },
+                Text = open ? "▲" : "▼",
+                FontSize = 11,
+                Foreground = CardBandStyle.Dim,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
             };
+            var arrow = new Border { Uid = "tree_toggle", Height = 16, Background = Brushes.Transparent, Cursor = Cursors.Hand, Child = glyph };
+            arrow.MouseEnter += (_, _) => glyph.Foreground = CardBandStyle.Text;
+            arrow.MouseLeave += (_, _) => glyph.Foreground = CardBandStyle.Dim;
             arrow.MouseLeftButtonUp += (_, e) =>
             {
                 e.Handled = true;
@@ -84,6 +82,11 @@ internal static class CardBandRenderer
             {
                 panel.Children.Add(Tree(card.Rows));
             }
+        }
+        else
+        {
+            // The mockup keeps the toggle row's height on every card so the cards line up.
+            panel.Children.Add(new Border { Height = 16, IsHitTestVisible = false });
         }
 
         return panel;
@@ -102,7 +105,7 @@ internal static class CardBandRenderer
         var disc = new Ellipse
         {
             Uid = "portrait",
-            Fill = card.IsNull || card.Portrait.GrayTint || card.BadgeKey == "badge_unplugged" ? CardBandStyle.Ring : PortraitFill(card.Portrait.CharId),
+            Fill = Portrait(card.Portrait, card.BadgeKey == "badge_unplugged"),
             Stroke = card.Calling ? CardBandStyle.Call : card.BadgeKey == "badge_error" ? CardBandStyle.Error : CardBandStyle.Ring,
             StrokeThickness = 2,
         };
@@ -117,12 +120,16 @@ internal static class CardBandRenderer
             area.Children.Add(new Border { Uid = "call_highlight", IsHitTestVisible = false });
         }
 
-        area.Children.Add(new Path
+        if (PortraitImages.For(card.Portrait.CharId, true) is null)
         {
-            Data = Geometry.Parse("M35,16 A12,12 0 1 1 34.99,16 Z M11,62 C11,46 21,42 35,42 C49,42 59,46 59,62 Z"),
-            Fill = new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF)),
-            IsHitTestVisible = false,
-        });
+            area.Children.Add(new Path
+            {
+                Data = Geometry.Parse("M35,16 A12,12 0 1 1 34.99,16 Z M11,62 C11,46 21,42 35,42 C49,42 59,46 59,62 Z"),
+                Fill = new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF)),
+                IsHitTestVisible = false,
+            });
+        }
+
         area.Children.Add(new Border
         {
             Uid = "status_badge",
@@ -140,6 +147,13 @@ internal static class CardBandRenderer
             Child = BadgeIcons.Create(card.BadgeKey),
         });
         return area;
+    }
+
+    /// <summary>The portrait of a card or the peek alert: the review image, else the temporary color disc (gray for a null character).</summary>
+    internal static Brush Portrait(PortraitRef portrait, bool unplugged)
+    {
+        bool gray = portrait.GrayTint || unplugged;
+        return PortraitImages.For(portrait.CharId, gray) ?? (gray ? CardBandStyle.Ring : PortraitFill(portrait.CharId));
     }
 
     internal static Brush PortraitFill(string? charId)

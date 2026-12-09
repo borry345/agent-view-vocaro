@@ -19,7 +19,6 @@ namespace AgentView.App.Cards;
 internal sealed class PeekWindow : Window
 {
     private const double Disc = 70;
-    private const double Half = 35;
     private readonly Action<string, string?> _onClick;
     private readonly Action _onPull;
     private string _sid = string.Empty;
@@ -49,11 +48,12 @@ internal sealed class PeekWindow : Window
     internal string Sid => _sid;
 
     /// <summary>Shows the alert for a view; <paramref name="bottom"/> is the screen y (device pixels) it must stay above (the handle's top).</summary>
-    internal void Show(PeekView v, double bottom, WinForms.Screen screen)
+    internal void Show(PeekView v, double bottom, double handleBottom, WinForms.Screen screen)
     {
         _sid = v.Sid;
         _aid = v.CallAid;
         _bottomPx = bottom;
+        _handleBottomPx = handleBottom;
         _screen = screen;
         _dpr = PresentationSource.FromVisual(this) is null ? 1 : VisualTreeHelper.GetDpi(this).DpiScaleX;
 
@@ -61,7 +61,7 @@ internal sealed class PeekWindow : Window
         {
             Width = Disc,
             Height = Disc,
-            Fill = v.Portrait.GrayTint ? CardBandStyle.Ring : CardBandRenderer.PortraitFill(v.Portrait.CharId),
+            Fill = CardBandRenderer.Portrait(v.Portrait, false),
             Stroke = CardBandStyle.Call,
             StrokeThickness = 2,
             Effect = new DropShadowEffect { Color = Color.FromRgb(0xFF, 0xD3, 0x4A), BlurRadius = 14, ShadowDepth = 0, Opacity = 0.9 },
@@ -109,10 +109,7 @@ internal sealed class PeekWindow : Window
         row.Children.Add(bubble);
         row.Children.Add(tail);
         row.Children.Add(disc);
-        // The window only covers the visible part: a neighbouring monitor must never show the half that sticks out.
-        row.HorizontalAlignment = HorizontalAlignment.Left;
-        row.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        Content = new Grid { ClipToBounds = true, Width = Math.Max(1, row.DesiredSize.Width - Half), Children = { row } };
+        Content = row;
         if (!IsVisible)
         {
             Show();
@@ -122,6 +119,7 @@ internal sealed class PeekWindow : Window
     }
 
     private double _bottomPx;
+    private double _handleBottomPx;
     private WinForms.Screen? _screen;
 
     private void Place()
@@ -135,7 +133,15 @@ internal sealed class PeekWindow : Window
         System.Drawing.Rectangle wa = _screen.WorkingArea;
         double w = ActualWidth * _dpr;
         double h = ActualHeight * _dpr;
-        double y = Math.Clamp(_bottomPx - h - (8 * _dpr), wa.Top, Math.Max(wa.Top, wa.Bottom - h));
+        // Above the handle when it fits, else below it (handle near the top edge), else clamped to the work area.
+        double gap = 8 * _dpr;
+        double y = _bottomPx - h - gap;
+        if (y < wa.Top)
+        {
+            y = _handleBottomPx + gap;
+        }
+
+        y = Math.Clamp(y, wa.Top, Math.Max(wa.Top, wa.Bottom - h));
         double x = wa.Right - w;
         NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, (int)Math.Round(x), (int)Math.Round(y), (int)Math.Round(w), (int)Math.Round(h),
                                    NativeMethods.SwpNoZOrder | NativeMethods.SwpNoActivate);

@@ -53,6 +53,8 @@ internal static class CardBandPresenter
             ToolTip tip = Tooltip(TooltipModel.Build(model1, session, nowMs, text.Get));
             tip.PlacementTarget = card;
             card.ToolTip = tip;
+            ToolTipService.SetInitialShowDelay(card, 0);
+            ToolTipService.SetShowDuration(card, int.MaxValue);
             if (model1.Calling && model1.Sid is { } callSid)
             {
                 // F13: a left click on a calling card opens the response of its longest-waiting request.
@@ -68,15 +70,50 @@ internal static class CardBandPresenter
 
     private static ToolTip Tooltip(TooltipView view)
     {
-        var panel = new StackPanel { Width = 128 };
-        panel.Children.Add(new TextBlock { Text = view.Header, FontWeight = FontWeights.Bold, FontSize = 10.5, TextTrimming = TextTrimming.CharacterEllipsis });
-        panel.Children.Add(new TextBlock { Text = view.Body, FontSize = 10.5, TextWrapping = TextWrapping.Wrap });
+        // Mockup .tip: white 140x70 bubble, radius 8, a tail on the right edge; shown at once (no delay).
+        var panel = new StackPanel();
+        panel.Children.Add(new Border
+        {
+            BorderBrush = System.Windows.Media.Brushes.LightGray,
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Child = new TextBlock { Text = view.Header, FontWeight = FontWeights.Bold, FontSize = 10.5, Foreground = System.Windows.Media.Brushes.Black, TextTrimming = TextTrimming.CharacterEllipsis },
+        });
+        panel.Children.Add(new TextBlock { Text = view.Body, FontSize = 10.5, Foreground = System.Windows.Media.Brushes.Black, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 1, 0, 0) });
         if (view.Footer is { } footer)
         {
-            panel.Children.Add(new TextBlock { Text = footer, FontSize = 10.5, Foreground = System.Windows.Media.Brushes.DimGray });
+            panel.Children.Add(new TextBlock { Text = footer, FontSize = 10.5, Foreground = System.Windows.Media.Brushes.DimGray, Margin = new Thickness(0, 2, 0, 0) });
         }
 
-        return new ToolTip { Content = panel, Placement = PlacementMode.Left, MaxWidth = 140, MaxHeight = 70 };
+        var bubble = new Border
+        {
+            Width = 140,
+            Height = 70,
+            Background = System.Windows.Media.Brushes.White,
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(6, 4, 6, 4),
+            ClipToBounds = true,
+            Child = panel,
+        };
+        var tail = new System.Windows.Shapes.Polygon
+        {
+            Points = new System.Windows.Media.PointCollection { new Point(0, 0), new Point(6, 6), new Point(0, 12) },
+            Fill = System.Windows.Media.Brushes.White,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 14, 0, 0),
+        };
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        row.Children.Add(bubble);
+        row.Children.Add(tail);
+        return new ToolTip
+        {
+            Content = row,
+            Placement = PlacementMode.Left,
+            VerticalOffset = 2,
+            Background = System.Windows.Media.Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(0),
+            HasDropShadow = false,
+        };
     }
 
     private static ContextMenu Menu(SessionCard card, BandModel model, UiText text, IBandActions actions)

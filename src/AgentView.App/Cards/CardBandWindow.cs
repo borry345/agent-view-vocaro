@@ -163,7 +163,7 @@ internal sealed class CardBandWindow : Window, IBandActions
         _stage.Children.Add(content);
     }
 
-    /// <summary>A small tab on the band's right edge; a click stows the band (a drag to the right does too).</summary>
+    /// <summary>A small tab on the band's left side (the band itself touches the screen edge); a click stows the band (a drag to the right does too).</summary>
     private FrameworkElement WithStowTab(FrameworkElement band)
     {
         UiBandDefaults? b = _host.Data.Ui.Band;
@@ -175,7 +175,6 @@ internal sealed class CardBandWindow : Window, IBandActions
             CornerRadius = new CornerRadius(6, 0, 0, 6),
             VerticalAlignment = VerticalAlignment.Center,
             Cursor = Cursors.Hand,
-            Margin = new Thickness(2, 0, 0, 0),
             Child = new TextBlock
             {
                 Text = "▸",
@@ -190,8 +189,8 @@ internal sealed class CardBandWindow : Window, IBandActions
             e.Handled = true;
         };
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(band);
         row.Children.Add(tab);
+        row.Children.Add(band);
         return row;
     }
 
@@ -276,7 +275,7 @@ internal sealed class CardBandWindow : Window, IBandActions
 
         _peek ??= new PeekWindow((sid, aid) => Reply(sid, aid), () => _host.ChangeSettings(st => st.BandStowed = false));
         WinForms.Screen screen = CurrentScreen();
-        _peek.Show(view, CurrentBottom() - (Handle().Height * _dpr), screen);
+        _peek.Show(view, CurrentBottom() - (Handle().Height * _dpr), CurrentBottom(), screen);
     }
 
     // ---- IBandActions ------------------------------------------------------------------------------------------------

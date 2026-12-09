@@ -131,7 +131,9 @@ public sealed class CardBandRendererTests
         FrameworkElement band = Build(text, Cards(0, new HudModel(0, 0, 0, 0, false), Card("a", "badge_unplugged")));
 
         var portrait = (System.Windows.Shapes.Ellipse)All(band, "portrait").Single();
-        Assert.Same(CardBandStyle.Ring, portrait.Fill);
+        // Gray means the gray ring color, or the gray-converted review image when the sample portraits are available (never a color fill).
+        Assert.Same(PortraitImages.For("miku", true) ?? CardBandStyle.Ring, portrait.Fill);
+        Assert.NotSame(CardBandRenderer.PortraitFill("miku"), portrait.Fill);
     });
 
     [Fact]
