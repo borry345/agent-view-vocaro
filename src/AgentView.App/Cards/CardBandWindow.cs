@@ -274,7 +274,7 @@ internal sealed class CardBandWindow : Window, IBandActions
         PeekView? view = null;
         if (_cards is not null && IsVisible && t.PeekPeriodSec > 0)
         {
-            var clock = new PeekClock(_peekT0, s.BandStowed, s.BandHidden, _response is not null, false);
+            var clock = new PeekClock(_peekT0, s.BandStowed, s.BandHidden, _response is not null, Win32.FullscreenProbe.IsFullscreenInFront());
             view = PeekModel.Build(_cards.Members ?? _cards.Visible, clock, now, new PeekConfig(t.PeekPeriodSec, t.PeekShowSec));
         }
 
