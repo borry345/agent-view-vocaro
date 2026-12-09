@@ -95,13 +95,24 @@ internal sealed class PeekWindow : Window
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(8, 3, 8, 3),
             VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(0, 6, 4, 0),
+            Margin = new Thickness(0, 6, 0, 0),
             Child = bubbleRow,
+        };
+        var tail = new Polygon
+        {
+            Points = new PointCollection { new Point(0, 0), new Point(5, 5), new Point(0, 10) },
+            Fill = Brushes.White,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 15, 4, 0),
         };
         var row = new StackPanel { Orientation = Orientation.Horizontal, Cursor = Cursors.Hand };
         row.Children.Add(bubble);
+        row.Children.Add(tail);
         row.Children.Add(disc);
-        Content = row;
+        // The window only covers the visible part: a neighbouring monitor must never show the half that sticks out.
+        row.HorizontalAlignment = HorizontalAlignment.Left;
+        row.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Content = new Grid { ClipToBounds = true, Width = Math.Max(1, row.DesiredSize.Width - Half), Children = { row } };
         if (!IsVisible)
         {
             Show();
@@ -125,7 +136,7 @@ internal sealed class PeekWindow : Window
         double w = ActualWidth * _dpr;
         double h = ActualHeight * _dpr;
         double y = Math.Clamp(_topPx, wa.Top, Math.Max(wa.Top, wa.Bottom - h));
-        double x = wa.Right + (Half * _dpr) - w;
+        double x = wa.Right - w;
         NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, (int)Math.Round(x), (int)Math.Round(y), (int)Math.Round(w), (int)Math.Round(h),
                                    NativeMethods.SwpNoZOrder | NativeMethods.SwpNoActivate);
     }
