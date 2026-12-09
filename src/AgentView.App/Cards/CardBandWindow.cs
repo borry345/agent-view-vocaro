@@ -29,6 +29,10 @@ internal sealed class CardBandWindow : Window, IBandActions
     private readonly HashSet<string> _expanded = new(StringComparer.Ordinal);
     private readonly TuckState _tuck = new();
     private BandModel? _model;
+    private ResponseWindow? _response;
+    private int? _responsePid;
+    private string? _replySid;
+    private string? _replyAid;
     private BandCards? _cards;
     private double _dpr = 1;
     private double _bottom = double.NaN;
@@ -104,6 +108,11 @@ internal sealed class CardBandWindow : Window, IBandActions
         }
 
         _cards = built.Cards;
+        if (_response is not null)
+        {
+            ShowReply();
+        }
+
         if (s.BandStowed)
         {
             Content = Handle();
@@ -119,7 +128,31 @@ internal sealed class CardBandWindow : Window, IBandActions
 
     public void Reply(string sid, string? aid)
     {
-        // The response window is the next slice of plan 7 (ResponseModel); until then the click is a no-op.
+        _replySid = sid;
+        _replyAid = aid;
+        ShowReply();
+    }
+
+    private void ShowReply()
+    {
+        SessionCard? card = _replySid is null ? null : _cards?.Visible.FirstOrDefault(c => c.Sid == _replySid);
+        if (card is null || _model is null)
+        {
+            _response?.Close();
+            return;
+        }
+
+        if (_response is null || _responsePid != card.HostPid)
+        {
+            _response?.Close();
+            _responsePid = card.HostPid;
+            _response = new ResponseWindow(_host.Text, card.HostPid, OpenTerminal);
+            _response.Closed += (_, _) => _response = null;
+        }
+
+        long now = _host.Clock.WallMs();
+        var inputs = new ResponseInputs(card.Label, 0, null, null, null, false);
+        _response.Show(ResponseModel.Build(MenuTarget.From(card), _replyAid, inputs, now));
     }
 
     public void OpenTerminal(int pid)
