@@ -410,6 +410,7 @@ public partial class BandWindow : Window
         {
             DragMove();
             SavePosition();
+            Reposition(); // snap to the right edge now, not at the next unrelated refresh (F13)
         }
     }
 
