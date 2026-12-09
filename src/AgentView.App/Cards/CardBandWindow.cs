@@ -173,7 +173,8 @@ internal sealed class CardBandWindow : Window, IBandActions
             Height = b is { HandleHeight: > 0 } ? b.HandleHeight : 56,
             Background = new SolidColorBrush(Color.FromArgb(0xB0, 0x3A, 0x2E, 0x22)),
             CornerRadius = new CornerRadius(6, 0, 0, 6),
-            VerticalAlignment = VerticalAlignment.Center,
+            // Bottom-aligned like the stowed handle (its window shares the band's bottom edge), so both sit on the same line.
+            VerticalAlignment = VerticalAlignment.Bottom,
             Cursor = Cursors.Hand,
             Child = new TextBlock
             {
