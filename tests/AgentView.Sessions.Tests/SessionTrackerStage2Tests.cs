@@ -102,7 +102,7 @@ public sealed class SessionTrackerStage2Tests
 
         IReadOnlyList<SessionChange> changes = tracker.LiveSig(Sig(SignalKind.TurnEnd, S, T0 + Min));
 
-        // F1 5´Ü°è (TA1-20): a headless-fallback / idle_prompt turn end from working is a normal completion.
+        // F1 5ë‹¨ê³„ (TA1-20): a headless-fallback / idle_prompt turn end from working is a normal completion.
         Assert.Equal(new[] { ChangeKind.TurnEnd, ChangeKind.State, ChangeKind.TurnCompleted }, changes.Kinds());
         Assert.Equal(T0 + Min, changes[0].Ts);
         Assert.Equal(UnitState.Humming, tracker.MainState(S));

@@ -81,7 +81,7 @@ public sealed class F12_XpTests
         Tokens(rig, "A", Fx.T0 + (4 * Fx.Sec), 100_000);
         Tokens(rig, "A", Fx.T0 + (5 * Fx.Sec), 100_000, aid: "a1");
         Tokens(rig, "A", Fx.T0 + (6 * Fx.Sec), 100_000, aid: "a2");
-        // F1 5´Ü°è (TA1-35): a Stop is held while sub-agents live, so they finish before the turn's Stop.
+        // F1 5ë‹¨ê³„ (TA1-35): a Stop is held while sub-agents live, so they finish before the turn's Stop.
         Event(rig, "SubagentStop", "A", Fx.T0 + (7 * Fx.Sec), aid: "a1");
         Event(rig, "SubagentStop", "A", Fx.T0 + (8 * Fx.Sec), aid: "a2");
 

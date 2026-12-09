@@ -239,7 +239,7 @@ public sealed class SessionTrackerTests
 
         IReadOnlyList<SessionChange> changes = tracker.Live(Ev("Notification", S, T0 + 2 * Min, kind: "idle_prompt"));
 
-        // F1 5´Ü°è (TA1-20): the idle_prompt auxiliary path from working is a normal completion.
+        // F1 5ë‹¨ê³„ (TA1-20): the idle_prompt auxiliary path from working is a normal completion.
         Assert.Equal(new[] { ChangeKind.TurnEnd, ChangeKind.State, ChangeKind.TurnCompleted }, changes.Kinds());
         Assert.Equal(T0 + Min, changes[0].Ts);
         Assert.Equal(UnitState.Humming, tracker.MainState(S));
@@ -571,7 +571,7 @@ public sealed class SessionTrackerTests
         tracker.Live(Ev("SubagentStart", S, T0, aid: "a1"));
         tracker.Live(Ev("Stop", S, T0 + Min));
 
-        // F1 5´Ü°è (TA1-35): the Stop is held while a sub-agent lives, so the main stays working instead of humming.
+        // F1 5ë‹¨ê³„ (TA1-35): the Stop is held while a sub-agent lives, so the main stays working instead of humming.
         Assert.Equal(UnitState.Working, tracker.MainState(S));
         Assert.Equal(UnitState.Working, tracker.Displayed(S));
 
