@@ -150,6 +150,8 @@ public sealed class EngineTests
             Fx.Delta("A", t0 + (3 * Fx.Sec), 3_000, aid: "a1"),
         }));
 
+        // F1 5´Ü°è (TA1-35): the Stop is held while a sub-agent lives, so it finishes first.
+        Event(rig, "SubagentStop", "A", t0 + (4 * Fx.Sec), aid: "a1");
         long s = t0 + (5 * Fx.Sec);
         rig.Engine.Ingest(Fx.Batch(events: new[] { Fx.Ev("Stop", "A", s) }, pollStart: s + Fx.G));
 

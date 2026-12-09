@@ -101,6 +101,19 @@ public sealed class SessionTracker
         if (action == ActionMetaOnly)
         {
             // SessionStart arrives before any prompt: it must neither open a session nor count as activity.
+            Entry meta = GetOrAdd(ev.Sid);
+            CaptureMeta(meta, ev);
+            if (ev.SessionTitle != null)
+            {
+                meta.SessionTitle = ev.SessionTitle;
+            }
+
+            return Filter(changes, mode);
+        }
+
+        if (ev.Aid != null && ev.AgentType == string.Empty && action is ActionUnitAdd or ActionUnitRemove)
+        {
+            // Internal agents (agent_type == "") never become units and never touch a timer (TA1-23).
             return Filter(changes, mode);
         }
 
@@ -109,6 +122,7 @@ public sealed class SessionTracker
             if (entry != null && entry.IsOpen && ev.Aid == null)
             {
                 CaptureCwd(entry, ev.Cwd);
+                CaptureMeta(entry, ev);
                 HandleIdleHint(entry, ev.Ts, changes);
             }
 
@@ -120,6 +134,7 @@ public sealed class SessionTracker
             if (entry != null && entry.IsOpen)
             {
                 CaptureCwd(entry, ev.Cwd);
+                CaptureMeta(entry, ev);
                 entry.LastEventTs = Math.Max(entry.LastEventTs, ev.Ts);
                 Close(entry, ev.Ts, changes);
             }
@@ -129,6 +144,7 @@ public sealed class SessionTracker
 
         entry = EnsureOpen(entry, ev.Sid, ev.Ts, changes);
         CaptureCwd(entry, ev.Cwd);
+        CaptureMeta(entry, ev);
         entry.LastEventTs = Math.Max(entry.LastEventTs, ev.Ts);
         if (ev.Aid == null)
         {
@@ -185,9 +201,15 @@ public sealed class SessionTracker
     private void ApplySignal(TranscriptSignal sig, List<SessionChange> changes)
     {
         ArgumentNullException.ThrowIfNull(sig);
-        // Tool open/close only feed the current-tool and hook-silence rules; they never change state here.
-        if (!IsTracked(sig.Sid) || sig.Kind is SignalKind.ToolOpen or SignalKind.ToolClose)
+        if (!IsTracked(sig.Sid))
         {
+            return;
+        }
+
+        if (sig.Kind is SignalKind.ToolOpen or SignalKind.ToolClose)
+        {
+            // Tool open/close only feed the current tool (R48) and hook-silence rules; they never change state here.
+            ApplyToolSignal(sig);
             return;
         }
 
@@ -269,12 +291,43 @@ public sealed class SessionTracker
                 {
                     // Auxiliary path (C5): only a later Notification(idle_prompt) turns this into humming.
                     entry.PendingTurnEndTs = sig.Ts;
+                    entry.PendingTurnEndInterrupted = sig.Kind == SignalKind.Interrupted;
                 }
 
                 break;
             case SignalKind.Denied:
                 ApplyDenied(entry, sig, changes);
                 break;
+        }
+    }
+
+    private void ApplyToolSignal(TranscriptSignal sig)
+    {
+        if (!_sessions.TryGetValue(sig.Sid, out Entry? entry) || !entry.IsOpen)
+        {
+            return;
+        }
+
+        List<(string Ref, string Name)>? tools = null;
+        if (sig.Aid == null)
+        {
+            tools = entry.OpenTools;
+        }
+        else if (entry.Units.TryGetValue(sig.Aid, out Unit? unit))
+        {
+            tools = unit.OpenTools;
+        }
+
+        if (tools == null)
+        {
+            return;
+        }
+
+        string reference = sig.Ref ?? NoKey;
+        tools.RemoveAll(t => t.Ref == reference);
+        if (sig.Kind == SignalKind.ToolOpen && !string.IsNullOrEmpty(sig.ToolName))
+        {
+            tools.Add((reference, sig.ToolName));
         }
     }
 
@@ -315,17 +368,23 @@ public sealed class SessionTracker
 
     private void HandleMainEvent(Entry entry, string? action, HookEvent ev, List<SessionChange> changes)
     {
+        if (action is not (ActionTurnEnd or ActionTurnEndError))
+        {
+            entry.LastMainTs = Math.Max(entry.LastMainTs, ev.Ts);
+        }
+
         switch (action)
         {
             case ActionPermissionOpen:
                 entry.LastActivityTs = Math.Max(entry.LastActivityTs, ev.Ts);
+                DropDeferredStop(entry, ev.Ts);
                 entry.PendingTurnEndTs = null;
-                AddTool(entry.Permissions, ev.Tool);
+                entry.Permissions.Add(ev.Tool);
                 SetMain(entry, UnitState.Permission, ev.Ts, changes);
                 changes.Add(new SessionChange(ChangeKind.FirstWait, entry.Sid, null, ev.Ts));
                 break;
             case ActionPermissionClose:
-                if (RemoveTool(entry.Permissions, ev.Tool))
+                if (entry.Permissions.Remove(ev.Tool))
                 {
                     entry.LastActivityTs = Math.Max(entry.LastActivityTs, ev.Ts);
                     if (entry.Main == UnitState.Permission && entry.Permissions.Count == 0)
@@ -340,8 +399,19 @@ public sealed class SessionTracker
 
                 break;
             case ActionTurnEnd:
+                if (entry.Main != UnitState.Humming && entry.Main != UnitState.Bored
+                    && (ev.BgSubagents is > 0 || entry.Units.Count > 0))
+                {
+                    DeferStop(entry, ev.Ts, changes);
+                }
+                else
+                {
+                    EnterHumming(entry, ev.Ts, ev.Ts, changes);
+                }
+
+                break;
             case ActionTurnEndError:
-                EnterHumming(entry, ev.Ts, ev.Ts, changes);
+                EnterHumming(entry, ev.Ts, ev.Ts, changes, completed: false);
                 break;
             default:
                 MainActivity(entry, ev.Ts, changes);
@@ -352,9 +422,14 @@ public sealed class SessionTracker
     private void HandleSubEvent(Entry entry, string? action, HookEvent ev, List<SessionChange> changes)
     {
         string aid = ev.Aid!;
-        entry.LastSubTs = Math.Max(entry.LastSubTs, ev.Ts);
-        entry.LastActivityTs = Math.Max(entry.LastActivityTs, ev.Ts);
         entry.Units.TryGetValue(aid, out Unit? unit);
+        if (unit != null || action is ActionUnitAdd or ActionPermissionOpen)
+        {
+            // Tool events of an aid with no registered unit refresh no timer (TA1-23); PermissionRequest does.
+            entry.LastSubTs = Math.Max(entry.LastSubTs, ev.Ts);
+            entry.LastActivityTs = Math.Max(entry.LastActivityTs, ev.Ts);
+        }
+
         if (unit != null)
         {
             unit.LastTs = Math.Max(unit.LastTs, ev.Ts);
@@ -363,9 +438,20 @@ public sealed class SessionTracker
         switch (action)
         {
             case ActionUnitAdd:
+                entry.LastSubStartTs = Math.Max(entry.LastSubStartTs, ev.Ts);
                 if (unit == null)
                 {
-                    unit = new Unit(aid, NextUnitNumber(entry), ev.Ts);
+                    // A finished row keeps its number only while nobody else took it (R39); finished rows reserve nothing.
+                    int done = entry.DoneUnits.FindIndex(d => d.Aid == aid);
+                    int number = done >= 0 && entry.Units.Values.All(u => u.Number != entry.DoneUnits[done].Number)
+                        ? entry.DoneUnits[done].Number
+                        : NextUnitNumber(entry);
+                    if (done >= 0)
+                    {
+                        entry.DoneUnits.RemoveAt(done);
+                    }
+
+                    unit = new Unit(aid, number, ev.Ts) { AgentType = ev.AgentType, Since = ev.Ts };
                     entry.Units[aid] = unit;
                     changes.Add(new SessionChange(ChangeKind.UnitAdded, entry.Sid, aid, ev.Ts, UnitState.Working));
                 }
@@ -375,21 +461,26 @@ public sealed class SessionTracker
                 if (unit != null)
                 {
                     entry.Units.Remove(aid);
+                    entry.DoneUnits.Add((aid, unit.Number));
                     changes.Add(new SessionChange(ChangeKind.UnitRemoved, entry.Sid, aid, ev.Ts));
+                    if (entry.Units.Count == 0 && entry.DeferredStopTs != null)
+                    {
+                        EnterHumming(entry, ev.Ts, ev.Ts, changes);
+                    }
                 }
 
                 break;
             case ActionPermissionOpen:
                 if (unit != null)
                 {
-                    AddTool(unit.Permissions, ev.Tool);
+                    unit.Permissions.Add(ev.Tool);
                     SetUnit(entry, unit, UnitState.Permission, ev.Ts, changes);
                     changes.Add(new SessionChange(ChangeKind.FirstWait, entry.Sid, aid, ev.Ts));
                 }
 
                 break;
             case ActionPermissionClose:
-                if (unit != null && RemoveTool(unit.Permissions, ev.Tool)
+                if (unit != null && unit.Permissions.Remove(ev.Tool)
                     && unit.State == UnitState.Permission && unit.Permissions.Count == 0)
                 {
                     SetUnit(entry, unit, UnitState.Working, ev.Ts, changes);
@@ -407,18 +498,38 @@ public sealed class SessionTracker
             return;
         }
 
-        EnterHumming(entry, turnEndTs, ts, changes);
+        EnterHumming(entry, turnEndTs, ts, changes, completed: !entry.PendingTurnEndInterrupted);
     }
 
     // Turn end: clears the multiset and open asks, hum_base = turnEndTs, emits TurnEnd and moves to humming.
-    private static void EnterHumming(Entry entry, long turnEndTs, long stateTs, List<SessionChange> changes)
+    // completed == false (StopFailure, interrupted turn): the turn bucket still settles but no TurnCompleted is emitted (R1).
+    private static void EnterHumming(Entry entry, long turnEndTs, long stateTs, List<SessionChange> changes, bool completed = true)
     {
+        bool wasWorking = entry.Main == UnitState.Working;
+        entry.DeferredStopTs = null;
+        entry.DoneUnits.Clear();
         entry.Permissions.Clear();
+        entry.OpenTools.Clear();
         entry.OpenAsks.Clear();
         entry.PendingTurnEndTs = null;
         entry.HumBase = turnEndTs;
         changes.Add(new SessionChange(ChangeKind.TurnEnd, entry.Sid, null, turnEndTs));
         SetMain(entry, UnitState.Humming, stateTs, changes);
+        if (completed && wasWorking)
+        {
+            changes.Add(new SessionChange(ChangeKind.TurnCompleted, entry.Sid, null, stateTs));
+        }
+    }
+
+    // R45: Stop while sub-agents live (bg_subagents > 0 or a live unit) leaves the main working until the last one stops.
+    private static void DeferStop(Entry entry, long ts, List<SessionChange> changes)
+    {
+        entry.Permissions.Clear();
+        entry.OpenAsks.Clear();
+        entry.OpenTools.Clear();
+        entry.PendingTurnEndTs = null;
+        entry.DeferredStopTs = ts;
+        SetMain(entry, UnitState.Working, ts, changes);
     }
 
     // Main-unit activity. R19: humming/bored wakes only when ts > hum_base + G (ts comparison, not read order);
@@ -438,9 +549,19 @@ public sealed class SessionTracker
         }
 
         entry.LastActivityTs = Math.Max(entry.LastActivityTs, ts);
+        DropDeferredStop(entry, ts);
         if (entry.PendingTurnEndTs is long pending && ts > pending)
         {
             entry.PendingTurnEndTs = null;
+        }
+    }
+
+    // Main activity later than the deferred Stop + G means the turn went on (R45).
+    private void DropDeferredStop(Entry entry, long ts)
+    {
+        if (entry.DeferredStopTs is long deferred && ts > deferred + _graceMs)
+        {
+            entry.DeferredStopTs = null;
         }
     }
 
@@ -450,6 +571,10 @@ public sealed class SessionTracker
         if (!entry.IsOpen)
         {
             entry.Main = UnitState.Working;
+            entry.MainSince = ts;
+            entry.OpenTools.Clear();
+            entry.DeferredStopTs = null;
+            entry.DoneUnits.Clear();
             entry.LastActivityTs = ts;
             entry.LastEventTs = Math.Max(entry.LastEventTs, ts);
             entry.LastSubTs = long.MinValue;
@@ -469,13 +594,21 @@ public sealed class SessionTracker
     private void Expire(Entry entry, long now, List<SessionChange> changes)
     {
         var local = new List<SessionChange>();
+        long lastRemoval = long.MinValue;
         foreach (Unit unit in entry.Units.Values.OrderBy(u => u.Number).ToList())
         {
             if (now - unit.LastTs >= _thresholdMs)
             {
                 entry.Units.Remove(unit.Aid);
+                lastRemoval = Math.Max(lastRemoval, unit.LastTs + _thresholdMs);
                 local.Add(new SessionChange(ChangeKind.UnitRemoved, entry.Sid, unit.Aid, unit.LastTs + _thresholdMs));
             }
+        }
+
+        if (lastRemoval != long.MinValue && entry.Units.Count == 0 && entry.DeferredStopTs != null)
+        {
+            // The sub-agents timed out without a SubagentStop: the held Stop closes the turn at that time (R45 safety net).
+            EnterHumming(entry, lastRemoval, lastRemoval, local);
         }
 
         switch (entry.Main)
@@ -525,7 +658,10 @@ public sealed class SessionTracker
 
         entry.Units.Clear();
         entry.Permissions.Clear();
+        entry.OpenTools.Clear();
         entry.OpenAsks.Clear();
+        entry.DeferredStopTs = null;
+        entry.DoneUnits.Clear();
         entry.PendingTurnEndTs = null;
         entry.Main = UnitState.OffDuty;
         changes.Add(new SessionChange(ChangeKind.Closed, entry.Sid, null, ts, UnitState.OffDuty, previous));
@@ -539,6 +675,7 @@ public sealed class SessionTracker
         }
 
         entry.Main = state;
+        entry.MainSince = ts;
         changes.Add(new SessionChange(ChangeKind.State, entry.Sid, null, ts, state));
     }
 
@@ -550,6 +687,7 @@ public sealed class SessionTracker
         }
 
         unit.State = state;
+        unit.Since = ts;
         changes.Add(new SessionChange(ChangeKind.State, entry.Sid, unit.Aid, ts, state));
     }
 
@@ -565,6 +703,14 @@ public sealed class SessionTracker
         }
 
         return entry;
+    }
+
+    private static void CaptureMeta(Entry entry, HookEvent ev)
+    {
+        if (ev.HostPid is int pid)
+        {
+            entry.HostPid = pid;
+        }
     }
 
     private static void CaptureCwd(Entry entry, string? cwd)
@@ -588,32 +734,6 @@ public sealed class SessionTracker
         return candidate;
     }
 
-    private static void AddTool(Dictionary<string, int> multiset, string? tool)
-    {
-        string key = tool ?? NoKey;
-        multiset[key] = multiset.GetValueOrDefault(key) + 1;
-    }
-
-    private static bool RemoveTool(Dictionary<string, int> multiset, string? tool)
-    {
-        string key = tool ?? NoKey;
-        if (!multiset.TryGetValue(key, out int count))
-        {
-            return false;
-        }
-
-        if (count <= 1)
-        {
-            multiset.Remove(key);
-        }
-        else
-        {
-            multiset[key] = count - 1;
-        }
-
-        return true;
-    }
-
     private static IReadOnlyList<SessionChange> Filter(List<SessionChange> changes, ApplyMode mode)
     {
         return mode switch
@@ -624,16 +744,26 @@ public sealed class SessionTracker
         };
     }
 
+    private static string? CurrentToolOf(List<(string Ref, string Name)> tools) => tools.Count == 0 ? null : tools[^1].Name;
+
     private static SessionView ToView(Entry entry)
     {
         UnitState main = entry.Main ?? UnitState.OffDuty;
         bool subWorking = entry.Units.Values.Any(u => u.State == UnitState.Working);
         UnitState displayed = main == UnitState.Humming && subWorking ? UnitState.Working : main;
-        var units = new List<UnitStateView> { new(entry.Sid, null, 1, displayed, entry.LastEventTs, null) };
+        var units = new List<UnitStateView>
+        {
+            new(entry.Sid, null, 1, displayed, entry.LastEventTs, null, entry.MainSince, entry.Permissions.Latest, false,
+                CurrentToolOf(entry.OpenTools)),
+        };
         units.AddRange(entry.Units.Values
             .OrderBy(u => u.Number)
-            .Select(u => new UnitStateView(entry.Sid, u.Aid, u.Number, u.State, u.LastTs, null)));
-        return new SessionView(entry.Sid, entry.Cwd, main, entry.LastEventTs, units, entry.Headless, displayed);
+            .Select(u => new UnitStateView(entry.Sid, u.Aid, u.Number, u.State, u.LastTs, null, u.Since, u.Permissions.Latest,
+                false, CurrentToolOf(u.OpenTools), u.AgentType)));
+        bool wait = displayed == UnitState.Working && entry.Units.Count > 0
+            && (entry.DeferredStopTs != null || main == UnitState.Humming || entry.LastMainTs < entry.LastSubStartTs);
+        return new SessionView(entry.Sid, entry.Cwd, main, entry.LastEventTs, units, entry.Headless, displayed,
+            entry.HostPid, wait, false, entry.SessionTitle, entry.DoneUnits.Select(d => d.Aid).ToList());
     }
 
     private sealed class Entry
@@ -666,11 +796,31 @@ public sealed class SessionTracker
 
         public HashSet<string> OpenAsks { get; } = new(StringComparer.Ordinal);
 
-        public Dictionary<string, int> Permissions { get; } = new(StringComparer.Ordinal);
+        public PermissionSet Permissions { get; } = new();
+
+        public List<(string Ref, string Name)> OpenTools { get; } = new();
 
         public Dictionary<string, Unit> Units { get; } = new(StringComparer.Ordinal);
 
         public long OpenOrder { get; set; }
+
+        public long MainSince { get; set; }
+
+        // R45: a Stop held back while sub-agents live; the turn closes when the last one stops.
+        public long? DeferredStopTs { get; set; }
+
+        // R39: finished sub-agent rows (aid, unit number), cleared when the turn closes or the session ends.
+        public List<(string Aid, int Number)> DoneUnits { get; } = new();
+
+        public long LastMainTs { get; set; } = long.MinValue;
+
+        public long LastSubStartTs { get; set; } = long.MinValue;
+
+        public bool PendingTurnEndInterrupted { get; set; }
+
+        public int? HostPid { get; set; }
+
+        public string? SessionTitle { get; set; }
     }
 
     private sealed class Unit
@@ -690,6 +840,38 @@ public sealed class SessionTracker
 
         public long LastTs { get; set; }
 
-        public Dictionary<string, int> Permissions { get; } = new(StringComparer.Ordinal);
+        public PermissionSet Permissions { get; } = new();
+
+        public List<(string Ref, string Name)> OpenTools { get; } = new();
+
+        public string? AgentType { get; set; }
+
+        public long Since { get; set; }
+    }
+
+    // Per-unit PermissionRequest multiset (TA1-2) plus arrival order, so the newest still-open tool name can be shown.
+    private sealed class PermissionSet
+    {
+        private readonly List<string> _open = new();
+
+        public int Count => _open.Count;
+
+        public string? Latest => _open.Count == 0 ? null : _open[^1];
+
+        public void Add(string? tool) => _open.Add(tool ?? NoKey);
+
+        public bool Remove(string? tool)
+        {
+            int index = _open.LastIndexOf(tool ?? NoKey);
+            if (index < 0)
+            {
+                return false;
+            }
+
+            _open.RemoveAt(index);
+            return true;
+        }
+
+        public void Clear() => _open.Clear();
     }
 }

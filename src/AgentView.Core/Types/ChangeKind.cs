@@ -10,4 +10,5 @@ public enum ChangeKind
     Closed,
     TurnEnd,
     FirstWait,
+    TurnCompleted,
 }

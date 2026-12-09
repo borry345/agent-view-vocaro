@@ -43,8 +43,8 @@ public sealed class SessionTrackerStage2Tests
         tracker.Live(Ev("PreToolUse", S, T0));
         Assert.Equal(UnitState.Working, tracker.Session(S)!.DisplayState);
 
-        tracker.Live(Ev("SubagentStart", S, T0 + 1, aid: "a1"));
-        tracker.Live(Ev("Stop", S, T0 + 2));
+        tracker.Live(Ev("Stop", S, T0 + 1));
+        tracker.Live(Ev("SubagentStart", S, T0 + 2, aid: "a1"));
         SessionView humming = tracker.Session(S)!;
         Assert.Equal(UnitState.Humming, humming.MainState);
         Assert.Equal(UnitState.Working, humming.DisplayState);
@@ -102,7 +102,8 @@ public sealed class SessionTrackerStage2Tests
 
         IReadOnlyList<SessionChange> changes = tracker.LiveSig(Sig(SignalKind.TurnEnd, S, T0 + Min));
 
-        Assert.Equal(new[] { ChangeKind.TurnEnd, ChangeKind.State }, changes.Kinds());
+        // F1 5´Ü°è (TA1-20): a headless-fallback / idle_prompt turn end from working is a normal completion.
+        Assert.Equal(new[] { ChangeKind.TurnEnd, ChangeKind.State, ChangeKind.TurnCompleted }, changes.Kinds());
         Assert.Equal(T0 + Min, changes[0].Ts);
         Assert.Equal(UnitState.Humming, tracker.MainState(S));
         tracker.Tick(T0 + Min + Hum);

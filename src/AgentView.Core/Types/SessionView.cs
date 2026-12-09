@@ -7,4 +7,6 @@ namespace AgentView.Core.Types;
 /// sub unit shows working); null means the same as MainState. It is appended last to keep existing callers compiling.
 /// </summary>
 public sealed record SessionView(string Sid, string? Cwd, UnitState MainState, long LastEventTs,
-                                 IReadOnlyList<UnitStateView> Units, bool Headless, UnitState? DisplayState = null);
+                                 IReadOnlyList<UnitStateView> Units, bool Headless, UnitState? DisplayState = null,
+                                 int? HostPid = null, bool SubagentWait = false, bool Error = false, string? SessionTitle = null,
+                                 IReadOnlyList<string>? DoneSubagents = null, long? FirstHookTs = null);
