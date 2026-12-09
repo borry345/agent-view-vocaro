@@ -96,6 +96,18 @@ public sealed class SessionTracker
         if (entry != null && entry.IsOpen)
         {
             Expire(entry, ev.Ts, changes);
+            if (entry.IsOpen && entry.PendingExitAt is long detected && ev.Ts > detected && action != ActionSessionEnd)
+            {
+                // A hook call newer than the detection means the agent lives: the vanished handle was not the agent (R42).
+                entry.PendingExitAt = null;
+            }
+        }
+
+        if (entry != null && !entry.IsOpen && entry.ExitClosedTs is long exitClosed && ev.Ts <= exitClosed
+            && action is not (ActionMetaOnly or ActionSessionEnd or ActionIdleHint))
+        {
+            // The agent already died: older hook lines written late are leftovers, not a new start (TA1-31).
+            return Filter(changes, mode);
         }
 
         if (action == ActionMetaOnly)
@@ -202,6 +214,27 @@ public sealed class SessionTracker
         return Array.Empty<SessionChange>();
     }
 
+    /// <summary>R42: the watched agent process of a session vanished at exit.DetectedAtMs. The close waits G for a late SessionEnd
+    /// or a hook event newer than the detection (the agent is alive then); after G the session closes at the detection time,
+    /// Unplugged when it was working/asking/permission, Normal when it was humming/bored. Returns the closes already due at nowMs.</summary>
+    public IReadOnlyList<SessionChange> ApplyAgentExits(IReadOnlyList<AgentExit> exits, long nowMs)
+    {
+        ArgumentNullException.ThrowIfNull(exits);
+        var changes = new List<SessionChange>();
+        foreach (AgentExit exit in exits)
+        {
+            if (!IsTracked(exit.Sid) || !_sessions.TryGetValue(exit.Sid, out Entry? entry) || !entry.IsOpen)
+            {
+                continue;
+            }
+
+            entry.PendingExitAt = exit.DetectedAtMs;
+            Expire(entry, nowMs, changes);
+        }
+
+        return changes.OrderBy(c => c.Ts).ToList();
+    }
+
     /// <summary>Applies thresholds due at nowMs to every open session (bored, off duty, sub-agent expiry). Threshold closes carry
     /// Ts = base + T, not nowMs (K8). Returned changes are ordered by Ts; there is no mode, the caller discards them when needed.</summary>
     public IReadOnlyList<SessionChange> Tick(long nowMs)
@@ -250,6 +283,11 @@ public sealed class SessionTracker
 
         if (sig.Kind == SignalKind.Activity)
         {
+            if (entry != null && !entry.IsOpen && entry.ExitClosedTs is long exitClosed && sig.Ts <= exitClosed)
+            {
+                return;
+            }
+
             entry = EnsureOpen(entry, sig.Sid, sig.Ts, changes);
             entry.LastEventTs = Math.Max(entry.LastEventTs, sig.Ts);
             if (sig.Aid == null)
@@ -614,6 +652,8 @@ public sealed class SessionTracker
             entry.SeenStarts.Clear();
             entry.Error = false;
             entry.SessionEndTs = null;
+            entry.PendingExitAt = null;
+            entry.ExitClosedTs = null;
             entry.LastActivityTs = ts;
             entry.LastEventTs = Math.Max(entry.LastEventTs, ts);
             entry.LastSubTs = long.MinValue;
@@ -633,6 +673,16 @@ public sealed class SessionTracker
     private void Expire(Entry entry, long now, List<SessionChange> changes)
     {
         var local = new List<SessionChange>();
+        if (entry.PendingExitAt is long vanished && now - vanished >= _graceMs)
+        {
+            ExitCause cause = entry.Main is UnitState.Working or UnitState.Asking or UnitState.Permission
+                ? ExitCause.Unplugged
+                : ExitCause.Normal;
+            Close(entry, vanished, local, cause);
+            changes.AddRange(local);
+            return;
+        }
+
         long lastRemoval = long.MinValue;
         foreach (Unit unit in entry.Units.Values.OrderBy(u => u.Number).ToList())
         {
@@ -687,7 +737,7 @@ public sealed class SessionTracker
         changes.AddRange(local.OrderBy(c => c.Ts));
     }
 
-    private static void Close(Entry entry, long ts, List<SessionChange> changes)
+    private static void Close(Entry entry, long ts, List<SessionChange> changes, ExitCause? cause = null)
     {
         UnitState previous = entry.Main ?? UnitState.OffDuty;
         foreach (Unit unit in entry.Units.Values.OrderBy(u => u.Number))
@@ -703,9 +753,11 @@ public sealed class SessionTracker
         entry.DoneUnits.Clear();
         entry.Error = false;
         entry.SessionEndTs = null;
+        entry.PendingExitAt = null;
+        entry.ExitClosedTs = cause == null ? null : ts;
         entry.PendingTurnEndTs = null;
         entry.Main = UnitState.OffDuty;
-        changes.Add(new SessionChange(ChangeKind.Closed, entry.Sid, null, ts, UnitState.OffDuty, previous));
+        changes.Add(new SessionChange(ChangeKind.Closed, entry.Sid, null, ts, UnitState.OffDuty, previous, cause));
     }
 
     private static void SetMain(Entry entry, UnitState state, long ts, List<SessionChange> changes)
@@ -864,6 +916,12 @@ public sealed class SessionTracker
 
         // A SessionEnd closes the session at this ts; an older-ts event arriving later is an order contradiction (R44 b).
         public long? SessionEndTs { get; set; }
+
+        // R42: the agent process vanished at this time; resolved once G has passed without a SessionEnd or a newer hook event.
+        public long? PendingExitAt { get; set; }
+
+        // Set when the session closed because its process vanished: only activity newer than this reopens it (TA1-31).
+        public long? ExitClosedTs { get; set; }
 
         public HashSet<string> SeenStarts { get; } = new(StringComparer.Ordinal);
 
