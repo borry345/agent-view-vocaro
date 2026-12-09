@@ -146,6 +146,7 @@ public sealed class CatchupRunnerTests : IDisposable
     public void TranscriptOnlySessionInGap_ClosesAtActivityPlusT_TA18_6()
     {
         long a = T0 + 20 * Min;
+        _events.Before.Add(Ev("SessionStart", "c7", T0 - 1));
         _transcripts.Signals.Add(new TranscriptSignal("c7", null, T0, SignalKind.Activity, null));
         _transcripts.Signals.Add(new TranscriptSignal("c7", null, a, SignalKind.Activity, null));
 

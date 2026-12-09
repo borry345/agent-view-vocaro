@@ -92,6 +92,8 @@ public sealed class SessionTracker
 
         var changes = new List<SessionChange>();
         string? action = ResolveAction(ev);
+        Entry seen = GetOrAdd(ev.Sid);
+        seen.FirstHookTs = seen.FirstHookTs is long first ? Math.Min(first, ev.Ts) : ev.Ts;
         _sessions.TryGetValue(ev.Sid, out Entry? entry);
         if (entry != null && entry.IsOpen)
         {
@@ -283,7 +285,13 @@ public sealed class SessionTracker
 
         if (sig.Kind == SignalKind.Activity)
         {
-            if (entry != null && !entry.IsOpen && entry.ExitClosedTs is long exitClosed && sig.Ts <= exitClosed)
+            if (entry?.FirstHookTs == null)
+            {
+                // No hook event for this sid yet: transcript activity alone never opens a session (F1 5단계, R13-63).
+                return;
+            }
+
+            if (!entry.IsOpen && entry.ExitClosedTs is long exitClosed && sig.Ts <= exitClosed)
             {
                 return;
             }
@@ -856,7 +864,7 @@ public sealed class SessionTracker
         bool wait = displayed == UnitState.Working && entry.Units.Count > 0
             && (entry.DeferredStopTs != null || main == UnitState.Humming || entry.LastMainTs < entry.LastSubStartTs);
         return new SessionView(entry.Sid, entry.Cwd, main, entry.LastEventTs, units, entry.Headless, displayed,
-            entry.HostPid, wait, entry.Error, entry.SessionTitle, entry.DoneUnits.Select(d => d.Aid).ToList());
+            entry.HostPid, wait, entry.Error, entry.SessionTitle, entry.DoneUnits.Select(d => d.Aid).ToList(), entry.FirstHookTs);
     }
 
     private sealed class Entry
@@ -919,6 +927,9 @@ public sealed class SessionTracker
 
         // R42: the agent process vanished at this time; resolved once G has passed without a SessionEnd or a newer hook event.
         public long? PendingExitAt { get; set; }
+
+        // Smallest ts of any hook event seen for this sid (replay included, selftest excluded): only such sessions may open (F1 5단계).
+        public long? FirstHookTs { get; set; }
 
         // Set when the session closed because its process vanished: only activity newer than this reopens it (TA1-31).
         public long? ExitClosedTs { get; set; }

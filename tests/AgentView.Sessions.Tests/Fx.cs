@@ -20,6 +20,7 @@ internal static class Fx
         1,
         new[]
         {
+            new HookRule("SessionStart", null, "meta_only"),
             new HookRule("PermissionRequest", null, "permission_open"),
             new HookRule("PostToolUse", null, "permission_close"),
             new HookRule("PostToolUseFailure", null, "permission_close"),

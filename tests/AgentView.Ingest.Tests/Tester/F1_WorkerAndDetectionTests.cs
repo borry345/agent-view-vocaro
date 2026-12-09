@@ -327,10 +327,11 @@ public sealed class F1_WorkerAndDetectionTests
     }
 
     [Fact]
-    public void AutomationSession_WithOnlyATranscript_IsDetectedAsWorking_NotExcluded_EndToEnd()
+    public void AutomationSession_WithItsSessionStart_IsDetectedAsWorking_NotExcluded_EndToEnd()
     {
         var fs = new FakeFileProbe();
         var clock = new FakeClock(T0, 0);
+        fs.Write(EventFile, EventLine(T0 + 1, "auto1", "SessionStart", cwd: "C:/ci"));
         fs.Write(Path.Combine(Projects, "C--ci", "auto1.jsonl"), TestSupport.Lines(
             TestSupport.User("auto1", T0 + 100, entrypoint: "sdk-cli", cwd: "C:/ci"),
             TestSupport.Assistant("auto1", "ma", T0 + 200, 3, 3, entrypoint: "sdk-cli", cwd: "C:/ci", stopReason: "tool_use")));

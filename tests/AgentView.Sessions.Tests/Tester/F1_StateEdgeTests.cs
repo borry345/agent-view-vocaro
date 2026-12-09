@@ -323,6 +323,7 @@ public sealed class F1_StateEdgeTests
         tracker.ObserveScan(new Dictionary<string, string> { ["auto"] = @"C:\ci" }, new Dictionary<string, bool> { ["auto"] = true });
         Assert.Empty(tracker.View());
 
+        tracker.Live(Ev("SessionStart", "auto", T0 - 1));
         IReadOnlyList<SessionChange> opened = tracker.LiveSig(Sig(SignalKind.Activity, "auto", T0));
         Assert.Equal(new[] { ChangeKind.Opened }, opened.Kinds());
         SessionView view = tracker.Session("auto")!;
@@ -345,6 +346,7 @@ public sealed class F1_StateEdgeTests
     public void HeadlessFlag_CanFlipLater_LastObservationWins()
     {
         SessionTracker tracker = Tracker();
+        tracker.Live(Ev("SessionStart", S, T0 - 1));
         tracker.LiveSig(Sig(SignalKind.Activity, S, T0));
 
         tracker.ObserveScan(new Dictionary<string, string>(), new Dictionary<string, bool> { [S] = true });

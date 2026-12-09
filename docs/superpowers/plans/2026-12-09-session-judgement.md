@@ -5,7 +5,7 @@
 
 - [x] 1. 타입 + 하위 이벤트 필터·메타(`host_pid`·`session_title`·`agent_type`)·`CurrentTool`(R48)·`StateSinceTs`·`PendingTool` — TA1-23·24
 - [x] 2. Stop 보류(R45)·`SubagentWait`·`TurnCompleted`·완료 없는 턴 마감·완료 행(R39) — TA1-20·25·32·35·36
-- [ ] 3. `error` 플래그(R44)·`ApplyFaults`·StopFailure·순서 모순 — TA1-27
-- [ ] 4. `ApplyAgentExits`·`ExitCause`·소멸 퇴근 뒤 재출근 규칙 — TA1-26·31
-- [ ] 5. 훅 이벤트를 본 세션만 연다·`FirstHookTs` — TA1-34
+- [x] 3. `error` 플래그(R44)·`ApplyFaults`·StopFailure·순서 모순 — TA1-27
+- [x] 4. `ApplyAgentExits`·`ExitCause`·소멸 퇴근 뒤 재출근 규칙 — TA1-26·31
+- [x] 5. 훅 이벤트를 본 세션만 연다·`FirstHookTs` — TA1-34
 - [ ] 6. `HookSilenceMonitor`(R46) — F16 악수·대조·설치 전 안내

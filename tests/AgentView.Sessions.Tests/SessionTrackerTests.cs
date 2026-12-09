@@ -27,9 +27,10 @@ public sealed class SessionTrackerTests
     }
 
     [Fact]
-    public void R1_01_TranscriptActivityOnly_OpensWorking_C7()
+    public void R1_01_TranscriptActivityAfterSessionStart_OpensWorking_TA1_34()
     {
         SessionTracker tracker = Tracker();
+        tracker.Live(Ev("SessionStart", S, T0 - 1));
         IReadOnlyList<SessionChange> changes = tracker.LiveSig(Sig(SignalKind.Activity, S, T0));
 
         Assert.Equal(new[] { ChangeKind.Opened }, changes.Kinds());
@@ -654,6 +655,7 @@ public sealed class SessionTrackerTests
 
         Assert.Empty(tracker.ApplyEvent(Ev("PreToolUse", S, T0), ApplyMode.State));
         Assert.Empty(tracker.ApplyEvent(Ev("Stop", S, T0 + 1), ApplyMode.State));
+        tracker.ApplyEvent(Ev("SessionStart", "s2", T0 - 1), ApplyMode.State);
         Assert.Empty(tracker.ApplySignals(new[] { Sig(SignalKind.Activity, "s2", T0) }, ApplyMode.State));
 
         Assert.Equal(UnitState.Humming, tracker.MainState(S));
@@ -696,6 +698,7 @@ public sealed class SessionTrackerTests
     {
         SessionTracker tracker = Tracker();
         long a = T0 + 20 * Min;
+        tracker.ApplyEvent(Ev("SessionStart", S, T0 - 1), ApplyMode.Catchup);
         tracker.ApplySignals(new[] { Sig(SignalKind.Activity, S, T0), Sig(SignalKind.Activity, S, a) }, ApplyMode.Catchup);
 
         IReadOnlyList<SessionChange> changes = tracker.Tick(T0 + 9 * Hour);

@@ -216,6 +216,7 @@ public sealed class EngineTests
         using EngineRig rig = Rig();
         long ts = Fx.T0 + Fx.Sec;
 
+        Event(rig, "SessionStart", "P", ts - 1);
         rig.Engine.Ingest(Fx.Batch(
             deltas: new[] { Fx.Delta("P", ts, 20_000, aid: "a1") },
             signals: new[] { Fx.Sig(SignalKind.Activity, "P", ts, aid: "a1") },
@@ -694,6 +695,7 @@ public sealed class EngineTests
             using var rig = new EngineRig(Fx.Save(), data);
             rig.Engine.Tick(Fx.T0, 0);
             long ts = Fx.T0 + Fx.Sec;
+            rig.Engine.Ingest(Fx.Batch(events: new[] { Fx.Ev("SessionStart", "H", ts - 1) }));
             rig.Engine.Ingest(Fx.Batch(
                 signals: new[] { Fx.Sig(SignalKind.Activity, "H", ts) },
                 headless: new Dictionary<string, bool> { ["H"] = true }));
