@@ -39,6 +39,7 @@
 | D22 | 훅 무응답 감시(`HookSilenceMonitor`): 헤드리스 세션은 설치 전 안내에서도 뺌, 설치 전 세션은 마지막 활동 뒤 T가 지나면 안내에서 빠짐(퇴근 신호가 없어서), 자가 시험 sid는 생성자 인자(기본 `selftest`)로 받음, 설치 시각을 모르면 새로 시작한 세션을 모두 설치 전으로 봄 | 명세는 "퇴근하면 사라진다"만 적고 퇴근 신호 경로가 없음 | |
 | D23 | `LabelResolver.Label`: 명세 시그니처 `(SessionCard, LabelSource, Func)`는 카드에 세션 제목이 없어 쓸 수 없어, 원재료를 받는 `Label(kind, sid, sessionTitle, folderLabel, displayName, source)`로 만듦(`text` 함수 인자는 뺌 — 널 카드도 같은 규칙이라 문구 조회가 없음). `CardOrder`는 휴식 카드끼리 0을 돌려주고 안정 정렬에 명단 합류 순을 맡김. 새 테스트 프로젝트 `AgentView.Band.Tests`(Layout·Control·Issues 용). |
 | D24 | 카드 구성(`SessionCards`) 임의 결정: ①`TuckState.Tuck(key, isNullSid=false)`로 키 종류를 받음(저장이 chars/null_sids로 갈라져서) ②`SessionView.DoneSubagents`를 `DoneSubagentView(Aid, UnitNumber, AgentType)` 목록으로 바꿈(완료 행에 호기 번호·종류가 필요, 계획 4 테스트는 `.Select(Aid)`로 고침) ③`CardContext`에 `Locked`·`Text`(표시 문구 조회, 없으면 키 그대로)·`AvailableHeight`·`ExpandedSids` 추가, `BandModel`에 `Effects`(`SessionEffect(sid, CardEffect)`)·`OnLeave` 추가, `BandCards`에 `Members`·`Stack` 추가 ④남은 시간 마감 키는 `sid|aid`(메인은 `sid|`) ⑤HUD 줄 수 = 잔액·호출·잠금 3줄 + 앱 경고(0이면 없음) + 접힌 수(0이면 없음) ⑥퇴근 카드는 세션 제목이 남아 있지 않아 제목 설정에서도 sid 앞 8자(폴더 설정이면 폴더) ⑦표시 상태가 하위 호출이 아니면 머문 시간은 메인 호기 기준(콧노래 중 하위가 일하는 경우 포함) ⑧문구 키 추가: `ui.card.row.unknown`·`ui.card.row.with_tool`·`ui.card.tooltip.subagent_wait`·`ui.card.tooltip.stay`·`state.idle` ⑨헤드리스 세션도 일반 세션처럼 카드가 됨(명세에 제외 규정 없음). |
+| D25 | 띠 코어 묶음 C 임의 결정: ①`DecisionBook`(L2 대기 요청 장부)은 ①에 L2가 없어 만들지 않음(`PendingDecision` 형식만 둠) ②응답 창 선택지 버튼은 첫 질문의 선택지만 `option:<i>`로 냄(질문이 여럿인 경우는 L2 작업 때) ③`AppIssueBook`의 같은 건 판정 = 종류 + 요약 키 + 인자(훅 무응답 3원인이 요약 키로만 갈리므로) ④`PeekModel`은 `T0Ms`가 null이면 지금을 주기 시작으로 봄 ⑤`MenuItem` 이름이 WPF와 겹쳐 App의 `CardPreview`·`UnitMenu`에 `using MenuItem = System.Windows.Controls.MenuItem;` 별칭을 둠(두 파일은 계획 7에서 다시 씀) ⑥메뉴 `header` 문구 키 `ui.card.menu.header`는 `{label} · {state} · {stay}` 자리표시 문구 ⑦`ResponseModel`의 `Handled`는 메인이면 카드의 호출 대상이 메인이 아니거나 호출이 아닐 때, 하위면 그 호기가 호출 상태가 아닐 때 ⑧`SessionCard.CallSinceMs`(호출 대상 호기의 `StateSinceTs`) 추가. |
 
 ## 남은 결함·빈틈
 
@@ -49,4 +50,4 @@
 - 미확인: Windows 확대 배율 125%·150% 화면, 트레이 정상 종료 때의 즉시 저장.
 - 미확인: 훅의 AOT 게시 빌드와 실행 시간, 실제 터미널에서 잡히는 `host_pid`(M25·M27).
 - 사용자가 덮어쓴 옛 `hook_mapping.json`(v1)에는 `SessionStart` 규칙이 없어 시작 사건이 활동으로 보임.
-- 카드 띠 미구현: 끌어 옮기기, 집어넣기, 빼꼼 알림, 응답 창, 남은 시간 게이지, 높이 넘침 계산, 메뉴 동작, 메뉴 머리글의 상태 표시.
+- 카드 띠 화면 미구현(계산 로직은 Core에 있음): 끌어 옮기기, 집어넣기, 빼꼼 알림, 응답 창, 남은 시간 게이지 그리기, 높이 넘침 반영, 메뉴 동작, 메뉴 머리글 표시.

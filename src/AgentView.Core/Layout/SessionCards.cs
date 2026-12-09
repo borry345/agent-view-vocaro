@@ -142,7 +142,8 @@ public static class SessionCards
         }
 
         bool calling = state is UnitState.Asking or UnitState.Permission;
-        string? callAid = calling ? CallTarget(sv.Units) : null;
+        UnitStateView? target = calling ? CallTarget(sv.Units) : null;
+        string? callAid = target?.Aid;
         long? deadline = null;
         if (calling && ctx.DecisionDeadlines is { } deadlines
             && deadlines.TryGetValue(sv.Sid + "|" + (callAid ?? string.Empty), out long d) && d > nowMs)
@@ -158,16 +159,16 @@ public static class SessionCards
 
         return new SessionCard(CardKind.Session, sv.Sid, charId, charId is null, state, since, badge,
             LabelResolver.Label(CardKind.Session, sv.Sid, sv.SessionTitle, folder, null, ctx.Label), folder, sv.HostPid, calling, false,
-            fx?.Effect, RowsOf(sv, text), PortraitOf(charId, roster), deadline, callAid);
+            fx?.Effect, RowsOf(sv, text), PortraitOf(charId, roster), deadline, callAid, target?.StateSinceTs);
     }
 
-    private static string? CallTarget(IReadOnlyList<UnitStateView> units)
+    private static UnitStateView? CallTarget(IReadOnlyList<UnitStateView> units)
     {
         UnitStateView? best = units
             .Where(u => u.State is UnitState.Asking or UnitState.Permission)
             .OrderBy(u => u.StateSinceTs).ThenBy(u => u.Aid is null ? 0 : 1).ThenBy(u => u.UnitNumber)
             .FirstOrDefault();
-        return best?.Aid;
+        return best;
     }
 
     private static IReadOnlyList<SubagentRow> RowsOf(SessionView sv, Func<string, string> text)

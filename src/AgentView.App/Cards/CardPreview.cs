@@ -9,6 +9,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using AgentView.Core.Types;
 using AgentView.Data;
+using MenuItem = System.Windows.Controls.MenuItem;
 
 namespace AgentView.App.Cards;
 

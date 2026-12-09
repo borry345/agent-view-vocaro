@@ -144,6 +144,7 @@ public sealed class SessionCardsTests
         Assert.Equal(UnitState.Permission, c.State);
         Assert.True(c.Calling);
         Assert.Equal("a2", c.CallAid);
+        Assert.Equal(2000, c.CallSinceMs);
         Assert.Equal(2000, c.StateSinceMs);
         Assert.Equal("badge_permission", c.BadgeKey);
     }
@@ -156,6 +157,7 @@ public sealed class SessionCardsTests
         Assert.Equal(UnitState.Asking, c.State);
         Assert.True(c.Calling);
         Assert.Null(c.CallAid);
+        Assert.Equal(1000, c.CallSinceMs);
         Assert.Equal(1000, c.StateSinceMs);
     }
 

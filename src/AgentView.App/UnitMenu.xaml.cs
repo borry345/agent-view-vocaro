@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using AgentView.App.Dialogs;
 using AgentView.Core.Types;
+using MenuItem = System.Windows.Controls.MenuItem;
 
 namespace AgentView.App;
 
