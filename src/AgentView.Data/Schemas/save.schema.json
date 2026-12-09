@@ -1,0 +1,516 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "save.json",
+  "type": "object",
+  "required": [
+    "save_version",
+    "first_run_ms",
+    "economy",
+    "roster"
+  ],
+  "properties": {
+    "save_version": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "first_run_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "last_game_day": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sim_clock_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "onboarded": {
+      "type": "boolean"
+    },
+    "economy": {
+      "type": "object",
+      "properties": {
+        "balance": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "token_remainder": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "balance",
+        "token_remainder"
+      ]
+    },
+    "roster": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "char_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_]+$"
+          },
+          "join_seq": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "joined_at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skin_id": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "char_id",
+          "join_seq"
+        ]
+      }
+    },
+    "favorites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "char_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_]+$"
+          },
+          "at_ms": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "char_id",
+          "at_ms"
+        ]
+      }
+    },
+    "characters": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "mood": {
+            "type": "number"
+          },
+          "affection": {
+            "type": "number",
+            "minimum": 0
+          },
+          "g_reset_sim_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "xp": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": []
+      }
+    },
+    "dorm": {
+      "type": "object",
+      "properties": {
+        "grade": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "upgrade": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "to_grade": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "started_at_ms": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "duration_ms": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "to_grade",
+                "started_at_ms",
+                "duration_ms"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "grade"
+      ]
+    },
+    "furniture": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "iid": {
+            "type": "string",
+            "minLength": 1
+          },
+          "def_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_]+$"
+          },
+          "placed": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/slot"
+              }
+            ]
+          },
+          "owner_char": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "is_default": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "iid",
+          "def_id"
+        ]
+      }
+    },
+    "items": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "session_links": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "char_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_]+$"
+          },
+          "assign_seq": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "assigned_at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cut_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "start_recorded": {
+            "type": "boolean"
+          },
+          "first_wait_recorded": {
+            "type": "boolean"
+          },
+          "cwd_key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "char_id",
+          "assign_seq"
+        ]
+      }
+    },
+    "null_sessions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sid": {
+            "type": "string"
+          },
+          "cwd": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "started_at": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "sid"
+        ]
+      }
+    },
+    "folder_regulars": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "cheer_cooldowns": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer"
+      }
+    },
+    "last_big_gift_ms": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer"
+      }
+    },
+    "streaks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "window_start_ms": {
+              "type": "integer"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "window_start_ms",
+            "count"
+          ]
+        }
+      }
+    },
+    "ingest": {
+      "type": "object",
+      "properties": {
+        "event_cursor": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/eventCursorFile"
+            },
+            {
+              "$ref": "#/$defs/eventCursorDate"
+            }
+          ]
+        },
+        "transcript_cursors": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/fileCursor"
+          }
+        },
+        "seen_ids": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "items": false,
+            "minItems": 2
+          }
+        },
+        "last_ingest_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": []
+    },
+    "gate_closed_at": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "sort_key": {
+          "type": "string"
+        },
+        "overlay": {
+          "type": "boolean"
+        },
+        "scale": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "band_pos": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "screen_name": {
+                  "type": "string"
+                },
+                "x": {
+                  "type": "integer"
+                },
+                "y": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "screen_name",
+                "x",
+                "y"
+              ]
+            }
+          ]
+        },
+        "band_hidden": {
+          "type": "boolean"
+        },
+        "autostart": {
+          "type": "boolean"
+        }
+      },
+      "required": []
+    },
+    "hook": {
+      "type": "object",
+      "properties": {
+        "installed": {
+          "type": "boolean"
+        },
+        "installed_at_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "last_selftest_ok": {
+          "type": "boolean"
+        }
+      },
+      "required": []
+    }
+  },
+  "$defs": {
+    "slot": {
+      "type": "object",
+      "properties": {
+        "slot_type": {
+          "enum": [
+            "floor",
+            "wall"
+          ]
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "slot_type",
+        "index"
+      ]
+    },
+    "fileCursor": {
+      "type": "object",
+      "properties": {
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mtime_ns": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "offset",
+        "size",
+        "mtime_ns"
+      ]
+    },
+    "eventCursorFile": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "file",
+        "offset"
+      ]
+    },
+    "eventCursorDate": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string"
+        },
+        "offsets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "required": [
+        "date",
+        "offsets"
+      ]
+    }
+  }
+}

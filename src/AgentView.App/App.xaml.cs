@@ -1,0 +1,810 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Channels;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Threading;
+using AgentView.App.Dialogs;
+using AgentView.Core.Game;
+using AgentView.Core.Io;
+using AgentView.Core.Logging;
+using AgentView.Core.Time;
+using AgentView.Core.Types;
+using AgentView.Data;
+using AgentView.Ingest;
+using AgentView.Installer;
+using AgentView.Save;
+
+namespace AgentView.App;
+
+/// <summary>
+/// Entry point and assembler (TECH 5c start order): single instance -> paths -> clock and log -> data -> save -> onboarding
+/// when needed -> hook gate (SelfTest before CheckStatus; after onboarding the status of the consent install's own SelfTest is
+/// reused, so SelfTest runs once on that path) -> ingest sources and save scheduler -> Engine -> Startup catch-up
+/// -> IngestWorker + UI consumer loop -> band -> 1 s DispatcherTimer. The UI draws Engine.Snapshot() and calls
+/// Engine.Command() only; game rules stay in Core. ShutdownMode is OnExplicitShutdown: closing windows never ends the app.
+/// </summary>
+public partial class App : Application
+{
+    /// <summary>Logger category of the UI (5c).</summary>
+    internal const string LogCategory = "Ui";
+
+    /// <summary>Command line switch that removes the app's hooks without opening any window (F16).</summary>
+    internal const string UninstallHooksSwitch = "--uninstall-hooks";
+
+    /// <summary>Development switch: comma-separated window names to open at startup (Debug builds only).</summary>
+    internal const string DebugOpenVariable = "AGENTVIEW_DEBUG_OPEN";
+
+    private static readonly TimeSpan SelfTestTimeout = TimeSpan.FromSeconds(3);
+
+    private readonly SystemClock _clock = new();
+    private readonly TrayNotices _notices = new();
+    private SingleInstance? _single;
+    private Paths? _paths;
+    private GameData? _data;
+    private UiText? _text;
+    private SaveStore? _store;
+    private SaveModel? _save;
+    private SpriteSheets? _sprites;
+    private HookInstaller? _installer;
+    private RunMode _mode;
+    private EventReader? _eventReader;
+    private TranscriptScanner? _scanner;
+    private SaveScheduler? _scheduler;
+    private Engine? _engine;
+    private IngestWorker? _worker;
+    private bool _workerStarted;
+    private bool _gateOpen;
+    private HookStatus _lastStatus = HookStatus.NotInstalled;
+    private long _nextHookCheckMono;
+    private DispatcherTimer? _tick;
+    private TrayIcon? _tray;
+    private BandWindow? _band;
+    private OnboardingWindow? _onboarding;
+    private InstallGuideWindow? _guide;
+    private SettingsWindow? _settings;
+    private ShopWindow? _shop;
+    private bool _exiting;
+    private HookStatus? _onboardingInstallStatus;
+
+    /// <summary>Loaded content data.</summary>
+    internal GameData Data => _data ?? throw new InvalidOperationException("Data is not loaded yet.");
+
+    /// <summary>String table access.</summary>
+    internal UiText Text => _text ?? throw new InvalidOperationException("Strings are not loaded yet.");
+
+    /// <summary>Sprite cache.</summary>
+    internal SpriteSheets Sprites => _sprites ?? throw new InvalidOperationException("Sprites are not loaded yet.");
+
+    /// <summary>User settings (save.settings, owned by the UI).</summary>
+    internal SaveSettings Settings => (_save ?? throw new InvalidOperationException("Save is not loaded yet.")).Settings;
+
+    /// <summary>The only clock of the UI.</summary>
+    internal SystemClock Clock => _clock;
+
+    /// <summary>User data files that were not applied (F20).</summary>
+    internal IReadOnlyList<DataIssue> DataIssues { get; private set; } = Array.Empty<DataIssue>();
+
+    /// <summary>True once Engine exists (after onboarding).</summary>
+    internal bool IsRunning => _engine is not null;
+
+    /// <summary>Last hook status seen by the gate.</summary>
+    internal HookStatus LastHookStatus => _lastStatus;
+
+    /// <inheritdoc />
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        if (e.Args.Any(a => string.Equals(a, UninstallHooksSwitch, StringComparison.OrdinalIgnoreCase)))
+        {
+            Shutdown(RunUninstallOnly());
+            return;
+        }
+
+        _single = SingleInstance.TryStart();
+        if (_single is null)
+        {
+            Shutdown(0);
+            return;
+        }
+
+        _single.ShowRequested += (_, _) => Dispatcher.BeginInvoke(new Action(ShowRequestedByOtherInstance));
+        _paths = Paths.Resolve(Environment.GetEnvironmentVariable);
+        AppLog.Init(_paths.LogDir, _clock);
+        AppLog.Write(LogLevel.Info, LogCategory, "Startup.");
+        SessionEnding += (_, _) => ExitApp();
+        DispatcherUnhandledException += OnUnhandledException;
+
+        try
+        {
+            (GameData data, IReadOnlyList<DataIssue> issues) = GameDataLoader.Load(_paths.DataOverrideDir);
+            _data = data;
+            DataIssues = issues;
+        }
+        catch (InvalidDataException ex)
+        {
+            AppLog.Write(LogLevel.Error, LogCategory, "Default data invalid: " + ex.Message);
+            MessageBox.Show(UiKeys.ErrorDataDefaultInvalid, "agentview", MessageBoxButton.OK, MessageBoxImage.Error);
+            ExitApp();
+            return;
+        }
+
+        _text = new UiText(Data.Strings);
+        AppLog.Write(LogLevel.Info, LogCategory, "Data loaded; user data issues: " + DataIssues.Count + ".");
+        _tray = new TrayIcon(this);
+        if (DataIssues.Count > 0)
+        {
+            _tray.Balloon(string.Join(Environment.NewLine, DataIssues.Select(IssueText)));
+        }
+
+        _store = new SaveStore(_clock, new FileMover());
+        LoadResult loaded = _store.Load(_paths);
+        AppLog.Write(LogLevel.Info, LogCategory, "Save load status: " + loaded.Status + ".");
+        if (loaded.Status == LoadStatus.TooNew)
+        {
+            NoticeDialog.ShowModal(this, Text.Get(loaded.NoticeKey ?? SaveStore.NoticeTooNew));
+            ExitApp();
+            return;
+        }
+
+        if (loaded.Status == LoadStatus.Restored && loaded.NoticeKey is not null)
+        {
+            _tray.Balloon(Text.Get(loaded.NoticeKey));
+        }
+        else if (loaded.Status == LoadStatus.Fresh && loaded.NoticeKey is not null)
+        {
+            NoticeDialog.ShowModal(this, Text.Get(loaded.NoticeKey));
+        }
+
+        _save = loaded.Save ?? FreshSave();
+        if (!AutoStart.Disabled)
+        {
+            // F18: the saved flag follows the real registry value read at startup.
+            _save.Settings.Autostart = AutoStart.IsEnabled();
+        }
+
+        _sprites = new SpriteSheets(Path.Combine(AppContext.BaseDirectory, "assets"), Data);
+        _sprites.Preload();
+        _installer = new HookInstaller(_clock);
+        _mode = string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(HookInstaller.DevHookDirVariable)) ? RunMode.Release : RunMode.Dev;
+        AppLog.Write(LogLevel.Info, LogCategory, "Run mode: " + _mode + ".");
+
+        if (!_save.Onboarded)
+        {
+            ShowOnboarding();
+        }
+        else
+        {
+            StartRuntime(onboardingNow: null);
+        }
+    }
+
+    /// <summary>Text of one data issue (F20 notice).</summary>
+    internal string IssueText(DataIssue issue) => issue.PeerFileName is null
+        ? Text.Format("data.issue.notice", ("file", issue.FileName), ("path", issue.FirstErrorPath))
+        : Text.Format("data.issue.notice_peer", ("file", issue.FileName), ("path", issue.FirstErrorPath), ("peer", issue.PeerFileName));
+
+    /// <summary>Current snapshot (Engine.Snapshot), or null before onboarding completes.</summary>
+    internal BandModel? Snapshot() => _engine?.Snapshot();
+
+    /// <summary>Runs one UI command through Engine.Command and refreshes the screen. Logs the kind and result key only.</summary>
+    internal TxResult RunCommand(Command command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        if (_engine is null)
+        {
+            return new TxResult(false, "tx.invalid_target", 0);
+        }
+
+        TxResult result = _engine.Command(command);
+        AppLog.Write(result.Ok ? LogLevel.Info : LogLevel.Warn, LogCategory,
+                     "Command " + command.Kind + (result.Ok ? " ok." : " refused: " + result.ReasonKey + "."));
+        _band?.NoteReaction();
+        RefreshUi();
+        return result;
+    }
+
+    /// <summary>Engine.Preview of a command (TA5-1 button state); refused before the engine exists. Call only when a menu or
+    /// window opens or on the 1 s refresh, never per frame.</summary>
+    internal TxResult Preview(Command command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        return _engine is null ? new TxResult(false, "tx.invalid_target", 0) : _engine.Preview(command);
+    }
+
+    /// <summary>Text for a command result: the ReasonKey string, or the generic done text.</summary>
+    internal string ResultText(TxResult result) => result.Ok ? Text.Get(UiKeys.CommonDone) : Text.Get(result.ReasonKey ?? "command.unknown");
+
+    /// <summary>Applies a settings change (sort, overlay, scale, autostart flag) and schedules a save.</summary>
+    internal void ChangeSettings(Action<SaveSettings> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        change(Settings);
+        _scheduler?.MarkDirty(_clock.WallMs());
+        _band?.ApplyScale();
+        RefreshUi();
+    }
+
+    /// <summary>Stores the band position after a drag (physical pixels on a named screen).</summary>
+    internal void SaveBandPosition(BandPosition position)
+    {
+        Settings.BandPos = position;
+        _scheduler?.MarkDirty(_clock.WallMs());
+        AppLog.Write(LogLevel.Info, LogCategory, "Band moved.");
+    }
+
+    /// <summary>Installs the hooks after explicit consent (onboarding, guide or settings). Never called without a button press.</summary>
+    internal (InstallResult Result, HookStatus Status) InstallHooks()
+    {
+        InstallResult result = Installer.Install(PathsOrThrow, _mode);
+        AppLog.Write(result.Ok ? LogLevel.Info : LogLevel.Warn, LogCategory, result.Ok ? "Hooks installed." : "Hook install failed: " + result.ReasonKey + ".");
+        HookStatus status = result.Ok ? SelfTestAndCheck() : Installer.CheckStatus(PathsOrThrow, _mode);
+        if (result.Ok && _save is not null)
+        {
+            _save.Hook.InstalledAtMs = _clock.WallMs();
+        }
+
+        NoteHookStatus(status);
+        if (_engine is null && result.Ok)
+        {
+            // Onboarding: FinishOnboarding hands this status (already SelfTest + CheckStatus) to StartRuntime.
+            _onboardingInstallStatus = status;
+        }
+
+        if (_engine is not null && status == HookStatus.Ok && !_gateOpen)
+        {
+            ReopenGate();
+        }
+
+        return (result, status);
+    }
+
+    /// <summary>Removes the app's hooks (settings button). The gate then closes on the status check.</summary>
+    internal InstallResult UninstallHooks()
+    {
+        InstallResult result = Installer.Uninstall(PathsOrThrow);
+        AppLog.Write(result.Ok ? LogLevel.Info : LogLevel.Warn, LogCategory, result.Ok ? "Hooks removed." : "Hook removal failed: " + result.ReasonKey + ".");
+        HookStatus status = Installer.CheckStatus(PathsOrThrow, _mode);
+        NoteHookStatus(status);
+        if (_gateOpen && status != HookStatus.Ok)
+        {
+            CloseGate(status);
+        }
+
+        return result;
+    }
+
+    /// <summary>Finishes onboarding (F16): baseline cursors -> Engine -> CompleteOnboarding -> gate -> Startup -> band.</summary>
+    internal void FinishOnboarding()
+    {
+        if (_save is null || _engine is not null)
+        {
+            return;
+        }
+
+        long now = _clock.WallMs();
+        var probe = new FileProbe();
+        Paths paths = PathsOrThrow;
+        _eventReader = new EventReader(paths.EventsDir, new EventCursor(null, 0, null, null), probe);
+        EventCursor eventCursor = _eventReader.SeekEnd();
+        var seen = new SeenIds(new Dictionary<string, SeenIdEntry>(), now, now, Data.Timing.Ingest.DedupeWindowDays);
+        _scanner = new TranscriptScanner(paths.ProjectsDir, new Dictionary<string, FileCursor>(), seen, probe, Data.Economy.Conversion.Weights);
+        IReadOnlyDictionary<string, FileCursor> cursors = _scanner.BaselineAll();
+        _save.Ingest.TranscriptCursors = new Dictionary<string, FileCursor>(cursors, StringComparer.Ordinal);
+        _save.Ingest.EventCursor = eventCursor;
+        _save.Ingest.SeenIds = new Dictionary<string, SeenIdEntry>();
+        _save.Ingest.LastIngestMs = now;
+        AppLog.Write(LogLevel.Info, LogCategory, "Baseline recorded: transcript cursors " + cursors.Count + ".");
+        _onboarding = null;
+        HookStatus? known = _onboardingInstallStatus;
+        _onboardingInstallStatus = null;
+        StartRuntime(onboardingNow: now, knownStatus: known);
+    }
+
+    /// <summary>Shows the band (tray click, balloon click, second instance) unless the hook gate is closed.</summary>
+    internal void ShowBandFromTray()
+    {
+        if (_engine is null)
+        {
+            ShowOnboarding();
+            return;
+        }
+
+        if (!_gateOpen)
+        {
+            ShowGuide(_lastStatus);
+            return;
+        }
+
+        if (Settings.BandHidden)
+        {
+            ChangeSettings(s => s.BandHidden = false);
+        }
+
+        _band?.ShowBand();
+        RefreshUi();
+    }
+
+    /// <summary>Tray "hide/show band" (the user-hidden exception of F13).</summary>
+    internal void ToggleBandHidden()
+    {
+        if (_engine is null || !_gateOpen)
+        {
+            return;
+        }
+
+        bool hide = !Settings.BandHidden;
+        ChangeSettings(s => s.BandHidden = hide);
+        if (hide)
+        {
+            _band?.Hide();
+        }
+        else
+        {
+            _band?.ShowBand();
+        }
+
+        AppLog.Write(LogLevel.Info, LogCategory, hide ? "Band hidden by user." : "Band shown by user.");
+        RefreshUi();
+    }
+
+    /// <summary>Opens (or focuses) the shop on tab (0 furniture, 1 snacks, 2 storage, 3 dorm, 4 recruit).</summary>
+    internal void OpenShop(int tab)
+    {
+        if (_engine is null)
+        {
+            return;
+        }
+
+        if (_shop is null || !_shop.IsLoaded)
+        {
+            _shop = new ShopWindow(this);
+            _shop.Closed += (_, _) => _shop = null;
+        }
+
+        _shop.SelectTab(tab);
+        _shop.Show();
+        _shop.Activate();
+    }
+
+    /// <summary>Opens (or focuses) the settings window; about = start on the about tab.</summary>
+    internal void OpenSettings(bool about)
+    {
+        if (_save is null)
+        {
+            return;
+        }
+
+        if (_settings is null || !_settings.IsLoaded)
+        {
+            _settings = new SettingsWindow(this);
+            _settings.Closed += (_, _) => _settings = null;
+        }
+
+        _settings.SelectTab(about ? 2 : 0);
+        _settings.Show();
+        _settings.Activate();
+    }
+
+    /// <summary>Exit (tray, logoff): stop the worker, flush the save, remove the tray icon, shut down (5c).</summary>
+    internal void ExitApp()
+    {
+        if (_exiting)
+        {
+            return;
+        }
+
+        _exiting = true;
+        _tick?.Stop();
+        _worker?.Stop();
+        _scheduler?.FlushNow();
+        _tray?.Dispose();
+        _single?.Dispose();
+        AppLog.Write(LogLevel.Info, LogCategory, "Exit.");
+        Shutdown(0);
+    }
+
+    /// <summary>Re-reads the snapshot and updates band, tray badge and notices.</summary>
+    internal void RefreshUi()
+    {
+        if (_engine is null || _exiting)
+        {
+            return;
+        }
+
+        BandModel model = _engine.Snapshot();
+        bool hidden = _band is null || !_band.IsVisible;
+        foreach (TrayNotice notice in _notices.Update(model, hidden))
+        {
+            _tray?.Balloon(NoticeText(model, notice));
+        }
+
+        _tray?.SetBadge(TrayNotices.Badge(model, hidden, Data.Ui));
+        _band?.Render(model);
+        _shop?.Refresh();
+    }
+
+    /// <summary>Hook status name for display (one literal UiKeys constant per R11 value).</summary>
+    internal string StatusText(HookStatus status) => Text.Get(StatusKey(status));
+
+    /// <summary>strings key of a hook status (R11).</summary>
+    internal static string StatusKey(HookStatus status) => status switch
+    {
+        HookStatus.Ok => UiKeys.HookStatusOk,
+        HookStatus.SettingsUnreadable => UiKeys.HookStatusSettingsUnreadable,
+        HookStatus.Disabled => UiKeys.HookStatusDisabled,
+        HookStatus.NotInstalled => UiKeys.HookStatusNotInstalled,
+        HookStatus.Partial => UiKeys.HookStatusPartial,
+        HookStatus.ExeMissing => UiKeys.HookStatusExeMissing,
+        HookStatus.EventsDirUnwritable => UiKeys.HookStatusEventsDirUnwritable,
+        _ => UiKeys.HookStatusSelftestFailed,
+    };
+
+    private Paths PathsOrThrow => _paths ?? throw new InvalidOperationException("Paths are not resolved yet.");
+
+    private HookInstaller Installer => _installer ?? throw new InvalidOperationException("Installer is not created yet.");
+
+    private int RunUninstallOnly()
+    {
+        Paths paths = Paths.Resolve(Environment.GetEnvironmentVariable);
+        AppLog.Init(paths.LogDir, _clock);
+        InstallResult result = new HookInstaller(_clock).Uninstall(paths);
+        AppLog.Write(result.Ok ? LogLevel.Info : LogLevel.Warn, LogCategory,
+                     result.Ok ? "Hooks removed from the command line." : "Command line hook removal failed: " + result.ReasonKey + ".");
+        return result.Ok ? 0 : 1;
+    }
+
+    private SaveModel FreshSave()
+    {
+        var save = new SaveModel();
+        save.Settings.SortKey = Data.Ui.DefaultSort;
+        save.Settings.Scale = Data.Ui.DefaultScale;
+        save.Settings.Overlay = Data.Ui.OverlayDefault;
+        return save;
+    }
+
+    private void ShowOnboarding()
+    {
+        if (_onboarding is null)
+        {
+            _onboarding = new OnboardingWindow(this);
+            _onboarding.Closed += (_, _) => _onboarding = null;
+        }
+
+        _onboarding.Show();
+        _onboarding.Activate();
+    }
+
+    // knownStatus: the onboarding path passes the status from InstallHooks (which already ran SelfTest + CheckStatus) so the
+    // hook exe is not started a second time; the normal start path passes null and runs SelfTest here as before.
+    private void StartRuntime(long? onboardingNow, HookStatus? knownStatus = null)
+    {
+        SaveModel save = _save ?? throw new InvalidOperationException("Save is not loaded.");
+        Paths paths = PathsOrThrow;
+        HookStatus status = knownStatus ?? SelfTestAndCheck();
+        if (_eventReader is null || _scanner is null)
+        {
+            var probe = new FileProbe();
+            _eventReader = new EventReader(paths.EventsDir, save.Ingest.EventCursor ?? new EventCursor(null, 0, null, null), probe);
+            var seen = new SeenIds(save.Ingest.SeenIds, save.FirstRunMs, save.Ingest.LastIngestMs, Data.Timing.Ingest.DedupeWindowDays);
+            _scanner = new TranscriptScanner(paths.ProjectsDir, save.Ingest.TranscriptCursors, seen, probe, Data.Economy.Conversion.Weights);
+        }
+
+        _scheduler = new SaveScheduler(() => _store!.Save(save), _clock, Data.Timing.Save.DebounceSec * 1_000L,
+                                       Math.Max(Data.Timing.Save.DebounceSec, Data.Timing.Save.MaxDelaySec) * 1_000L, OnSaveFailed);
+        _engine = new Engine(Data, save, paths, _eventReader, _scanner, _scheduler, Random.Shared);
+        long now = onboardingNow ?? _clock.WallMs();
+        if (onboardingNow is not null)
+        {
+            _engine.CompleteOnboarding(now);
+        }
+
+        _band = new BandWindow(this);
+        _tray?.SetRunning(true);
+        NoteHookStatus(status);
+        if (status == HookStatus.Ok)
+        {
+            CatchupReport report = _engine.Startup(now);
+            AppLog.Write(LogLevel.Info, LogCategory, "Startup catch-up: events " + report.EventsReplayed + ", sessions closed " + report.SessionsClosed + ".");
+            StartWorker();
+            _gateOpen = true;
+            if (!save.Settings.BandHidden)
+            {
+                _band.ShowBand();
+            }
+        }
+        else
+        {
+            _engine.GateClosed(now);
+            _gateOpen = false;
+            AppLog.Write(LogLevel.Warn, LogCategory, "Hook gate closed at startup: " + status + ".");
+            ShowGuide(status);
+        }
+
+        _nextHookCheckMono = _clock.MonoMs() + (Data.Timing.Poll.HookStatusSec * 1_000L);
+        _tick = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(Math.Max(1, Data.Timing.Poll.GameTickSec)) };
+        _tick.Tick += (_, _) => OnGameTick();
+        _tick.Start();
+        RefreshUi();
+#if DEBUG
+        Dispatcher.BeginInvoke(new Action(DebugOpenWindows), DispatcherPriority.ApplicationIdle);
+#endif
+    }
+
+#if DEBUG
+    // Development only (README, not compiled into Release): AGENTVIEW_DEBUG_OPEN=settings,about,shop,menu,rename,guide,onboarding
+    // opens those windows once at startup so a fake-home run exercises their construction and first layout. Each attempt is
+    // logged as "Debug open: opened <name>." or with the exception type and message; rendering errors that happen later are
+    // logged by the unhandled exception handler. Onboarding opens on page 1 only and installs nothing.
+    private void DebugOpenWindows()
+    {
+        string? raw = Environment.GetEnvironmentVariable(DebugOpenVariable);
+        if (string.IsNullOrWhiteSpace(raw) || _engine is null)
+        {
+            return;
+        }
+
+        foreach (string name in raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            try
+            {
+                DebugOpen(name.ToLowerInvariant());
+                AppLog.Write(LogLevel.Info, LogCategory, "Debug open: opened " + name + ".");
+            }
+            catch (Exception ex)
+            {
+                AppLog.Write(LogLevel.Error, LogCategory, "Debug open: " + name + " failed: " + ex.GetType().Name + ": " + ex.Message);
+            }
+        }
+    }
+
+    private void DebugOpen(string name)
+    {
+        BandModel model = _engine!.Snapshot();
+        BodyPlacement? body = Core.Layout.BodyLayout
+            .PlaceBodies(model, BandScene.GradeOf(Data, model.DormGrade), model.SortKey, Data.Furniture.Furniture, Data.Poses)
+            .FirstOrDefault(p => p.OverflowCount == 0 && p.CharId is not null);
+        switch (name)
+        {
+            case "settings":
+                OpenSettings(false);
+                break;
+            case "about":
+                OpenSettings(true);
+                break;
+            case "shop":
+                for (int tab = 4; tab >= 0; tab--)
+                {
+                    OpenShop(tab);
+                }
+
+                break;
+            case "menu":
+                new UnitMenu(this, body ?? throw new InvalidOperationException("No real body to open a menu on."), model).ShowAt(120, 400);
+                break;
+            case "rename":
+                string charId = body?.CharId ?? throw new InvalidOperationException("No real body to rename.");
+                new RenameDialog(this, charId, model.Characters?.FirstOrDefault(c => c.CharId == charId)?.DisplayName ?? charId).Show();
+                break;
+            case "guide":
+                ShowGuide(_lastStatus);
+                break;
+            case "onboarding":
+                new OnboardingWindow(this).Show();
+                break;
+            default:
+                throw new ArgumentException("Unknown window name.", nameof(name));
+        }
+    }
+#endif
+
+    private void StartWorker()
+    {
+        if (_workerStarted || _eventReader is null || _scanner is null)
+        {
+            return;
+        }
+
+        // 5c order: the worker is created after the catch-up (Startup, or the first GateReopened when the gate was closed at
+        // startup), so its "last sent" event cursor is the one the catch-up left behind and no cursor-only batch follows.
+        _worker = new IngestWorker(_eventReader, _scanner, _clock, Data.Timing);
+        _worker.Start();
+        _workerStarted = true;
+        _ = ConsumeAsync(_worker.Reader);
+    }
+
+    // Single UI-side consumer (F17): continuations return to the UI thread through the WPF synchronization context.
+    private async Task ConsumeAsync(ChannelReader<IngestBatch> reader)
+    {
+        try
+        {
+            await foreach (IngestBatch batch in reader.ReadAllAsync())
+            {
+                if (_exiting || _engine is null)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    _engine.Ingest(batch);
+                }
+                catch (Exception ex)
+                {
+                    // CODING_GUIDE 4: one bad batch must not stop the consumer loop; it is logged and skipped.
+                    AppLog.Write(LogLevel.Error, LogCategory, "Ingest batch failed: " + ex.Message);
+                }
+
+                RefreshUi();
+            }
+        }
+        catch (ChannelClosedException ex)
+        {
+            AppLog.Write(LogLevel.Error, LogCategory, "Ingest consumer stopped: " + ex.Message);
+        }
+    }
+
+    private void OnGameTick()
+    {
+        if (_engine is null || _scheduler is null || _exiting)
+        {
+            return;
+        }
+
+        long now = _clock.WallMs();
+        long mono = _clock.MonoMs();
+        _engine.Tick(now, mono);
+        if (_scheduler.Due(now))
+        {
+            _scheduler.FlushNow();
+        }
+
+        if (mono >= _nextHookCheckMono)
+        {
+            _nextHookCheckMono = mono + (Data.Timing.Poll.HookStatusSec * 1_000L);
+            CheckGate();
+        }
+
+        RefreshUi();
+    }
+
+    private void CheckGate()
+    {
+        HookStatus status = Installer.CheckStatus(PathsOrThrow, _mode);
+        if (!_gateOpen && status == HookStatus.SelftestFailed)
+        {
+            status = SelfTestAndCheck();
+        }
+
+        NoteHookStatus(status);
+        if (_gateOpen && status != HookStatus.Ok)
+        {
+            CloseGate(status);
+        }
+        else if (!_gateOpen && status == HookStatus.Ok)
+        {
+            ReopenGate();
+        }
+    }
+
+    // F17: pause (synchronous) -> GateClosed -> band hidden -> guide.
+    private void CloseGate(HookStatus status)
+    {
+        if (!_gateOpen || _engine is null)
+        {
+            return;
+        }
+
+        _worker?.SetPaused(true);
+        _engine.GateClosed(_clock.WallMs());
+        _gateOpen = false;
+        _band?.Hide();
+        AppLog.Write(LogLevel.Warn, LogCategory, "Hook gate closed: " + status + ".");
+        ShowGuide(status);
+    }
+
+    // F17: GateReopened while the worker is still paused -> resume (or first start) -> band.
+    private void ReopenGate()
+    {
+        if (_gateOpen || _engine is null)
+        {
+            return;
+        }
+
+        CatchupReport report = _engine.GateReopened(_clock.WallMs());
+        if (_workerStarted)
+        {
+            _worker?.SetPaused(false);
+        }
+        else
+        {
+            StartWorker();
+        }
+
+        _gateOpen = true;
+        _guide?.Close();
+        _guide = null;
+        AppLog.Write(LogLevel.Info, LogCategory, "Hook gate reopened: events " + report.EventsReplayed + ".");
+        if (!Settings.BandHidden)
+        {
+            _band?.ShowBand();
+        }
+
+        RefreshUi();
+    }
+
+    private HookStatus SelfTestAndCheck()
+    {
+        Paths paths = PathsOrThrow;
+        bool selfTest = Installer.SelfTest(paths, _mode, SelfTestTimeout);
+        if (_save is not null)
+        {
+            _save.Hook.LastSelftestOk = selfTest;
+        }
+
+        HookStatus status = Installer.CheckStatus(paths, _mode);
+        AppLog.Write(LogLevel.Info, LogCategory, "Hook self test " + (selfTest ? "passed" : "failed") + "; status " + status + ".");
+        return status;
+    }
+
+    private void NoteHookStatus(HookStatus status)
+    {
+        _lastStatus = status;
+        if (_save is not null)
+        {
+            bool installed = status is not HookStatus.NotInstalled and not HookStatus.SettingsUnreadable;
+            if (_save.Hook.Installed != installed)
+            {
+                _save.Hook.Installed = installed;
+                _scheduler?.MarkDirty(_clock.WallMs());
+            }
+        }
+
+        _guide?.SetStatus(status);
+        _settings?.SetHookStatus(status);
+    }
+
+    private void ShowGuide(HookStatus status)
+    {
+        if (_guide is null || !_guide.IsLoaded)
+        {
+            _guide = new InstallGuideWindow(this);
+            _guide.Closed += (_, _) => _guide = null;
+        }
+
+        _guide.SetStatus(status);
+        _guide.Show();
+        _guide.Activate();
+    }
+
+    private void ShowRequestedByOtherInstance()
+    {
+        AppLog.Write(LogLevel.Info, LogCategory, "Show requested by a second instance.");
+        ShowBandFromTray();
+    }
+
+    private string NoticeText(BandModel model, TrayNotice notice)
+    {
+        string name = notice.CharId is null
+            ? Text.Get("null.name")
+            : model.Characters?.FirstOrDefault(c => c.CharId == notice.CharId)?.DisplayName ?? notice.CharId;
+        string state = Text.Get("state." + Core.Layout.Bubbles.StateId(notice.State));
+        return Text.Format(UiKeys.TrayNotice, ("char", name),
+                           ("unit", notice.UnitNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("state", state));
+    }
+
+    private void OnSaveFailed()
+    {
+        _tray?.Balloon(Text.Get(UiKeys.TraySaveFailed));
+    }
+
+    private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        // CODING_GUIDE 4: log and keep running (the tray stays usable; state is unchanged by the failed handler).
+        AppLog.Write(LogLevel.Error, LogCategory, "Unhandled UI exception: " + e.Exception.GetType().Name + ": " + e.Exception.Message);
+        e.Handled = true;
+    }
+}

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    M1 measurement helper: one process appends N lines with one of three writers. Plan 1 links the production
+    AppendWriter/NativeMethods sources from the hook project (no project reference, same code).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>AgentView.Hook</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\..\src\AgentView.Hook\AppendWriter.cs" Link="Linked\AppendWriter.cs" />
+    <Compile Include="..\..\..\src\AgentView.Hook\NativeMethods.cs" Link="Linked\NativeMethods.cs" />
+  </ItemGroup>
+
+</Project>

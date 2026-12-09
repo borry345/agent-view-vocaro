@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "items": [
+    { "id": "baguette", "name_key": "item.baguette.name", "price": 120, "sprite": "items/baguette.png" },
+    { "id": "karaage", "name_key": "item.karaage.name", "price": 150, "sprite": "items/karaage.png" },
+    { "id": "negi", "name_key": "item.negi.name", "price": 80, "sprite": "items/negi.png" }
+  ],
+  "snack_exceptions": []
+}

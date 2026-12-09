@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "window_min": 10,
+  "talk": { "refuse_at": 5 },
+  "snack": { "full_at": 3 },
+  "pet": { "special_at": 5 },
+  "cheer": { "cooldown_sec": 60 },
+  "gift": { "big_cooldown_h": 6 },
+  "rename": { "max_len": 12 }
+}

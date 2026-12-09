@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "sort_keys": [
+    { "id": "favorite_affection", "label_key": "ui.sort.favorite_affection" },
+    { "id": "join_order", "label_key": "ui.sort.join_order" },
+    { "id": "name", "label_key": "ui.sort.name" }
+  ],
+  "default_sort": "favorite_affection",
+  "scales": [ 2, 3, 4 ],
+  "default_scale": 3,
+  "overlay_default": true,
+  "bubble": {
+    "working": null,
+    "asking": "?",
+    "permission": "!",
+    "humming": "~♪",
+    "bored": "…",
+    "off_duty": null
+  },
+  "animation_fps": 4
+}

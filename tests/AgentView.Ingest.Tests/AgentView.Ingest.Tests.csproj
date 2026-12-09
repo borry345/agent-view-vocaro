@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>AgentView.Ingest.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AgentView.Core\AgentView.Core.csproj" />
+    <ProjectReference Include="..\..\src\AgentView.Ingest\AgentView.Ingest.csproj" />
+    <ProjectReference Include="..\..\src\AgentView.Installer\AgentView.Installer.csproj" />
+    <ProjectReference Include="..\AgentView.TestKit\AgentView.TestKit.csproj" />
+    <!-- M1 helper exe (separate processes). Built first, not referenced as an assembly. -->
+    <ProjectReference Include="AppendBench\AppendBench.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The helper lives in a subfolder; keep its sources and build output out of this project. -->
+    <Compile Remove="AppendBench\**" />
+    <None Remove="AppendBench\**" />
+    <EmbeddedResource Remove="AppendBench\**" />
+  </ItemGroup>
+
+</Project>

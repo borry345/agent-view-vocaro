@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Window-free tests of the UI logic (TECH_SPEC 5c): BodyLayout, Bubbles, scene, sprites, tray notices, single instance names. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>AgentView.App.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AgentView.Core\AgentView.Core.csproj" />
+    <ProjectReference Include="..\..\src\AgentView.App\AgentView.App.csproj" />
+    <ProjectReference Include="..\AgentView.TestKit\AgentView.TestKit.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "poses.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "required": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z_]+$"
+      },
+      "minItems": 1
+    },
+    "fallback": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-z_]+$"
+      }
+    },
+    "states": {
+      "type": "object",
+      "properties": {
+        "working": {
+          "type": "string",
+          "pattern": "^[a-z_]+$"
+        },
+        "asking": {
+          "type": "string",
+          "pattern": "^[a-z_]+$"
+        },
+        "permission": {
+          "type": "string",
+          "pattern": "^[a-z_]+$"
+        },
+        "humming": {
+          "type": "string",
+          "pattern": "^[a-z_]+$"
+        },
+        "bored": {
+          "type": "string",
+          "pattern": "^[a-z_]+$"
+        },
+        "off_duty": {
+          "type": "string",
+          "pattern": "^[a-z_]+$"
+        },
+        "idle": {
+          "type": "string",
+          "pattern": "^[a-z_]+$"
+        }
+      },
+      "required": [
+        "working",
+        "asking",
+        "permission",
+        "humming",
+        "bored",
+        "off_duty",
+        "idle"
+      ],
+      "additionalProperties": false
+    },
+    "actions": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-z_]+$"
+      }
+    },
+    "reactions": {
+      "type": "object",
+      "properties": {
+        "normal": {
+          "type": "string",
+          "pattern": "^[a-z_]+$"
+        },
+        "like": {
+          "type": "string",
+          "pattern": "^[a-z_]+$"
+        },
+        "refuse": {
+          "type": "string",
+          "pattern": "^[a-z_]+$"
+        },
+        "full": {
+          "type": "string",
+          "pattern": "^[a-z_]+$"
+        },
+        "special_like": {
+          "type": "string",
+          "pattern": "^[a-z_]+$"
+        },
+        "special_refuse": {
+          "type": "string",
+          "pattern": "^[a-z_]+$"
+        },
+        "invalid": {
+          "type": "string",
+          "pattern": "^[a-z_]+$"
+        }
+      },
+      "required": [
+        "normal",
+        "like",
+        "refuse",
+        "full",
+        "special_like",
+        "special_refuse",
+        "invalid"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "required",
+    "fallback",
+    "states",
+    "actions",
+    "reactions"
+  ],
+  "additionalProperties": false
+}

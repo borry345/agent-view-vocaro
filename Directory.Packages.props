@@ -1,0 +1,13 @@
+<Project>
+  <!-- Central package versions. Only the packages approved in TECH_SPEC 5b may appear here (approval gate). -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Pinned: 9.x ships under a maintenance-fee EULA (TECH_SPEC 2.5, M18). Do not upgrade. -->
+    <PackageVersion Include="JsonSchema.Net" Version="8.0.5" />
+    <PackageVersion Include="xunit" Version="2.9.2" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+  </ItemGroup>
+</Project>

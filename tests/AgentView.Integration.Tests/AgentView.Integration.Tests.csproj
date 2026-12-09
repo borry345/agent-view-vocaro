@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    End-to-end scenarios and BCL probes (TECH_SPEC 5c team-lead row, 6.2 M19). No window is opened: real components
+    (FileProbe, EventReader, TranscriptScanner, IngestWorker, SaveStore, SaveScheduler, HookInstaller, GameDataLoader) are wired
+    to Engine inside a temp directory resolved through Paths.Resolve with fake environment values. The hook exe runs from a
+    private copy only. The App reference keeps the full graph compiling together; App internals are not used.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>AgentView.Integration.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AgentView.Core\AgentView.Core.csproj" />
+    <ProjectReference Include="..\..\src\AgentView.Data\AgentView.Data.csproj" />
+    <ProjectReference Include="..\..\src\AgentView.Ingest\AgentView.Ingest.csproj" />
+    <ProjectReference Include="..\..\src\AgentView.Save\AgentView.Save.csproj" />
+    <ProjectReference Include="..\..\src\AgentView.Installer\AgentView.Installer.csproj" />
+    <ProjectReference Include="..\..\src\AgentView.App\AgentView.App.csproj" />
+    <ProjectReference Include="..\AgentView.TestKit\AgentView.TestKit.csproj" />
+  </ItemGroup>
+
+</Project>

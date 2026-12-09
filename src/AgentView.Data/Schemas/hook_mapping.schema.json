@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "hook_mapping.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "enum": [
+              "PermissionRequest",
+              "PostToolUse",
+              "PostToolUseFailure",
+              "Stop",
+              "SessionEnd",
+              "SubagentStart",
+              "SubagentStop",
+              "Notification"
+            ]
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "action": {
+            "enum": [
+              "permission_open",
+              "permission_close",
+              "turn_end",
+              "session_end",
+              "unit_add",
+              "unit_remove",
+              "idle_hint",
+              "activity",
+              "ignore"
+            ]
+          }
+        },
+        "required": [
+          "event",
+          "kind",
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "headless_turn_end_fallback": {
+      "type": "boolean"
+    },
+    "ignored_session_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "rules",
+    "headless_turn_end_fallback",
+    "ignored_session_ids"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "affection.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "initial": {
+      "type": "number",
+      "minimum": 0
+    },
+    "stage_thresholds": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0
+      },
+      "minItems": 1
+    },
+    "max": {
+      "type": "number",
+      "minimum": 0
+    },
+    "rate_per_sim_hour": {
+      "type": "number",
+      "minimum": 0
+    },
+    "growth": {
+      "type": "object",
+      "properties": {
+        "k": {
+          "type": "number",
+          "minimum": 0
+        },
+        "tau_sim_hours": {
+          "type": "number",
+          "minimum": 0.01
+        },
+        "g_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "g_max": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "k",
+        "tau_sim_hours",
+        "g_min",
+        "g_max"
+      ],
+      "additionalProperties": false
+    },
+    "gains": {
+      "type": "object",
+      "properties": {
+        "talk": {
+          "type": "number",
+          "minimum": 0
+        },
+        "snack": {
+          "type": "number",
+          "minimum": 0
+        },
+        "pet": {
+          "type": "number",
+          "minimum": 0
+        },
+        "pet_special_bonus": {
+          "type": "number",
+          "minimum": 0
+        },
+        "gift_big": {
+          "type": "number",
+          "minimum": 0
+        },
+        "gift_small": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cheer": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "talk",
+        "snack",
+        "pet",
+        "pet_special_bonus",
+        "gift_big",
+        "gift_small",
+        "cheer"
+      ],
+      "additionalProperties": false
+    },
+    "pet_high_stage_min": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "schema_version",
+    "initial",
+    "stage_thresholds",
+    "max",
+    "rate_per_sim_hour",
+    "growth",
+    "gains",
+    "pet_high_stage_min"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,31 @@
+<Window x:Class="AgentView.App.ShopWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStartupLocation="CenterScreen"
+        Width="560"
+        Height="500"
+        Background="#FFFDF8EE">
+  <DockPanel Margin="8">
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,0,6">
+      <TextBlock x:Name="BalanceText" FontWeight="SemiBold" />
+    </StackPanel>
+    <TextBlock x:Name="ResultText" DockPanel.Dock="Bottom" TextWrapping="Wrap" Margin="4,6,4,0" MinHeight="18" />
+    <TabControl x:Name="Tabs">
+      <TabItem x:Name="FurnitureTab">
+        <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="FurniturePanel" Margin="8" /></ScrollViewer>
+      </TabItem>
+      <TabItem x:Name="ItemsTab">
+        <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="ItemsPanel" Margin="8" /></ScrollViewer>
+      </TabItem>
+      <TabItem x:Name="StorageTab">
+        <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="StoragePanel" Margin="8" /></ScrollViewer>
+      </TabItem>
+      <TabItem x:Name="DormTab">
+        <StackPanel x:Name="DormPanel" Margin="8" />
+      </TabItem>
+      <TabItem x:Name="RecruitTab">
+        <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="RecruitPanel" Margin="8" /></ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

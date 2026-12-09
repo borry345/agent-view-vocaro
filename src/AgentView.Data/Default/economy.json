@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "conversion": {
+    "tokens_per_unit": 10000,
+    "weights": {
+      "input_tokens": 1,
+      "output_tokens": 1,
+      "cache_creation_input_tokens": 1,
+      "cache_read_input_tokens": 1
+    }
+  },
+  "recruit": {
+    "pick_until_roster_size": 5,
+    "cost_bands": [
+      { "min_n": 2, "max_n": 2, "cost": 0 },
+      { "min_n": 3, "max_n": 5, "cost": 1500 },
+      { "min_n": 6, "max_n": 10, "cost": 4000 }
+    ]
+  },
+  "snack_cost": 50,
+  "xp_turn_cap": 20
+}

@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chatter.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "interval_sec": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "integer",
+          "minimum": 1
+        }
+      ],
+      "items": false,
+      "minItems": 2
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "chat",
+              "praise",
+              "prank",
+              "solo"
+            ]
+          },
+          "icon": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text_key": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9_.]+$"
+          },
+          "min_stage": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          }
+        },
+        "required": [
+          "kind",
+          "icon",
+          "text_key",
+          "min_stage"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "schema_version",
+    "interval_sec",
+    "lines"
+  ],
+  "additionalProperties": false
+}

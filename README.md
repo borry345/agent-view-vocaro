@@ -1,0 +1,48 @@
+# agentview
+
+Claude Code 세션이 일하는 모습을 바탕화면의 가로 띠(기숙사 방 한 칸)에 픽셀 아트 캐릭터로 보여 주는 Windows 앱입니다.
+비공식·비영리 팬 제작물이며, 공식 일러스트·로고·음성은 쓰지 않습니다(크레딧은 앱의 설정 → 정보 탭).
+
+## 실행
+
+- 배포 폴더의 `agentview.exe`를 실행합니다. 첫 실행에서 온보딩이 열리고, **동의 버튼을 눌러야만** `~/.claude/settings.json`에
+  관찰 전용 훅(`--av-hook agentview-v1` 표지)을 추가합니다. 그 전에는 settings.json을 바꾸지 않습니다.
+- 앱은 한 번에 하나만 실행됩니다. 이미 실행 중이면 두 번째 실행은 기존 띠를 앞으로 불러오고 끝납니다.
+- 종료는 트레이 아이콘 메뉴의 "종료"로 합니다(띠·창을 닫아도 앱은 트레이에 남습니다).
+
+## 앱을 지우기 전에 — 훅 제거
+
+- 앱 폴더를 지우기 **전에** 설정 → 훅 → "훅 제거"를 누르세요. 앱이 추가한 항목만 지우고 다른 훅은 그대로 둡니다.
+- 창 없이 제거만 하려면: `agentview.exe --uninstall-hooks`
+- 이미 앱을 지웠다면 `~/.claude/settings.json`을 열어 `--av-hook agentview-v1`이 들어 있는 항목을 지우세요.
+- 설치·제거 때 settings.json 옆에 `settings.json.agentview.bak` 백업이 1개 생깁니다. 이 파일에는 settings.json 내용(환경 변수·
+  토큰 같은 비밀값이 있을 수 있음)이 그대로 들어 있으니 공유하지 마세요.
+- 설치·제거 때 settings.json의 내용(키·값과 그 순서)은 보존되지만, 줄 배치 서식은 정리될 수 있습니다. 예를 들어 한 줄로 쓴
+  배열·객체가 여러 줄로 펼쳐질 수 있고, 훅을 제거한 뒤에도 그 서식은 원래대로 되돌리지 않습니다. 가장 최근 설치·제거
+  직전의 settings.json은 `settings.json.agentview.bak`에 남아 있습니다(설치·제거 때마다 덮어씀).
+
+## 데이터 덮어쓰기
+
+- 콘텐츠 데이터(캐릭터·대사·가구·수치 등)를 바꾸려면 같은 이름의 파일을 `%APPDATA%\agentview\data\`에 두세요. 파일 단위로
+  기본값을 대체하며, 검증에 실패한 파일은 무시되고 트레이 알림과 설정 → 정보 탭에 표시됩니다.
+- 배포 폴더의 `data-reference\`는 **참고용 사본**입니다. 이 폴더의 파일을 고쳐도 앱에 반영되지 않습니다.
+
+## 파일 위치
+
+| 무엇 | 위치 |
+|---|---|
+| 세이브·백업·연대기·설치 상태 | `%APPDATA%\agentview\` |
+| 훅 이벤트 파일 | `%LOCALAPPDATA%\agentview\events\` |
+| 앱 로그 | `%LOCALAPPDATA%\agentview\logs\app.log` (세션 ID·개수만 기록, 경로·폴더명·세션 본문은 기록하지 않음) |
+
+## 개발 실행
+
+- 요구: .NET 8 SDK. 빌드: `dotnet build AgentView.sln`
+- 개발 실행에서는 훅 exe 위치를 환경 변수 `AGENTVIEW_HOOK_DIR`로 지정합니다(그 폴더의 `agentview-hook.exe`를 훅 명령에 씀).
+  예: `dotnet build src/AgentView.Hook --output <고정 폴더>` 후 `AGENTVIEW_HOOK_DIR=<고정 폴더>`로 앱 실행.
+- 실제 프로필을 건드리지 않고 시험하려면 `APPDATA`·`LOCALAPPDATA`·`USERPROFILE`을 시험용 폴더로 바꿔 실행합니다.
+  `AGENTVIEW_DISABLE_AUTOSTART=1`이면 자동 시작(레지스트리 HKCU Run) 읽기·쓰기를 하지 않습니다.
+- Debug 빌드 전용 점검 스위치: `AGENTVIEW_DEBUG_OPEN=settings,about,shop,menu,rename,guide,onboarding`이면 시작 직후 그 창들을
+  열고 로그에 `Debug open: opened <이름>.` 또는 예외를 남깁니다(Release 빌드에는 들어가지 않음, 훅 설치는 하지 않음).
+- 배포 폴더 만들기: `powershell -NoProfile -File publish.ps1` → `publish\agentview\`
+  (`agentview.exe` + 옆 DLL + `assets\` + `data-reference\` + `hook\agentview-hook.exe`).

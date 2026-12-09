@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    WPF band app (TECH_SPEC F13, 5c I5). net8.0-windows + UseWPF + UseWindowsForms (tray NotifyIcon, Screen).
+    ImplicitUsings stays disabled (Directory.Build.props) because WPF and WinForms names collide; WinForms types are used
+    only through the alias "using WinForms = System.Windows.Forms;".
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>agentview</AssemblyName>
+    <RootNamespace>AgentView.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!--
+      WFAC010 (WinForms analyzer) asks WinForms apps to move DPI settings from the manifest to Application.SetHighDpiMode.
+      This is a WPF app that uses WinForms only for NotifyIcon/Screen; TECH_SPEC F13 requires PerMonitorV2 in app.manifest,
+      and SetHighDpiMode would not apply to WPF. Only this one rule is suppressed, only in this project.
+    -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AgentView.App.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AgentView.Core\AgentView.Core.csproj" />
+    <ProjectReference Include="..\AgentView.Data\AgentView.Data.csproj" />
+    <ProjectReference Include="..\AgentView.Ingest\AgentView.Ingest.csproj" />
+    <ProjectReference Include="..\AgentView.Save\AgentView.Save.csproj" />
+    <ProjectReference Include="..\AgentView.Installer\AgentView.Installer.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Sprite and UI assets are copied next to the exe as assets\ (F13 sprite layout). Missing PNGs fall back to runtime placeholders. -->
+    <Content Include="Assets\**\*" Exclude="Assets\**\.gitkeep" Link="assets\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

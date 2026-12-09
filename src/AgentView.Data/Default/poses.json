@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "required": [ "work", "wait", "rest", "react" ],
+  "fallback": {
+    "sit": "wait",
+    "walk": "rest",
+    "floor_sit": "sit",
+    "talk": "react",
+    "eat": "react",
+    "pet": "react",
+    "cheer": "react",
+    "sleep": "rest",
+    "hum": "sit"
+  },
+  "states": {
+    "working": "work",
+    "asking": "wait",
+    "permission": "wait",
+    "humming": "hum",
+    "bored": "rest",
+    "off_duty": "rest",
+    "idle": "rest"
+  },
+  "actions": {
+    "talk": "talk",
+    "snack": "eat",
+    "pet": "pet",
+    "gift": "react",
+    "cheer": "cheer",
+    "floor_work": "floor_sit"
+  },
+  "reactions": {
+    "normal": "react",
+    "like": "eat",
+    "refuse": "react",
+    "full": "react",
+    "special_like": "pet",
+    "special_refuse": "react",
+    "invalid": "wait"
+  }
+}

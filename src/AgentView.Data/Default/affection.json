@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "initial": 0,
+  "stage_thresholds": [ 0, 100, 300, 600, 1000, 1500 ],
+  "max": 2000,
+  "rate_per_sim_hour": 10,
+  "growth": { "k": 0.35, "tau_sim_hours": 1, "g_min": 0.2, "g_max": 1 },
+  "gains": {
+    "talk": 2,
+    "snack": 3,
+    "pet": 2,
+    "pet_special_bonus": 5,
+    "gift_big": 30,
+    "gift_small": 1,
+    "cheer": 2
+  },
+  "pet_high_stage_min": 4
+}

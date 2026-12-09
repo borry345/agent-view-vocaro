@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "furniture.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "comfort_cap": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "furniture": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/furniture"
+      },
+      "minItems": 1
+    },
+    "defaults": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "def_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_]+$"
+          },
+          "placed": {
+            "$ref": "#/$defs/slot"
+          }
+        },
+        "required": [
+          "def_id",
+          "placed"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "comfort_cap",
+    "furniture",
+    "defaults"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "slot": {
+      "type": "object",
+      "properties": {
+        "slot_type": {
+          "enum": [
+            "floor",
+            "wall"
+          ]
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "slot_type",
+        "index"
+      ],
+      "additionalProperties": false
+    },
+    "furniture": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_]+$"
+        },
+        "name_key": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9_.]+$"
+        },
+        "kind": {
+          "type": "string",
+          "pattern": "^[a-z_]+$"
+        },
+        "slot": {
+          "enum": [
+            "floor",
+            "wall"
+          ]
+        },
+        "price": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "comfort": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pose": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "use": {
+          "enum": [
+            "work",
+            "rest",
+            "sit",
+            "none"
+          ]
+        },
+        "sprite": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "name_key",
+        "kind",
+        "slot",
+        "price",
+        "comfort",
+        "pose",
+        "use",
+        "sprite"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

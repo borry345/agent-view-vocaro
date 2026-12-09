@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "game_day_hours": 12,
+  "humming_min": 60,
+  "off_duty_threshold_min": 180,
+  "off_duty_overlay_min": 10,
+  "gap_threshold_sec": 180,
+  "post_stop_grace_sec": 3,
+  "poll": {
+    "events_sec": 2,
+    "transcripts_sec": 3,
+    "dir_mtime_sec": 3,
+    "tree_walk_sec": 30,
+    "hook_status_sec": 30,
+    "game_tick_sec": 1
+  },
+  "ingest": {
+    "event_retention_days": 7,
+    "dedupe_window_days": 7
+  },
+  "save": {
+    "debounce_sec": 10,
+    "max_delay_sec": 60
+  }
+}

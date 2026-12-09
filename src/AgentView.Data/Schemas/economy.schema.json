@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "economy.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "conversion": {
+      "type": "object",
+      "properties": {
+        "tokens_per_unit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000
+        },
+        "weights": {
+          "type": "object",
+          "properties": {
+            "input_tokens": {
+              "$ref": "#/$defs/weight"
+            },
+            "output_tokens": {
+              "$ref": "#/$defs/weight"
+            },
+            "cache_creation_input_tokens": {
+              "$ref": "#/$defs/weight"
+            },
+            "cache_read_input_tokens": {
+              "$ref": "#/$defs/weight"
+            }
+          },
+          "required": [
+            "input_tokens",
+            "output_tokens",
+            "cache_creation_input_tokens",
+            "cache_read_input_tokens"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "tokens_per_unit",
+        "weights"
+      ],
+      "additionalProperties": false
+    },
+    "recruit": {
+      "type": "object",
+      "properties": {
+        "pick_until_roster_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cost_bands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "min_n": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "max_n": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "cost": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "min_n",
+              "max_n",
+              "cost"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "pick_until_roster_size",
+        "cost_bands"
+      ],
+      "additionalProperties": false
+    },
+    "snack_cost": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "xp_turn_cap": {
+      "type": "number",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "schema_version",
+    "conversion",
+    "recruit",
+    "snack_cost"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "weight": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    }
+  }
+}

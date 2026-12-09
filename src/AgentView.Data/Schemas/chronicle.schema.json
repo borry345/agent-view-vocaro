@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chronicle.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "templates": {
+      "type": "object",
+      "properties": {
+        "join": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9_.]+$"
+        },
+        "recruit": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9_.]+$"
+        },
+        "dorm_upgrade": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9_.]+$"
+        },
+        "furniture_buy": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9_.]+$"
+        },
+        "affection_stage_up": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9_.]+$"
+        },
+        "session_start": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9_.]+$"
+        },
+        "session_end": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9_.]+$"
+        },
+        "first_wait": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9_.]+$"
+        },
+        "absence_summary": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9_.]+$"
+        },
+        "rename": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9_.]+$"
+        }
+      },
+      "required": [
+        "join",
+        "recruit",
+        "dorm_upgrade",
+        "furniture_buy",
+        "affection_stage_up",
+        "session_start",
+        "session_end",
+        "first_wait",
+        "absence_summary",
+        "rename"
+      ],
+      "additionalProperties": false
+    },
+    "subtitle": {
+      "type": "object",
+      "properties": {
+        "display_sec": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "queue_max": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "more_key": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9_.]+$"
+        }
+      },
+      "required": [
+        "display_sec",
+        "queue_max",
+        "more_key"
+      ],
+      "additionalProperties": false
+    },
+    "rotate_bytes": {
+      "type": "integer",
+      "minimum": 1024
+    },
+    "dedupe_tail_lines": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "schema_version",
+    "templates",
+    "subtitle",
+    "rotate_bytes",
+    "dedupe_tail_lines"
+  ],
+  "additionalProperties": false
+}

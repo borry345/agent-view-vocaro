@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "interactions.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "window_min": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "talk": {
+      "type": "object",
+      "properties": {
+        "refuse_at": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "refuse_at"
+      ],
+      "additionalProperties": false
+    },
+    "snack": {
+      "type": "object",
+      "properties": {
+        "full_at": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "full_at"
+      ],
+      "additionalProperties": false
+    },
+    "pet": {
+      "type": "object",
+      "properties": {
+        "special_at": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "special_at"
+      ],
+      "additionalProperties": false
+    },
+    "cheer": {
+      "type": "object",
+      "properties": {
+        "cooldown_sec": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "cooldown_sec"
+      ],
+      "additionalProperties": false
+    },
+    "gift": {
+      "type": "object",
+      "properties": {
+        "big_cooldown_h": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "big_cooldown_h"
+      ],
+      "additionalProperties": false
+    },
+    "rename": {
+      "type": "object",
+      "properties": {
+        "max_len": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "max_len"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "window_min",
+    "talk",
+    "snack",
+    "pet",
+    "cheer",
+    "gift",
+    "rename"
+  ],
+  "additionalProperties": false
+}

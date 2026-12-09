@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>AgentView.Save</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AgentView.Core\AgentView.Core.csproj" />
+    <ProjectReference Include="..\AgentView.Data\AgentView.Data.csproj" />
+  </ItemGroup>
+
+</Project>

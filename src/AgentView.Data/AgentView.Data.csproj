@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>AgentView.Data</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AgentView.Core\AgentView.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="JsonSchema.Net" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="Default\*.json;Schemas\*.json" />
+    <!-- The app reads only these embedded copies (TECH_SPEC F20). WithCulture=false: strings.ko.json is not a satellite resource. -->
+    <EmbeddedResource Include="Default\*.json" LogicalName="Default/%(Filename)%(Extension)" WithCulture="false" />
+    <EmbeddedResource Include="Schemas\*.json" LogicalName="Schemas/%(Filename)%(Extension)" WithCulture="false" />
+    <!-- Reference copies for users only; never read by the app (TECH_SPEC F20, 5th revision #9). -->
+    <Content Include="Default\*.json" Link="data-reference\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Schemas\*.json" Link="data-reference\schemas\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

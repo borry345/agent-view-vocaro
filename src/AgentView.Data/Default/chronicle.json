@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "templates": {
+    "join": "chronicle.join",
+    "recruit": "chronicle.recruit",
+    "dorm_upgrade": "chronicle.dorm_upgrade",
+    "furniture_buy": "chronicle.furniture_buy",
+    "affection_stage_up": "chronicle.affection_stage_up",
+    "session_start": "chronicle.session_start",
+    "session_end": "chronicle.session_end",
+    "first_wait": "chronicle.first_wait",
+    "absence_summary": "chronicle.absence_summary",
+    "rename": "chronicle.rename"
+  },
+  "subtitle": { "display_sec": 4, "queue_max": 5, "more_key": "subtitle.more" },
+  "rotate_bytes": 5242880,
+  "dedupe_tail_lines": 1000
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "characters": [
+    { "id": "miku", "name_key": "char.miku.name", "default_skin": "default", "skins": [ { "id": "default", "name_key": "skin.default.name" } ], "sprite_dir": "characters/miku", "credit_group": "crypton", "dialogue_set": "default" },
+    { "id": "rin", "name_key": "char.rin.name", "default_skin": "default", "skins": [ { "id": "default", "name_key": "skin.default.name" } ], "sprite_dir": "characters/rin", "credit_group": "crypton", "dialogue_set": "default" },
+    { "id": "len", "name_key": "char.len.name", "default_skin": "default", "skins": [ { "id": "default", "name_key": "skin.default.name" } ], "sprite_dir": "characters/len", "credit_group": "crypton", "dialogue_set": "default" },
+    { "id": "luka", "name_key": "char.luka.name", "default_skin": "default", "skins": [ { "id": "default", "name_key": "skin.default.name" } ], "sprite_dir": "characters/luka", "credit_group": "crypton", "dialogue_set": "default" },
+    { "id": "kaito", "name_key": "char.kaito.name", "default_skin": "default", "skins": [ { "id": "default", "name_key": "skin.default.name" } ], "sprite_dir": "characters/kaito", "credit_group": "crypton", "dialogue_set": "default" },
+    { "id": "meiko", "name_key": "char.meiko.name", "default_skin": "default", "skins": [ { "id": "default", "name_key": "skin.default.name" } ], "sprite_dir": "characters/meiko", "credit_group": "crypton", "dialogue_set": "default" },
+    { "id": "teto", "name_key": "char.teto.name", "default_skin": "default", "skins": [ { "id": "default", "name_key": "skin.default.name" } ], "sprite_dir": "characters/teto", "credit_group": "teto", "dialogue_set": "default" },
+    { "id": "neru", "name_key": "char.neru.name", "default_skin": "default", "skins": [ { "id": "default", "name_key": "skin.default.name" } ], "sprite_dir": "characters/neru", "credit_group": "neru", "dialogue_set": "default" },
+    { "id": "una", "name_key": "char.una.name", "default_skin": "default", "skins": [ { "id": "default", "name_key": "skin.default.name" } ], "sprite_dir": "characters/una", "credit_group": "una", "dialogue_set": "default" },
+    { "id": "adachi_rei", "name_key": "char.adachi_rei.name", "default_skin": "default", "skins": [ { "id": "default", "name_key": "skin.default.name" } ], "sprite_dir": "characters/adachi_rei", "credit_group": "adachi_rei", "dialogue_set": "default" }
+  ],
+  "null_character": { "name_key": "null.name", "sprite_dir": "characters/_null", "default_skin": "default" }
+}

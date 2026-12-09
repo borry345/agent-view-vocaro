@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Hook writer exe (TECH_SPEC F16, 5.1): BCL only, no project or package references (R10).
+    Default = plan 1 NativeAOT. Plan 2 (M14 fallback): -p:AgentViewHookMode=SingleFile.
+    RuntimeIdentifier is not pinned here so the dev build output stays framework dependent; publish passes -r win-x64.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>agentview-hook</AssemblyName>
+    <RootNamespace>AgentView.Hook</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- LibraryImport source generator emits unsafe marshalling code (F16). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AgentViewHookMode Condition="'$(AgentViewHookMode)' == ''">Aot</AgentViewHookMode>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(AgentViewHookMode)' == 'Aot'">
+    <PublishAot>true</PublishAot>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(AgentViewHookMode)' == 'SingleFile'">
+    <PublishAot>false</PublishAot>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishTrimmed>true</PublishTrimmed>
+  </PropertyGroup>
+
+</Project>

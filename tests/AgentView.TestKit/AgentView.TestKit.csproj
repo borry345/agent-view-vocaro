@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>AgentView.TestKit</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AgentView.Core\AgentView.Core.csproj" />
+    <!-- Needed for the fake IFileMover (Save.IFileMover); see the I1 report for the graph note. -->
+    <ProjectReference Include="..\..\src\AgentView.Save\AgentView.Save.csproj" />
+  </ItemGroup>
+
+</Project>

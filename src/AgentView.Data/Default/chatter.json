@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "interval_sec": [ 120, 360 ],
+  "lines": [
+    { "kind": "chat", "icon": "note", "text_key": "chatter.chat.1", "min_stage": null },
+    { "kind": "chat", "icon": "coffee", "text_key": "chatter.chat.2", "min_stage": null },
+    { "kind": "praise", "icon": "star", "text_key": "chatter.praise.1", "min_stage": null },
+    { "kind": "praise", "icon": "heart", "text_key": "chatter.praise.2", "min_stage": 3 },
+    { "kind": "prank", "icon": "sweat", "text_key": "chatter.prank.1", "min_stage": null },
+    { "kind": "solo", "icon": "note", "text_key": "chatter.solo.1", "min_stage": null },
+    { "kind": "solo", "icon": "zzz", "text_key": "chatter.solo.2", "min_stage": null }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "dialogue.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sets": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/line"
+        },
+        "minItems": 1
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "sets"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "line": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "enum": [
+            "talk",
+            "snack",
+            "pet",
+            "gift",
+            "cheer"
+          ]
+        },
+        "reaction": {
+          "enum": [
+            "normal",
+            "like",
+            "refuse",
+            "full",
+            "special_like",
+            "special_refuse",
+            "invalid"
+          ]
+        },
+        "line_key": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9_.]+$"
+        },
+        "min_stage": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "max_stage": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "mood_band": {
+          "enum": [
+            "low",
+            "mid",
+            "high",
+            null
+          ]
+        },
+        "state": {
+          "enum": [
+            "working",
+            "asking",
+            "permission",
+            "humming",
+            "bored",
+            "off_duty",
+            null
+          ]
+        }
+      },
+      "required": [
+        "action",
+        "reaction",
+        "line_key",
+        "min_stage",
+        "max_stage",
+        "mood_band",
+        "state"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

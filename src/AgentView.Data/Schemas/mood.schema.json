@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "mood.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "initial": {
+      "type": "number"
+    },
+    "range": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 2
+    },
+    "bands": {
+      "type": "object",
+      "properties": {
+        "low_max_exclusive": {
+          "type": "number"
+        },
+        "high_min_inclusive": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "low_max_exclusive",
+        "high_min_inclusive"
+      ],
+      "additionalProperties": false
+    },
+    "rise_per_sim_hour": {
+      "type": "number",
+      "minimum": 0
+    },
+    "fall_per_sim_hour": {
+      "type": "number",
+      "minimum": 0
+    },
+    "comfort_effect": {
+      "type": "number",
+      "minimum": 0
+    },
+    "off_duty_bonus": {
+      "type": "number",
+      "minimum": 0
+    },
+    "snack_gain": {
+      "type": "number",
+      "minimum": 0
+    },
+    "affection_multiplier": {
+      "type": "object",
+      "properties": {
+        "low": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mid": {
+          "type": "number",
+          "minimum": 0
+        },
+        "high": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "initial",
+    "range",
+    "bands",
+    "rise_per_sim_hour",
+    "fall_per_sim_hour",
+    "comfort_effect",
+    "off_duty_bonus",
+    "snack_gain",
+    "affection_multiplier"
+  ],
+  "additionalProperties": false
+}

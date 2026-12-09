@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "grades": [
+    { "grade": 1, "char_cap": 2, "floor_slots": 4, "wall_slots": 2, "upgrade_cost": null, "upgrade_duration_min": null },
+    { "grade": 2, "char_cap": 4, "floor_slots": 5, "wall_slots": 3, "upgrade_cost": 3000, "upgrade_duration_min": 120 },
+    { "grade": 3, "char_cap": 6, "floor_slots": 6, "wall_slots": 4, "upgrade_cost": 8000, "upgrade_duration_min": 360 },
+    { "grade": 4, "char_cap": 8, "floor_slots": 7, "wall_slots": 4, "upgrade_cost": 20000, "upgrade_duration_min": 720 },
+    { "grade": 5, "char_cap": 10, "floor_slots": 8, "wall_slots": 5, "upgrade_cost": 50000, "upgrade_duration_min": 1440 }
+  ]
+}

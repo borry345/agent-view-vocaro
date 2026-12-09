@@ -1,0 +1,84 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+
+[*.{json,props,csproj,xml}]
+indent_size = 2
+
+[*.cs]
+# CODING_GUIDE 2.2 naming rules, enforced in build through EnforceCodeStyleInBuild (IDE1006).
+dotnet_diagnostic.IDE1006.severity = warning
+
+# Symbols
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_symbols.interfaces.applicable_accessibilities = *
+
+dotnet_naming_symbols.constants.applicable_kinds = field, local
+dotnet_naming_symbols.constants.applicable_accessibilities = *
+dotnet_naming_symbols.constants.required_modifiers = const
+
+dotnet_naming_symbols.static_readonly_fields.applicable_kinds = field
+dotnet_naming_symbols.static_readonly_fields.applicable_accessibilities = *
+dotnet_naming_symbols.static_readonly_fields.required_modifiers = static, readonly
+
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+
+dotnet_naming_symbols.async_methods.applicable_kinds = method, local_function
+dotnet_naming_symbols.async_methods.applicable_accessibilities = *
+dotnet_naming_symbols.async_methods.required_modifiers = async
+
+dotnet_naming_symbols.type_and_members.applicable_kinds = class, struct, enum, delegate, method, property, event, namespace, local_function
+dotnet_naming_symbols.type_and_members.applicable_accessibilities = *
+
+dotnet_naming_symbols.parameters_and_locals.applicable_kinds = parameter, local
+dotnet_naming_symbols.parameters_and_locals.applicable_accessibilities = *
+
+# Styles
+dotnet_naming_style.pascal_case.capitalization = pascal_case
+
+dotnet_naming_style.i_prefix_pascal.capitalization = pascal_case
+dotnet_naming_style.i_prefix_pascal.required_prefix = I
+
+dotnet_naming_style.underscore_camel.capitalization = camel_case
+dotnet_naming_style.underscore_camel.required_prefix = _
+
+dotnet_naming_style.camel_case.capitalization = camel_case
+
+dotnet_naming_style.async_suffix.capitalization = pascal_case
+dotnet_naming_style.async_suffix.required_suffix = Async
+
+# Rules (more specific symbol groups first)
+dotnet_naming_rule.interfaces_rule.symbols = interfaces
+dotnet_naming_rule.interfaces_rule.style = i_prefix_pascal
+dotnet_naming_rule.interfaces_rule.severity = warning
+
+dotnet_naming_rule.constants_rule.symbols = constants
+dotnet_naming_rule.constants_rule.style = pascal_case
+dotnet_naming_rule.constants_rule.severity = warning
+
+dotnet_naming_rule.static_readonly_rule.symbols = static_readonly_fields
+dotnet_naming_rule.static_readonly_rule.style = pascal_case
+dotnet_naming_rule.static_readonly_rule.severity = warning
+
+dotnet_naming_rule.private_fields_rule.symbols = private_fields
+dotnet_naming_rule.private_fields_rule.style = underscore_camel
+dotnet_naming_rule.private_fields_rule.severity = warning
+
+dotnet_naming_rule.async_methods_rule.symbols = async_methods
+dotnet_naming_rule.async_methods_rule.style = async_suffix
+dotnet_naming_rule.async_methods_rule.severity = warning
+
+dotnet_naming_rule.type_and_members_rule.symbols = type_and_members
+dotnet_naming_rule.type_and_members_rule.style = pascal_case
+dotnet_naming_rule.type_and_members_rule.severity = warning
+
+dotnet_naming_rule.parameters_and_locals_rule.symbols = parameters_and_locals
+dotnet_naming_rule.parameters_and_locals_rule.style = camel_case
+dotnet_naming_rule.parameters_and_locals_rule.severity = warning

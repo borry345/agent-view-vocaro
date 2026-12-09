@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "rules": [
+    { "event": "PermissionRequest", "kind": null, "action": "permission_open" },
+    { "event": "PostToolUse", "kind": null, "action": "permission_close" },
+    { "event": "PostToolUseFailure", "kind": null, "action": "permission_close" },
+    { "event": "Stop", "kind": null, "action": "turn_end" },
+    { "event": "SessionEnd", "kind": null, "action": "session_end" },
+    { "event": "SubagentStart", "kind": null, "action": "unit_add" },
+    { "event": "SubagentStop", "kind": null, "action": "unit_remove" },
+    { "event": "Notification", "kind": "idle_prompt", "action": "idle_hint" }
+  ],
+  "headless_turn_end_fallback": false,
+  "ignored_session_ids": [ "selftest" ]
+}

@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "sets": {
+    "default": [
+      { "action": "talk", "reaction": "normal", "line_key": "dialogue.talk.normal.low", "min_stage": null, "max_stage": null, "mood_band": "low", "state": null },
+      { "action": "talk", "reaction": "normal", "line_key": "dialogue.talk.normal.mid", "min_stage": null, "max_stage": null, "mood_band": "mid", "state": null },
+      { "action": "talk", "reaction": "normal", "line_key": "dialogue.talk.normal.high", "min_stage": null, "max_stage": null, "mood_band": "high", "state": null },
+      { "action": "talk", "reaction": "normal", "line_key": "dialogue.talk.normal.working", "min_stage": null, "max_stage": null, "mood_band": null, "state": "working" },
+      { "action": "talk", "reaction": "normal", "line_key": "dialogue.talk.normal.close", "min_stage": 4, "max_stage": null, "mood_band": null, "state": null },
+      { "action": "talk", "reaction": "refuse", "line_key": "dialogue.talk.refuse", "min_stage": null, "max_stage": null, "mood_band": null, "state": null },
+      { "action": "snack", "reaction": "normal", "line_key": "dialogue.snack.normal", "min_stage": null, "max_stage": null, "mood_band": null, "state": null },
+      { "action": "snack", "reaction": "like", "line_key": "dialogue.snack.like", "min_stage": null, "max_stage": null, "mood_band": null, "state": null },
+      { "action": "snack", "reaction": "full", "line_key": "dialogue.snack.full", "min_stage": null, "max_stage": null, "mood_band": null, "state": null },
+      { "action": "pet", "reaction": "normal", "line_key": "dialogue.pet.normal", "min_stage": null, "max_stage": null, "mood_band": null, "state": null },
+      { "action": "pet", "reaction": "special_like", "line_key": "dialogue.pet.special_like", "min_stage": null, "max_stage": null, "mood_band": null, "state": null },
+      { "action": "pet", "reaction": "special_refuse", "line_key": "dialogue.pet.special_refuse", "min_stage": null, "max_stage": null, "mood_band": null, "state": null },
+      { "action": "gift", "reaction": "normal", "line_key": "dialogue.gift.normal", "min_stage": null, "max_stage": null, "mood_band": null, "state": null },
+      { "action": "gift", "reaction": "like", "line_key": "dialogue.gift.like", "min_stage": null, "max_stage": null, "mood_band": null, "state": null },
+      { "action": "gift", "reaction": "full", "line_key": "dialogue.gift.full", "min_stage": null, "max_stage": null, "mood_band": null, "state": null },
+      { "action": "cheer", "reaction": "normal", "line_key": "dialogue.cheer.normal", "min_stage": null, "max_stage": null, "mood_band": null, "state": null },
+      { "action": "cheer", "reaction": "invalid", "line_key": "dialogue.cheer.invalid", "min_stage": null, "max_stage": null, "mood_band": null, "state": null }
+    ]
+  }
+}

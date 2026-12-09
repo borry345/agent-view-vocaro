@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "items.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_]+$"
+          },
+          "name_key": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9_.]+$"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sprite": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "name_key",
+          "price",
+          "sprite"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "snack_exceptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "char_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_]+$"
+          },
+          "item_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_]+$"
+          }
+        },
+        "required": [
+          "char_id",
+          "item_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "items",
+    "snack_exceptions"
+  ],
+  "additionalProperties": false
+}

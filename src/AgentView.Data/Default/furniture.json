@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "comfort_cap": 100,
+  "furniture": [
+    { "id": "desk_basic", "name_key": "furniture.desk_basic.name", "kind": "desk", "slot": "floor", "price": 300, "comfort": 5, "pose": "work", "use": "work", "sprite": "furniture/desk_basic.png" },
+    { "id": "bed_basic", "name_key": "furniture.bed_basic.name", "kind": "bed", "slot": "floor", "price": 400, "comfort": 10, "pose": "sleep", "use": "rest", "sprite": "furniture/bed_basic.png" },
+    { "id": "desk_wood", "name_key": "furniture.desk_wood.name", "kind": "desk", "slot": "floor", "price": 900, "comfort": 10, "pose": "work", "use": "work", "sprite": "furniture/desk_wood.png" },
+    { "id": "sofa", "name_key": "furniture.sofa.name", "kind": "sofa", "slot": "floor", "price": 1200, "comfort": 15, "pose": "sit", "use": "rest", "sprite": "furniture/sofa.png" },
+    { "id": "beanbag", "name_key": "furniture.beanbag.name", "kind": "sofa", "slot": "floor", "price": 700, "comfort": 10, "pose": "sit", "use": "sit", "sprite": "furniture/beanbag.png" },
+    { "id": "plant", "name_key": "furniture.plant.name", "kind": "deco", "slot": "floor", "price": 250, "comfort": 5, "pose": null, "use": "none", "sprite": "furniture/plant.png" },
+    { "id": "poster", "name_key": "furniture.poster.name", "kind": "deco", "slot": "wall", "price": 200, "comfort": 3, "pose": null, "use": "none", "sprite": "furniture/poster.png" },
+    { "id": "shelf", "name_key": "furniture.shelf.name", "kind": "deco", "slot": "wall", "price": 450, "comfort": 5, "pose": null, "use": "none", "sprite": "furniture/shelf.png" },
+    { "id": "clock", "name_key": "furniture.clock.name", "kind": "deco", "slot": "wall", "price": 350, "comfort": 4, "pose": null, "use": "none", "sprite": "furniture/clock.png" }
+  ],
+  "defaults": [
+    { "def_id": "desk_basic", "placed": { "slot_type": "floor", "index": 0 } },
+    { "def_id": "bed_basic", "placed": { "slot_type": "floor", "index": 3 } }
+  ]
+}

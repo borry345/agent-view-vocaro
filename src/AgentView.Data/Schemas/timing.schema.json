@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "timing.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "game_day_hours": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "humming_min": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "off_duty_threshold_min": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "off_duty_overlay_min": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "gap_threshold_sec": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "post_stop_grace_sec": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "poll": {
+      "type": "object",
+      "properties": {
+        "events_sec": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "transcripts_sec": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "dir_mtime_sec": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tree_walk_sec": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hook_status_sec": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "game_tick_sec": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "events_sec",
+        "transcripts_sec",
+        "dir_mtime_sec",
+        "tree_walk_sec",
+        "hook_status_sec",
+        "game_tick_sec"
+      ],
+      "additionalProperties": false
+    },
+    "ingest": {
+      "type": "object",
+      "properties": {
+        "event_retention_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "dedupe_window_days": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "event_retention_days",
+        "dedupe_window_days"
+      ],
+      "additionalProperties": false
+    },
+    "save": {
+      "type": "object",
+      "properties": {
+        "debounce_sec": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_delay_sec": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "debounce_sec",
+        "max_delay_sec"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "game_day_hours",
+    "humming_min",
+    "off_duty_threshold_min",
+    "off_duty_overlay_min",
+    "gap_threshold_sec",
+    "post_stop_grace_sec",
+    "poll",
+    "ingest",
+    "save"
+  ],
+  "additionalProperties": false
+}

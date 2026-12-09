@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "initial": 50,
+  "range": [ 0, 100 ],
+  "bands": { "low_max_exclusive": 33, "high_min_inclusive": 67 },
+  "rise_per_sim_hour": 12,
+  "fall_per_sim_hour": 6,
+  "comfort_effect": 0.5,
+  "off_duty_bonus": 3,
+  "snack_gain": 5,
+  "affection_multiplier": { "low": 0.9, "mid": 1.0, "high": 1.1 }
+}

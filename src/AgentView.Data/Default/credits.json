@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "notice": {
+    "ko": "본 소프트웨어는 개인이 제작한 비영리 팬 애플리케이션이며, 각 캐릭터의 권리자와 무관한 비공식 작품입니다.\n등장하는 도트 스프라이트와 대사는 모두 제작자가 자체 창작한 2차 창작물이며, 공식 일러스트·로고·음성은 사용하지 않았습니다.",
+    "en": "This is an unofficial, non-commercial fan-made application. All sprites and dialogue are original fan works."
+  },
+  "groups": [
+    {
+      "id": "crypton",
+      "characters": [ "miku", "rin", "len", "luka", "kaito", "meiko" ],
+      "text": "■ 初音ミク / 鏡音リン / 鏡音レン / 巡音ルカ / KAITO / MEIKO\nこの作品はピアプロ・キャラクター・ライセンス（https://piapro.jp/license/pcl）に基づいてクリプトン・フューチャー・メディア株式会社のキャラクター「初音ミク」「鏡音リン」「鏡音レン」「巡音ルカ」「KAITO」「MEIKO」を描いたものです。\n「初音ミク」「鏡音リン」「鏡音レン」「巡音ルカ」はクリプトン・フューチャー・メディア株式会社の登録商標です。\n© Crypton Future Media, INC. www.piapro.net"
+    },
+    {
+      "id": "neru",
+      "characters": [ "neru" ],
+      "text": "■ 亞北ネル\nこの作品は、ピアプロ・キャラクター・ライセンス（PCL、https://piapro.jp/license/pcl/summary）に基づき、クリプトン・フューチャー・メディア株式会社のキャラクター「初音ミク」に依拠して制作されたキャラクター「亞北ネル」（作者：スミス・ヒオカ）を描いたものです。\n亞北ネル公式ガイドライン：https://akitaneru.jp/guideline"
+    },
+    {
+      "id": "teto",
+      "characters": [ "teto" ],
+      "text": "■ 重音テト\n重音テト © TWINDRILL（キャラクターデザイン：線 / 音声：小山乃舞世）\nキャラクター利用規約（PCL準用）：https://kasaneteto.jp/guideline/"
+    },
+    {
+      "id": "una",
+      "characters": [ "una" ],
+      "text": "■ 音街ウナ\n音街ウナ © 株式会社エム・ティー・ケー / 株式会社インターネット\nキャラクター使用に関するガイドライン：https://ssw.co.jp/products/synth_v/otomachiuna/svun_guidelines4character_use.pdf"
+    },
+    {
+      "id": "adachi_rei",
+      "characters": [ "adachi_rei" ],
+      "text": "■ 足立レイ\n足立レイ © Mechanical Girl（制作：みさいる / 合同会社メカニカルガール）\nキャラクター/音源使用ガイドライン：https://mechanicalgirl.jp/guidelines/"
+    }
+  ],
+  "footer": "本アプリは各権利者の公式製品・公認作品ではありません。キャラクター部分は上記各ガイドラインの範囲でのみ利用でき、本アプリの配布をもって第三者へ再許諾するものではありません。"
+}

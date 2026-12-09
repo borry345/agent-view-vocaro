@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "dorm.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "grades": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "grade": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "char_cap": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "floor_slots": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "wall_slots": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "upgrade_cost": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "upgrade_duration_min": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "body_capacity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          }
+        },
+        "required": [
+          "grade",
+          "char_cap",
+          "floor_slots",
+          "wall_slots",
+          "upgrade_cost",
+          "upgrade_duration_min"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "schema_version",
+    "grades"
+  ],
+  "additionalProperties": false
+}

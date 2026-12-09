@@ -1,0 +1,100 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using AgentView.Core.Game;
+using AgentView.Core.Types;
+using Xunit;
+
+namespace AgentView.Game.Tests;
+
+public sealed class ChatterTests
+{
+    private static ChatLine? FireOnce(Chatter chatter, IReadOnlyList<string> visible, Func<string, int>? stageOf = null)
+    {
+        chatter.Tick(0, visible, stageOf);
+        return chatter.Tick(chatter.NextAtMono!.Value, visible, stageOf);
+    }
+
+    [Fact]
+    public void Intervals_StayInRange_TA10_1()
+    {
+        var chatter = new Chatter(Fx.Data.Chatter, new Random(7));
+        long mono = 0;
+        chatter.Tick(mono, new[] { "miku" });
+        for (int i = 0; i < 1_000; i++)
+        {
+            long next = chatter.NextAtMono!.Value;
+            Assert.InRange(next - mono, 120_000, 360_000);
+            Assert.Null(chatter.Tick(next - 1, new[] { "miku" }));
+            mono = next;
+            chatter.Tick(mono, new[] { "miku" });
+        }
+    }
+
+    [Fact]
+    public void OneVisibleCharacter_SoloOnly_NoneMeansNoChat_TA10_2()
+    {
+        for (int seed = 0; seed < 50; seed++)
+        {
+            ChatLine? line = FireOnce(new Chatter(Fx.Data.Chatter, new Random(seed)), new[] { "miku", "miku" });
+            Assert.NotNull(line);
+            Assert.Equal("solo", line!.Kind);
+            Assert.Equal("miku", line.CharA);
+            Assert.Null(line.CharB);
+        }
+
+        Assert.Null(FireOnce(new Chatter(Fx.Data.Chatter, new Random(1)), Array.Empty<string>()));
+    }
+
+    [Fact]
+    public void TwoOrMore_PicksTwoDistinctParticipants_NonSoloLine()
+    {
+        for (int seed = 0; seed < 100; seed++)
+        {
+            ChatLine? line = FireOnce(new Chatter(Fx.Data.Chatter, new Random(seed)), new[] { "miku", "rin", "len" });
+            Assert.NotNull(line);
+            Assert.NotEqual("solo", line!.Kind);
+            Assert.NotNull(line.CharB);
+            Assert.NotEqual(line.CharA, line.CharB);
+        }
+    }
+
+    [Fact]
+    public void MinStageLines_NeedEveryParticipantStage()
+    {
+        var picked = new HashSet<string>();
+        for (int seed = 0; seed < 300; seed++)
+        {
+            ChatLine? low = FireOnce(new Chatter(Fx.Data.Chatter, new Random(seed)), new[] { "miku", "rin" }, _ => 1);
+            Assert.NotEqual("chatter.praise.2", low!.TextKey);
+            ChatLine? high = FireOnce(new Chatter(Fx.Data.Chatter, new Random(seed)), new[] { "miku", "rin" }, _ => 3);
+            picked.Add(high!.TextKey);
+        }
+
+        Assert.Contains("chatter.praise.2", picked);
+    }
+
+    [Fact]
+    public void Chatter_ChangesNoGauge_TA10_3()
+    {
+        SaveModel save = Fx.Save(0, "miku", "rin");
+        var sim = new CharacterSim(Fx.Data, save);
+        save.Characters["miku"].Affection = 321;
+        save.Characters["rin"].GResetSimMs = 42;
+        string before = string.Join(";", save.Characters.Select(p => p.Key + ":" + p.Value.Mood + "," + p.Value.Affection + "," + p.Value.GResetSimMs));
+
+        var chatter = new Chatter(Fx.Data.Chatter, new Random(3));
+        int lines = 0;
+        for (long mono = 0; mono < 100 * Fx.Hour; mono += 30 * Fx.Sec)
+        {
+            if (chatter.Tick(mono, new[] { "miku", "rin" }, sim.StageOf) is not null)
+            {
+                lines++;
+            }
+        }
+
+        string after = string.Join(";", save.Characters.Select(p => p.Key + ":" + p.Value.Mood + "," + p.Value.Affection + "," + p.Value.GResetSimMs));
+        Assert.True(lines > 100);
+        Assert.Equal(before, after);
+    }
+}

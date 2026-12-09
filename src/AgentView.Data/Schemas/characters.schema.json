@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "characters.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "characters": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/character"
+      },
+      "minItems": 1
+    },
+    "null_character": {
+      "type": "object",
+      "properties": {
+        "name_key": {
+          "$ref": "#/$defs/key"
+        },
+        "sprite_dir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "default_skin": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "name_key",
+        "sprite_dir",
+        "default_skin"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "characters",
+    "null_character"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_]+$"
+    },
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9_.]+$"
+    },
+    "skin": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name_key": {
+          "$ref": "#/$defs/key"
+        }
+      },
+      "required": [
+        "id",
+        "name_key"
+      ],
+      "additionalProperties": false
+    },
+    "character": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name_key": {
+          "$ref": "#/$defs/key"
+        },
+        "default_skin": {
+          "$ref": "#/$defs/id"
+        },
+        "skins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/skin"
+          },
+          "minItems": 1
+        },
+        "sprite_dir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "credit_group": {
+          "$ref": "#/$defs/id"
+        },
+        "dialogue_set": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "id",
+        "name_key",
+        "default_skin",
+        "skins",
+        "sprite_dir",
+        "credit_group",
+        "dialogue_set"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
