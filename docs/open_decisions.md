@@ -37,6 +37,7 @@
 | D20 | 완료 행(R39)이 호기 번호를 예약하지 않음. 같은 aid가 다시 시작하면 옛 번호가 비어 있을 때만 되돌려 줌 | 명세의 "번호 유지"와 "가장 작은 빈 번호"(기존 테스트)가 겹침 | |
 | D21 | 훅 이벤트 없이 트랜스크립트만으로 세션을 열던 기존 테스트 9건과 Fx 훅 매핑에 `SessionStart → meta_only`를 더함. 테스트는 `SessionStart`를 먼저 보내도록 바꾸고 "훅 없으면 열리지 않음" 단언을 새로 추가 | 명세 F1 5단계(TA1-34)가 바뀐 동작을 정함 | |
 | D22 | 훅 무응답 감시(`HookSilenceMonitor`): 헤드리스 세션은 설치 전 안내에서도 뺌, 설치 전 세션은 마지막 활동 뒤 T가 지나면 안내에서 빠짐(퇴근 신호가 없어서), 자가 시험 sid는 생성자 인자(기본 `selftest`)로 받음, 설치 시각을 모르면 새로 시작한 세션을 모두 설치 전으로 봄 | 명세는 "퇴근하면 사라진다"만 적고 퇴근 신호 경로가 없음 | |
+| D23 | `LabelResolver.Label`: 명세 시그니처 `(SessionCard, LabelSource, Func)`는 카드에 세션 제목이 없어 쓸 수 없어, 원재료를 받는 `Label(kind, sid, sessionTitle, folderLabel, displayName, source)`로 만듦(`text` 함수 인자는 뺌 — 널 카드도 같은 규칙이라 문구 조회가 없음). `CardOrder`는 휴식 카드끼리 0을 돌려주고 안정 정렬에 명단 합류 순을 맡김. 새 테스트 프로젝트 `AgentView.Band.Tests`(Layout·Control·Issues 용). |
 
 ## 남은 결함·빈틈
 
