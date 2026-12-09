@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>AgentView.Band.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AgentView.Core\AgentView.Core.csproj" />
+    <!-- Data is referenced to load the embedded default data (badges.json, ui.json, strings) the band logic reads. -->
+    <ProjectReference Include="..\..\src\AgentView.Data\AgentView.Data.csproj" />
+    <ProjectReference Include="..\AgentView.TestKit\AgentView.TestKit.csproj" />
+  </ItemGroup>
+
+</Project>
