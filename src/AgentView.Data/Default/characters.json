@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "characters": [
     { "id": "miku", "name_key": "char.miku.name", "default_skin": "default", "skins": [ { "id": "default", "name_key": "skin.default.name" } ], "sprite_dir": "characters/miku", "credit_group": "crypton", "dialogue_set": "default" },
     { "id": "rin", "name_key": "char.rin.name", "default_skin": "default", "skins": [ { "id": "default", "name_key": "skin.default.name" } ], "sprite_dir": "characters/rin", "credit_group": "crypton", "dialogue_set": "default" },
@@ -12,5 +12,5 @@
     { "id": "una", "name_key": "char.una.name", "default_skin": "default", "skins": [ { "id": "default", "name_key": "skin.default.name" } ], "sprite_dir": "characters/una", "credit_group": "una", "dialogue_set": "default" },
     { "id": "adachi_rei", "name_key": "char.adachi_rei.name", "default_skin": "default", "skins": [ { "id": "default", "name_key": "skin.default.name" } ], "sprite_dir": "characters/adachi_rei", "credit_group": "adachi_rei", "dialogue_set": "default" }
   ],
-  "null_character": { "name_key": "null.name", "sprite_dir": "characters/_null", "default_skin": "default" }
+  "null_character": { "name_key": "null.name", "sprite_dir": "characters/_null", "default_skin": "default", "tint": "#808890" }
 }

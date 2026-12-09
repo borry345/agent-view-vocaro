@@ -26,12 +26,14 @@ public sealed class F20_ContentDataTests : IDisposable
     public void Dispose() => _temp.Dispose();
 
     [Fact]
-    public void EveryDefaultFile_CarriesSchemaVersion1_TA20_6()
+    public void EveryDefaultFile_CarriesItsSchemaVersion_TA20_6()
     {
         foreach (string file in DataFiles.All)
         {
             JsonNode node = DataFiles.ReadDefaultNode(file);
-            Assert.Equal(1, (int?)node["schema_version"]);
+            // timing.json and characters.json moved to version 2 with the summary bar bundle (F20).
+            int expected = file is DataFiles.Timing or DataFiles.Characters ? 2 : 1;
+            Assert.Equal(expected, (int?)node["schema_version"]);
         }
     }
 
@@ -253,7 +255,7 @@ public sealed class F20_ContentDataTests : IDisposable
         Assert.Equal(60, data.Timing.HummingMin);
         Assert.Equal(6, data.Interactions.Gift.BigCooldownH);
         Assert.Equal(60, data.Interactions.Cheer.CooldownSec);
-        Assert.Equal(10, data.Timing.OffDutyOverlayMin);
+        Assert.Equal(10, data.Timing.OffDutyCardMin);
         Assert.True(data.Timing.OffDutyThresholdMin > 60);
         Assert.Equal(50, data.Mood.Initial);
         Assert.Equal(0, data.Affection.Initial);

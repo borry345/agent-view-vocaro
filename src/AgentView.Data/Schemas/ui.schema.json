@@ -70,13 +70,54 @@
         },
         "tooltip_default": {
           "type": "boolean"
-        }
+        },
+        "card_width": { "type": "number", "exclusiveMinimum": 0 },
+        "card_height": { "type": "number", "exclusiveMinimum": 0 },
+        "row_height": { "type": "number", "exclusiveMinimum": 0 },
+        "hud_row_height": { "type": "number", "exclusiveMinimum": 0 },
+        "avatar_size": { "type": "number", "exclusiveMinimum": 0 },
+        "badge_size": { "type": "number", "exclusiveMinimum": 0 },
+        "gauge_width": { "type": "number", "exclusiveMinimum": 0 },
+        "handle_width": { "type": "number", "exclusiveMinimum": 0 },
+        "handle_height": { "type": "number", "exclusiveMinimum": 0 },
+        "stow_anim_ms": { "type": "number", "exclusiveMinimum": 0 },
+        "off_duty_alpha": { "type": "number", "minimum": 0, "maximum": 1 },
+        "gauge_color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
       },
       "required": [
         "bar_scope_default",
         "label_source_default",
-        "tooltip_default"
+        "tooltip_default",
+        "card_width",
+        "card_height",
+        "row_height",
+        "hud_row_height",
+        "avatar_size",
+        "badge_size",
+        "gauge_width",
+        "handle_width",
+        "handle_height",
+        "stow_anim_ms",
+        "off_duty_alpha",
+        "gauge_color"
       ],
+      "additionalProperties": false
+    },
+    "peek": {
+      "type": "object",
+      "properties": {
+        "slide_ms": { "type": "number", "exclusiveMinimum": 0 },
+        "max_bubble_width": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "required": [ "slide_ms", "max_bubble_width" ],
+      "additionalProperties": false
+    },
+    "drag": {
+      "type": "object",
+      "properties": {
+        "threshold": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "required": [ "threshold" ],
       "additionalProperties": false
     },
     "bubble": {
@@ -142,6 +183,9 @@
     "scales",
     "default_scale",
     "overlay_default",
+    "band",
+    "peek",
+    "drag",
     "bubble",
     "animation_fps"
   ],

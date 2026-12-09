@@ -17,6 +17,7 @@
     "null_character": {
       "type": "object",
       "properties": {
+        "tint": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
         "name_key": {
           "$ref": "#/$defs/key"
         },
@@ -29,6 +30,7 @@
         }
       },
       "required": [
+        "tint",
         "name_key",
         "sprite_dir",
         "default_skin"

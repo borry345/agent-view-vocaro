@@ -1,9 +1,15 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "game_day_hours": 12,
   "humming_min": 60,
   "off_duty_threshold_min": 180,
-  "off_duty_overlay_min": 10,
+  "off_duty_card_min": 10,
+  "complete_effect_sec": 5,
+  "response_window_sec": 30,
+  "handshake_wait_sec": 30,
+  "activity_match_sec": 30,
+  "peek_period_sec": 15,
+  "peek_show_sec": 4,
   "gap_threshold_sec": 180,
   "post_stop_grace_sec": 3,
   "poll": {
@@ -20,6 +26,7 @@
   },
   "save": {
     "debounce_sec": 10,
-    "max_delay_sec": 60
+    "max_delay_sec": 60,
+    "retry_sec": 15
   }
 }

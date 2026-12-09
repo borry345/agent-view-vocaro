@@ -771,7 +771,7 @@ public sealed class EngineTests
         ClosedSessionView closed = Assert.Single(rig.Engine.Snapshot().RecentlyClosed!);
         Assert.Equal(new ClosedSessionView("A", "miku", CwdA, end), closed);
 
-        long overlay = Fx.Data.Timing.OffDutyOverlayMin * Fx.Min;
+        long overlay = Fx.Data.Timing.OffDutyCardMin * Fx.Min;
         rig.Engine.Tick(end + overlay - 1, 1);
         Assert.Single(rig.Engine.Snapshot().RecentlyClosed!);
         rig.Engine.Tick(end + overlay, 2);

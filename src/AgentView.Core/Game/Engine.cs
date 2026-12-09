@@ -74,7 +74,7 @@ public sealed class Engine
         // periods have passed after Stop + G (at least one poll has started and finished by then).
         _closeFallbackMs = _graceMs + (2L * data.Timing.Poll.TranscriptsSec * 1_000L);
         _chatShowMs = data.Chronicle.Subtitle.DisplaySec * 1_000L;
-        _overlayMs = data.Timing.OffDutyOverlayMin * 60_000L;
+        _overlayMs = data.Timing.OffDutyCardMin * 60_000L;
         _clocks = NewClocks();
         _now = save.FirstRunMs;
     }

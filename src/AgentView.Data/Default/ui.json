@@ -12,8 +12,22 @@
   "band": {
     "bar_scope_default": "sessions_only",
     "label_source_default": "title",
-    "tooltip_default": true
+    "tooltip_default": true,
+    "card_width": 152,
+    "card_height": 106,
+    "row_height": 18,
+    "hud_row_height": 24,
+    "avatar_size": 70,
+    "badge_size": 24,
+    "off_duty_alpha": 0.45,
+    "gauge_width": 3,
+    "gauge_color": "#FFC857",
+    "handle_width": 14,
+    "handle_height": 56,
+    "stow_anim_ms": 180
   },
+  "peek": { "slide_ms": 220, "max_bubble_width": 220 },
+  "drag": { "threshold": 6 },
   "bubble": {
     "working": null,
     "asking": "?",

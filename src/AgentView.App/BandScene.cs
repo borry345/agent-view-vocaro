@@ -171,7 +171,7 @@ internal sealed class BandScene
         return text.Format(UiKeys.HudGameDay, ("day", model.GameDay.ToString(System.Globalization.CultureInfo.InvariantCulture)));
     }
 
-    // Off duty (F13): Engine keeps a closed session in RecentlyClosed for timing.off_duty_overlay_min; the character's resting
+    // Off duty (F13): Engine keeps a closed session in RecentlyClosed for timing.off_duty_card_min; the character's resting
     // body shows "folder · off duty" while it is listed (most recent close wins).
     private static string? OverlayFor(BodyPlacement p, Dictionary<string, SessionView> sessions,
                                       IReadOnlyList<ClosedSessionView>? recentlyClosed, UiText text, bool overlayOn)

@@ -57,7 +57,7 @@ public sealed class GameState
     public Chronicle Chronicle { get; }
 
     /// <summary>How long a closed session's link is kept: off-duty overlay + T (R18).</summary>
-    public long LinkKeepMs => (Data.Timing.OffDutyOverlayMin + (long)Data.Timing.OffDutyThresholdMin) * 60_000L;
+    public long LinkKeepMs => (Data.Timing.OffDutyCardMin + (long)Data.Timing.OffDutyThresholdMin) * 60_000L;
 
     /// <summary>Current assignment of every open session by sid (null CharId = null character).</summary>
     public IReadOnlyDictionary<string, Assignment> Assignments => _assignments;

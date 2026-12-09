@@ -19,9 +19,33 @@
       "type": "integer",
       "minimum": 1
     },
-    "off_duty_overlay_min": {
+    "off_duty_card_min": {
       "type": "integer",
       "minimum": 0
+    },
+    "complete_effect_sec": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "response_window_sec": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "handshake_wait_sec": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "activity_match_sec": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "peek_period_sec": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "peek_show_sec": {
+      "type": "integer",
+      "minimum": 1
     },
     "gap_threshold_sec": {
       "type": "integer",
@@ -97,11 +121,16 @@
         "max_delay_sec": {
           "type": "integer",
           "minimum": 1
+        },
+        "retry_sec": {
+          "type": "integer",
+          "minimum": 1
         }
       },
       "required": [
         "debounce_sec",
-        "max_delay_sec"
+        "max_delay_sec",
+        "retry_sec"
       ],
       "additionalProperties": false
     }
@@ -111,7 +140,13 @@
     "game_day_hours",
     "humming_min",
     "off_duty_threshold_min",
-    "off_duty_overlay_min",
+    "off_duty_card_min",
+    "complete_effect_sec",
+    "response_window_sec",
+    "handshake_wait_sec",
+    "activity_match_sec",
+    "peek_period_sec",
+    "peek_show_sec",
     "gap_threshold_sec",
     "post_stop_grace_sec",
     "poll",

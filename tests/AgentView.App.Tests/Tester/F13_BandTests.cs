@@ -482,7 +482,7 @@ public sealed class F13_BandTests
     [Fact]
     public void Baseline4_ClosedBody_ShowsFolderAndOffDutyForTheDataMinutes_ThenTheOverlayIsGone()
     {
-        Assert.Equal(10, Defaults.Timing.OffDutyOverlayMin); // timing.json off_duty_overlay_min
+        Assert.Equal(10, Defaults.Timing.OffDutyCardMin); // timing.json off_duty_card_min
         using var rig = new G4Rig(G4.Save(0, "miku"));
         rig.Engine.Tick(G4.T0, 0);
         rig.Open("A", G4.T0 + G4.Sec, @"C:\work\alpha");
@@ -493,7 +493,7 @@ public sealed class F13_BandTests
         Assert.Equal(expected, MikuOverlay(rig));
         Assert.Equal("퇴근", G4.Str("state.off_duty"));
 
-        long n = Defaults.Timing.OffDutyOverlayMin * G4.Min;
+        long n = Defaults.Timing.OffDutyCardMin * G4.Min;
         rig.Engine.Tick(end + n - 1, 1);
         Assert.Equal(expected, MikuOverlay(rig));
         rig.Engine.Tick(end + n, 2);
@@ -503,7 +503,7 @@ public sealed class F13_BandTests
     [Fact]
     public void Baseline4_OverlayMinutesComeFromData()
     {
-        GameData data = Defaults with { Timing = Defaults.Timing with { OffDutyOverlayMin = 2 } };
+        GameData data = Defaults with { Timing = Defaults.Timing with { OffDutyCardMin = 2 } };
         using var rig = new G4Rig(G4.Save(0, "miku"), data);
         rig.Engine.Tick(G4.T0, 0);
         rig.Open("A", G4.T0 + G4.Sec);

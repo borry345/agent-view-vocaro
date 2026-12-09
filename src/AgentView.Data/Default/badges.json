@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "rules": [
+    { "when": { "state": "permission" }, "icon": "badge_permission", "placeholder": "!" },
+    { "when": { "state": "asking" }, "icon": "badge_asking", "placeholder": "?" },
+    { "when": { "error": true }, "icon": "badge_error", "placeholder": "×" },
+    { "when": { "state": "off_duty", "exit_cause": "unplugged" }, "icon": "badge_unplugged", "placeholder": "뽑" },
+    { "when": { "state": "off_duty" }, "icon": "badge_off_duty", "placeholder": "퇴" },
+    { "when": { "state": "working", "subagent_wait": true }, "icon": "badge_subagent_wait", "placeholder": "⋯▾" },
+    { "when": { "state": "working" }, "icon": "badge_working", "placeholder": "⋯" },
+    { "when": { "complete_effect": true }, "icon": "badge_complete", "placeholder": "✓" },
+    { "when": { "state": "humming" }, "icon": "badge_humming", "placeholder": "♪" },
+    { "when": { "state": "bored" }, "icon": "badge_bored", "placeholder": "…" },
+    { "when": { }, "icon": "badge_idle", "placeholder": "☾" }
+  ],
+  "dots": { "working": "dot_working", "done": "dot_done", "calling": "dot_calling", "error": "dot_error" }
+}

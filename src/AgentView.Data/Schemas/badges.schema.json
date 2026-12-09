@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "badges.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "when": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "session",
+                  "idle"
+                ]
+              },
+              "state": {
+                "enum": [
+                  "working",
+                  "asking",
+                  "permission",
+                  "humming",
+                  "bored",
+                  "off_duty"
+                ]
+              },
+              "error": {
+                "type": "boolean"
+              },
+              "exit_cause": {
+                "enum": [
+                  "normal",
+                  "unplugged"
+                ]
+              },
+              "subagent_wait": {
+                "type": "boolean"
+              },
+              "complete_effect": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "icon": {
+            "type": "string",
+            "minLength": 1
+          },
+          "placeholder": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "when",
+          "icon",
+          "placeholder"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "dots": {
+      "type": "object",
+      "properties": {
+        "working": {
+          "type": "string",
+          "minLength": 1
+        },
+        "done": {
+          "type": "string",
+          "minLength": 1
+        },
+        "calling": {
+          "type": "string",
+          "minLength": 1
+        },
+        "error": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "working",
+        "done",
+        "calling",
+        "error"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "rules",
+    "dots"
+  ],
+  "additionalProperties": false
+}

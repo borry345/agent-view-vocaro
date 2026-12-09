@@ -41,6 +41,7 @@ public static class CrossValidator
         CheckUi(data.Ui, issues);
         CheckChatter(data.Chatter, issues);
         CheckDialogue(data.Dialogue, issues);
+        CheckBadges(data.Badges, issues);
         CheckStringKeys(data, issues);
         return issues;
     }
@@ -70,6 +71,21 @@ public static class CrossValidator
         if (t.Save.MaxDelaySec < t.Save.DebounceSec)
         {
             issues.Add(new DataIssue(Owner, "/save/max_delay_sec", null));
+        }
+
+        if (t.HandshakeWaitSec <= t.Poll.EventsSec)
+        {
+            issues.Add(new DataIssue(Owner, "/handshake_wait_sec", null));
+        }
+
+        if (t.ActivityMatchSec <= t.Poll.EventsSec)
+        {
+            issues.Add(new DataIssue(Owner, "/activity_match_sec", null));
+        }
+
+        if (t.PeekShowSec >= t.PeekPeriodSec)
+        {
+            issues.Add(new DataIssue(Owner, "/peek_show_sec", null));
         }
     }
 
@@ -361,6 +377,14 @@ public static class CrossValidator
         if (!ui.Scales.Contains(ui.DefaultScale))
         {
             issues.Add(new DataIssue(Owner, "/default_scale", null));
+        }
+    }
+
+    private static void CheckBadges(BadgesConfig badges, List<DataIssue> issues)
+    {
+        if (!badges.Rules[badges.Rules.Count - 1].When.IsEmpty)
+        {
+            issues.Add(new DataIssue(DataFiles.Badges, "/rules/" + Num(badges.Rules.Count - 1) + "/when", null));
         }
     }
 

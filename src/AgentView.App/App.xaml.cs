@@ -507,7 +507,8 @@ public partial class App : Application
         }
 
         _scheduler = new SaveScheduler(() => _store!.Save(save), _clock, Data.Timing.Save.DebounceSec * 1_000L,
-                                       Math.Max(Data.Timing.Save.DebounceSec, Data.Timing.Save.MaxDelaySec) * 1_000L, OnSaveFailed);
+                                       Math.Max(Data.Timing.Save.DebounceSec, Data.Timing.Save.MaxDelaySec) * 1_000L, OnSaveFailed,
+                                       retryMs: Data.Timing.Save.RetrySec * 1_000L);
         _engine = new Engine(Data, save, paths, _eventReader, _scanner, _scheduler, Random.Shared);
         long now = onboardingNow ?? _clock.WallMs();
         if (onboardingNow is not null)

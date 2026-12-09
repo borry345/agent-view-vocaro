@@ -99,6 +99,30 @@ public sealed class SaveSchedulerTests : IDisposable
     }
 
     [Fact]
+    public void FailedWrite_RetriesAfterTheRetryInterval_AndReportsRecoveryOnce()
+    {
+        bool succeed = false;
+        int recovered = 0;
+        var scheduler = new SaveScheduler(() => succeed, _clock, 10_000, 60_000, retryMs: 3_000,
+            onSaveSucceeded: () => recovered++);
+        scheduler.MarkDirty(T0);
+        scheduler.FlushNow();
+
+        Assert.True(scheduler.LastSaveFailed);
+        Assert.False(scheduler.Due(T0 + 2_999));
+        Assert.True(scheduler.Due(T0 + 3_000));
+
+        scheduler.MarkDirty(T0 + 1_000);
+        Assert.True(scheduler.Due(T0 + 3_000));
+
+        succeed = true;
+        scheduler.FlushNow();
+        scheduler.FlushNow();
+        Assert.False(scheduler.LastSaveFailed);
+        Assert.Equal(1, recovered);
+    }
+
+    [Fact]
     public void RepeatedFailureCycles_NotifyOnlyOncePerStreak()
     {
         int notices = 0;
