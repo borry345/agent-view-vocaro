@@ -48,12 +48,12 @@ internal sealed class PeekWindow : Window
 
     internal string Sid => _sid;
 
-    /// <summary>Shows the alert for a view; <paramref name="top"/> is the screen y (device pixels) of the band's top.</summary>
-    internal void Show(PeekView v, double top, WinForms.Screen screen)
+    /// <summary>Shows the alert for a view; <paramref name="bottom"/> is the screen y (device pixels) it must stay above (the handle's top).</summary>
+    internal void Show(PeekView v, double bottom, WinForms.Screen screen)
     {
         _sid = v.Sid;
         _aid = v.CallAid;
-        _topPx = top;
+        _bottomPx = bottom;
         _screen = screen;
         _dpr = PresentationSource.FromVisual(this) is null ? 1 : VisualTreeHelper.GetDpi(this).DpiScaleX;
 
@@ -61,7 +61,7 @@ internal sealed class PeekWindow : Window
         {
             Width = Disc,
             Height = Disc,
-            Fill = CardBandRenderer.PortraitFill(v.Portrait.CharId),
+            Fill = v.Portrait.GrayTint ? CardBandStyle.Ring : CardBandRenderer.PortraitFill(v.Portrait.CharId),
             Stroke = CardBandStyle.Call,
             StrokeThickness = 2,
             Effect = new DropShadowEffect { Color = Color.FromRgb(0xFF, 0xD3, 0x4A), BlurRadius = 14, ShadowDepth = 0, Opacity = 0.9 },
@@ -121,7 +121,7 @@ internal sealed class PeekWindow : Window
         Place();
     }
 
-    private double _topPx;
+    private double _bottomPx;
     private WinForms.Screen? _screen;
 
     private void Place()
@@ -135,7 +135,7 @@ internal sealed class PeekWindow : Window
         System.Drawing.Rectangle wa = _screen.WorkingArea;
         double w = ActualWidth * _dpr;
         double h = ActualHeight * _dpr;
-        double y = Math.Clamp(_topPx, wa.Top, Math.Max(wa.Top, wa.Bottom - h));
+        double y = Math.Clamp(_bottomPx - h - (8 * _dpr), wa.Top, Math.Max(wa.Top, wa.Bottom - h));
         double x = wa.Right - w;
         NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, (int)Math.Round(x), (int)Math.Round(y), (int)Math.Round(w), (int)Math.Round(h),
                                    NativeMethods.SwpNoZOrder | NativeMethods.SwpNoActivate);

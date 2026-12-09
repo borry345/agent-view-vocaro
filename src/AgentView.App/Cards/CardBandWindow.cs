@@ -43,6 +43,10 @@ internal sealed class CardBandWindow : Window, IBandActions
     private StowAction _dragAction = StowAction.None;
     private double _dragStartBottom;
     private Point _dragStartScreen;
+    private readonly Grid _stage = new() { ClipToBounds = true };
+    private bool? _lastStowed;
+    private bool _sliding;
+    private bool _rebuildPending;
 
     internal CardBandWindow(App host)
     {
@@ -64,6 +68,14 @@ internal sealed class CardBandWindow : Window, IBandActions
         PreviewMouseMove += OnMove;
         PreviewMouseLeftButtonUp += OnRelease;
         IsVisibleChanged += (_, _) => UpdatePeek();
+        MouseLeave += (_, _) =>
+        {
+            if (_rebuildPending && _model is not null)
+            {
+                Render(_model, true);
+            }
+        };
+        Content = _stage;
     }
 
     internal bool AnimationRunning => false;
@@ -87,14 +99,14 @@ internal sealed class CardBandWindow : Window, IBandActions
         _dpr = PresentationSource.FromVisual(this) is null ? 1 : VisualTreeHelper.GetDpi(this).DpiScaleX;
         if (_model is not null)
         {
-            Render(_model);
+            Render(_model, true);
         }
 
         Reposition();
     }
 
     /// <summary>Draws a snapshot (called from the 1 s refresh and after every command).</summary>
-    internal void Render(BandModel model)
+    internal void Render(BandModel model, bool force = false)
     {
         ArgumentNullException.ThrowIfNull(model);
         _model = model;
@@ -117,15 +129,121 @@ internal sealed class CardBandWindow : Window, IBandActions
         }
 
         UpdatePeek();
-        if (s.BandStowed)
+        if (_sliding)
         {
-            Content = Handle();
             return;
         }
 
         FrameworkElement hud = Find(built.Element, "hud");
         hud.ContextMenu = HudMenu();
-        Content = built.Element;
+        FrameworkElement band = WithStowTab(built.Element);
+        if (_lastStowed is bool previous && previous != s.BandStowed && _stage.Children.Count > 0)
+        {
+            _lastStowed = s.BandStowed;
+            Slide(band, s.BandStowed);
+            return;
+        }
+
+        _lastStowed = s.BandStowed;
+
+        // A rebuild would close an open tooltip or menu (flicker), so it waits while the pointer is over the band.
+        if (!force && IsMouseOver && _stage.Children.Count > 0 && !s.BandStowed)
+        {
+            _rebuildPending = true;
+            return;
+        }
+
+        _rebuildPending = false;
+        SetStage(s.BandStowed ? Handle() : band);
+    }
+
+    private void SetStage(FrameworkElement content)
+    {
+        _stage.Children.Clear();
+        _stage.Children.Add(content);
+    }
+
+    /// <summary>A small tab on the band's right edge; a click stows the band (a drag to the right does too).</summary>
+    private FrameworkElement WithStowTab(FrameworkElement band)
+    {
+        UiBandDefaults? b = _host.Data.Ui.Band;
+        var tab = new Border
+        {
+            Width = b is { HandleWidth: > 0 } ? b.HandleWidth : 14,
+            Height = b is { HandleHeight: > 0 } ? b.HandleHeight : 56,
+            Background = new SolidColorBrush(Color.FromArgb(0xB0, 0x3A, 0x2E, 0x22)),
+            CornerRadius = new CornerRadius(6, 0, 0, 6),
+            VerticalAlignment = VerticalAlignment.Center,
+            Cursor = Cursors.Hand,
+            Margin = new Thickness(2, 0, 0, 0),
+            Child = new TextBlock
+            {
+                Text = "▸",
+                Foreground = Brushes.White,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            },
+        };
+        tab.MouseLeftButtonUp += (_, e) =>
+        {
+            ApplyStow(StowAction.Stow);
+            e.Handled = true;
+        };
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        row.Children.Add(band);
+        row.Children.Add(tab);
+        return row;
+    }
+
+    /// <summary>Slides the band out to the right edge and the handle in, or the reverse. Only the stage width is animated.</summary>
+    private void Slide(FrameworkElement band, bool toStowed)
+    {
+        _sliding = true;
+        FrameworkElement incoming = toStowed ? Handle() : band;
+        double outWidth = Math.Max(1, _stage.ActualWidth);
+        incoming.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        double inWidth = Math.Max(1, incoming.DesiredSize.Width);
+
+        void Finish()
+        {
+            _stage.ClearValue(WidthProperty);
+            _sliding = false;
+            if (_model is not null)
+            {
+                Render(_model, true);
+            }
+        }
+
+        void SlideIn()
+        {
+            SetStage(incoming);
+            _stage.Width = 1;
+            Animate(w => _stage.Width = w, 1, inWidth, 160, Finish);
+        }
+
+        _stage.Width = outWidth;
+        Animate(w => _stage.Width = w, outWidth, 1, 160, SlideIn);
+    }
+
+    private void Animate(Action<double> set, double from, double to, int ms, Action done)
+    {
+        // Frame counting, not a clock (R6): the motion is cosmetic and may run a little slow under load.
+        int frame = 0;
+        int frames = Math.Max(1, ms / 15);
+        var timer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(15) };
+        timer.Tick += (_, _) =>
+        {
+            frame++;
+            double t = Math.Min(1, frame / (double)frames);
+            double eased = 1 - Math.Pow(1 - t, 3);
+            set(from + ((to - from) * eased));
+            if (t >= 1)
+            {
+                timer.Stop();
+                done();
+            }
+        };
+        timer.Start();
     }
 
     /// <summary>R57: shows or hides the peek alert from <see cref="PeekModel"/>; the App only keeps the period start.</summary>
@@ -216,7 +334,7 @@ internal sealed class CardBandWindow : Window, IBandActions
         _tuck.Tuck(key, _cards?.Visible.Any(c => c.IsNull && c.Sid == key) == true);
         if (_model is not null)
         {
-            Render(_model);
+            Render(_model, true);
         }
     }
 
@@ -229,7 +347,7 @@ internal sealed class CardBandWindow : Window, IBandActions
 
         if (_model is not null)
         {
-            Render(_model);
+            Render(_model, true);
         }
     }
 

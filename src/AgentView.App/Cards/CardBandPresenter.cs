@@ -50,7 +50,16 @@ internal static class CardBandPresenter
         {
             var model1 = (SessionCard)card.Tag;
             SessionView? session = model1.Sid is { } sid && sessions.TryGetValue(sid, out SessionView? s) ? s : null;
-            card.ToolTip = Tooltip(TooltipModel.Build(model1, session, nowMs, text.Get));
+            ToolTip tip = Tooltip(TooltipModel.Build(model1, session, nowMs, text.Get));
+            tip.PlacementTarget = card;
+            card.ToolTip = tip;
+            if (model1.Calling && model1.Sid is { } callSid)
+            {
+                // F13: a left click on a calling card opens the response of its longest-waiting request.
+                string? callAid = model1.CallAid;
+                card.MouseLeftButtonUp += (_, _) => actions.Reply(callSid, callAid);
+            }
+
             card.ContextMenu = Menu(model1, model, text, actions);
         }
 
