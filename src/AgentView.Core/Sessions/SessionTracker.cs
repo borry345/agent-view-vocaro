@@ -538,7 +538,7 @@ public sealed class SessionTracker
                 if (unit != null)
                 {
                     entry.Units.Remove(aid);
-                    entry.DoneUnits.Add((aid, unit.Number));
+                    entry.DoneUnits.Add((aid, unit.Number, unit.AgentType));
                     changes.Add(new SessionChange(ChangeKind.UnitRemoved, entry.Sid, aid, ev.Ts));
                     if (entry.Units.Count == 0 && entry.DeferredStopTs != null)
                     {
@@ -864,7 +864,7 @@ public sealed class SessionTracker
         bool wait = displayed == UnitState.Working && entry.Units.Count > 0
             && (entry.DeferredStopTs != null || main == UnitState.Humming || entry.LastMainTs < entry.LastSubStartTs);
         return new SessionView(entry.Sid, entry.Cwd, main, entry.LastEventTs, units, entry.Headless, displayed,
-            entry.HostPid, wait, entry.Error, entry.SessionTitle, entry.DoneUnits.Select(d => d.Aid).ToList(), entry.FirstHookTs);
+            entry.HostPid, wait, entry.Error, entry.SessionTitle, entry.DoneUnits.Select(d => new DoneSubagentView(d.Aid, d.Number, d.AgentType)).ToList(), entry.FirstHookTs);
     }
 
     private sealed class Entry
@@ -911,7 +911,7 @@ public sealed class SessionTracker
         public long? DeferredStopTs { get; set; }
 
         // R39: finished sub-agent rows (aid, unit number), cleared when the turn closes or the session ends.
-        public List<(string Aid, int Number)> DoneUnits { get; } = new();
+        public List<(string Aid, int Number, string? AgentType)> DoneUnits { get; } = new();
 
         public long LastMainTs { get; set; } = long.MinValue;
 

@@ -9,4 +9,4 @@ namespace AgentView.Core.Types;
 public sealed record SessionView(string Sid, string? Cwd, UnitState MainState, long LastEventTs,
                                  IReadOnlyList<UnitStateView> Units, bool Headless, UnitState? DisplayState = null,
                                  int? HostPid = null, bool SubagentWait = false, bool Error = false, string? SessionTitle = null,
-                                 IReadOnlyList<string>? DoneSubagents = null, long? FirstHookTs = null);
+                                 IReadOnlyList<DoneSubagentView>? DoneSubagents = null, long? FirstHookTs = null);

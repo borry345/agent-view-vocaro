@@ -163,7 +163,10 @@ public sealed class TurnEndTests
         var t = Working();
         t.Live(Sub("SubagentStart", "s", T0 + 1, "a1"));
         t.Live(Sub("SubagentStop", "s", T0 + 2, "a1"));
-        Assert.Equal(new[] { "a1" }, t.Session("s")!.DoneSubagents);
+        Assert.Equal(new[] { "a1" }, t.Session("s")!.DoneSubagents!.Select(d => d.Aid).ToArray());
+        DoneSubagentView row = Assert.Single(t.Session("s")!.DoneSubagents!);
+        Assert.Equal(2, row.UnitNumber);
+        Assert.Equal("Explore", row.AgentType);
 
         t.Live(Stop("s", T0 + 3));
         Assert.Empty(t.Session("s")!.DoneSubagents!);
@@ -181,7 +184,7 @@ public sealed class TurnEndTests
         t.Live(Sub("SubagentStart", "s", T0 + 4, "a1"));
 
         Assert.Equal(first, t.Sub("s", "a1")!.UnitNumber);
-        Assert.DoesNotContain("a1", t.Session("s")!.DoneSubagents!);
+        Assert.DoesNotContain("a1", t.Session("s")!.DoneSubagents!.Select(d => d.Aid));
     }
 
     [Fact]

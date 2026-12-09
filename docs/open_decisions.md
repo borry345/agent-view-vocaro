@@ -38,6 +38,7 @@
 | D21 | 훅 이벤트 없이 트랜스크립트만으로 세션을 열던 기존 테스트 9건과 Fx 훅 매핑에 `SessionStart → meta_only`를 더함. 테스트는 `SessionStart`를 먼저 보내도록 바꾸고 "훅 없으면 열리지 않음" 단언을 새로 추가 | 명세 F1 5단계(TA1-34)가 바뀐 동작을 정함 | |
 | D22 | 훅 무응답 감시(`HookSilenceMonitor`): 헤드리스 세션은 설치 전 안내에서도 뺌, 설치 전 세션은 마지막 활동 뒤 T가 지나면 안내에서 빠짐(퇴근 신호가 없어서), 자가 시험 sid는 생성자 인자(기본 `selftest`)로 받음, 설치 시각을 모르면 새로 시작한 세션을 모두 설치 전으로 봄 | 명세는 "퇴근하면 사라진다"만 적고 퇴근 신호 경로가 없음 | |
 | D23 | `LabelResolver.Label`: 명세 시그니처 `(SessionCard, LabelSource, Func)`는 카드에 세션 제목이 없어 쓸 수 없어, 원재료를 받는 `Label(kind, sid, sessionTitle, folderLabel, displayName, source)`로 만듦(`text` 함수 인자는 뺌 — 널 카드도 같은 규칙이라 문구 조회가 없음). `CardOrder`는 휴식 카드끼리 0을 돌려주고 안정 정렬에 명단 합류 순을 맡김. 새 테스트 프로젝트 `AgentView.Band.Tests`(Layout·Control·Issues 용). |
+| D24 | 카드 구성(`SessionCards`) 임의 결정: ①`TuckState.Tuck(key, isNullSid=false)`로 키 종류를 받음(저장이 chars/null_sids로 갈라져서) ②`SessionView.DoneSubagents`를 `DoneSubagentView(Aid, UnitNumber, AgentType)` 목록으로 바꿈(완료 행에 호기 번호·종류가 필요, 계획 4 테스트는 `.Select(Aid)`로 고침) ③`CardContext`에 `Locked`·`Text`(표시 문구 조회, 없으면 키 그대로)·`AvailableHeight`·`ExpandedSids` 추가, `BandModel`에 `Effects`(`SessionEffect(sid, CardEffect)`)·`OnLeave` 추가, `BandCards`에 `Members`·`Stack` 추가 ④남은 시간 마감 키는 `sid|aid`(메인은 `sid|`) ⑤HUD 줄 수 = 잔액·호출·잠금 3줄 + 앱 경고(0이면 없음) + 접힌 수(0이면 없음) ⑥퇴근 카드는 세션 제목이 남아 있지 않아 제목 설정에서도 sid 앞 8자(폴더 설정이면 폴더) ⑦표시 상태가 하위 호출이 아니면 머문 시간은 메인 호기 기준(콧노래 중 하위가 일하는 경우 포함) ⑧문구 키 추가: `ui.card.row.unknown`·`ui.card.row.with_tool`·`ui.card.tooltip.subagent_wait`·`ui.card.tooltip.stay`·`state.idle` ⑨헤드리스 세션도 일반 세션처럼 카드가 됨(명세에 제외 규정 없음). |
 
 ## 남은 결함·빈틈
 

@@ -7,6 +7,7 @@
     "state.humming": "콧노래 중",
     "state.bored": "심심해요",
     "state.off_duty": "퇴근",
+    "state.idle": "쉬는 중",
 
     "currency.name": "음표",
     "currency.format": "{amount} 음표",
@@ -130,6 +131,10 @@
     "ui.card.menu.show_in_dorm": "숙소 창에서 보기",
     "ui.card.menu.tuck": "잠시 치우기",
     "ui.card.tooltip.running": "{tool} 실행 중",
+    "ui.card.tooltip.subagent_wait": "하위 에이전트 응답 대기",
+    "ui.card.tooltip.stay": "{minutes}분째",
+    "ui.card.row.unknown": "하위 {n}",
+    "ui.card.row.with_tool": "{type} · {tool}",
     "ui.card.tooltip.subagents": "하위 에이전트 {working}/{total}",
     "ui.hud.game_day": "{day}일차",
 
