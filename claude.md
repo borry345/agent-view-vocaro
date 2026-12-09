@@ -6,7 +6,7 @@
 - 우선순위: `GAME_DESIGN.md` §0 결정 > `spec/`(범위·수용 기준) > `tech/`(설계). `GLOSSARY.md`는 이름, `ART_SPEC.md`는 에셋의 기준이다.
 - `PRD.md`·`PLANNING.md`는 초기 스냅샷, `RUN_LOG.md`는 이력이다. 그 안의 에이전트·지시서 절차, `.scratch/` 경로, 커밋 해시는 예전 저장소의 것이라 따르지 않는다.
 - `tech/`는 단계별 서술이 겹친다. 늦은 단계가 이긴다(`tech/README.md` 읽기 규칙).
-- 명세가 모호하거나 서로 어긋나면 임의로 정하지 말고 사용자에게 묻는다.
+- 임의로 정한 것과 문서끼리 어긋나는 것은 `docs/open_decisions.md`에 적고 진행한다(사용자가 나중에 한 번에 본다). 되돌리기 어렵거나 진행이 막히는 것만 바로 묻는다.
 
 ## 화면 기준
 - UI 작업 전에 `../view-sample/`(`user.md`, `character.md`, `mockup/index.html`)을 보고, 만든 화면은 목업과 나란히 비교한다. 글로 된 명세와 어긋나면 묻는다.
