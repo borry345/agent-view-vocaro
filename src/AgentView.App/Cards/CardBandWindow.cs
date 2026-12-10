@@ -307,6 +307,24 @@ internal sealed class CardBandWindow : Window, IBandActions
         ShowReply();
     }
 
+    /// <summary>The work area a reply is kept in: the one holding the anchor, otherwise the band's.</summary>
+    internal static System.Drawing.Rectangle ReplyArea(Point? anchorPx, IReadOnlyList<System.Drawing.Rectangle> workAreas,
+                                                       System.Drawing.Rectangle bandArea)
+    {
+        if (anchorPx is { } p)
+        {
+            foreach (System.Drawing.Rectangle area in workAreas)
+            {
+                if (area.Contains((int)p.X, (int)p.Y))
+                {
+                    return area;
+                }
+            }
+        }
+
+        return bandArea;
+    }
+
     /// <summary>Looked up among all members, so a hidden, tucked or overflowing card can still be answered.</summary>
     internal static SessionCard? ReplyCard(BandCards cards, string sid) =>
         (cards.Members ?? cards.Visible).FirstOrDefault(c => c.Sid == sid);
@@ -349,11 +367,14 @@ internal sealed class CardBandWindow : Window, IBandActions
         window.WindowStartupLocation = WindowStartupLocation.Manual;
         window.Opacity = 0;
         window.Show();
-        System.Drawing.Rectangle wa = CurrentScreen().WorkingArea;
+        System.Drawing.Rectangle wa = ReplyArea(_replyAnchor, WinForms.Screen.AllScreens.Select(s => s.WorkingArea).ToList(),
+                                                CurrentScreen().WorkingArea);
+        // The character may be on another monitor than the band, with its own scale.
+        double dpr = _replyAnchor is { } p ? MonitorDpi.ScaleAt(p.X, p.Y) : _dpr;
         Point at = _replyAnchor
             ?? (anchor is { IsVisible: true } ? anchor.PointToScreen(default) : new Point(wa.Right, CurrentBottom() - (window.ActualHeight * _dpr)));
-        Rect r = ReplyPlacement.Place(new Rect(at.X, at.Y, 0, 0), window.ActualWidth * _dpr, window.ActualHeight * _dpr,
-                                      new Rect(wa.X, wa.Y, wa.Width, wa.Height), 8 * _dpr);
+        Rect r = ReplyPlacement.Place(new Rect(at.X, at.Y, 0, 0), window.ActualWidth * dpr, window.ActualHeight * dpr,
+                                      new Rect(wa.X, wa.Y, wa.Width, wa.Height), 8 * dpr);
         NativeMethods.SetWindowPos(new WindowInteropHelper(window).Handle, IntPtr.Zero, (int)Math.Round(r.X), (int)Math.Round(r.Y), 0, 0,
                                    NativeMethods.SwpNoZOrder | SwpNoSize);
         window.Opacity = 1;

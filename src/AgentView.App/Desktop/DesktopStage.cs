@@ -461,7 +461,9 @@ internal sealed class DesktopStage : IDisposable
 
         _bounds = _env.Bounds();
         _dpr = _env.Dpr();
-        _surfaces = SurfaceMap.Build(_env.Windows(), _bounds, Cfg.DisplayHeight * _dpr, Cfg.DisplayHeight * 0.3 * _dpr);
+        // Room above a window top for the body and what is over its head (the "?" picture or two lines of text).
+        double headroom = (Cfg.DisplayHeight + Cfg.MarkSize + 8) * _dpr;
+        _surfaces = SurfaceMap.Build(_env.Windows(), _bounds, headroom, Cfg.DisplayHeight * 0.3 * _dpr);
     }
 
     /// <summary>A new chatter line (F10) is said by its speaker; two resting neighbours also turn to each other.</summary>

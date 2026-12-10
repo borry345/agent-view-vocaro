@@ -17,8 +17,8 @@ internal sealed class SystemDesktop : IDesktopEnvironment
 
     public double Dpr()
     {
-        using var g = System.Drawing.Graphics.FromHwnd(System.IntPtr.Zero);
-        return g.DpiX / 96.0;
+        DesktopBounds b = Bounds();
+        return MonitorDpi.ScaleAt(b.Left, b.Top);
     }
 
     public IReadOnlyList<WindowRect> Windows() => WindowTops.Read();

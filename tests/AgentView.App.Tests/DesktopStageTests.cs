@@ -222,6 +222,35 @@ public sealed class DesktopStageTests
     });
 
     [Fact]
+    public void A_window_top_with_no_room_for_the_mark_is_not_stood_on() => Sta(r =>
+    {
+        // 170 px under the work area top: the body would fit, the "?" over its head would not.
+        r.Env.Tops.Add(new WindowRect(5, -29900, -29830, -29300, -29100));
+        r.Stage.Apply(Model("miku"));
+        r.Run(0.5);
+        Point foot = r.Stage.FootOf("miku");
+
+        r.Stage.Press("miku", foot);
+        r.Stage.Move("miku", new Point(-29600, -29900));
+        r.Stage.Lift("miku", new Point(-29600, -29900));
+        r.Run(2.5);
+
+        Assert.Equal(foot.Y, r.Stage.FootOf("miku").Y);
+    });
+
+    [Fact]
+    public void A_reply_opened_from_a_character_stays_on_that_monitor()
+    {
+        var left = new System.Drawing.Rectangle(0, 0, 1920, 1040);
+        var right = new System.Drawing.Rectangle(1920, 0, 2560, 1400);
+        var areas = new[] { left, right };
+
+        Assert.Equal(left, AgentView.App.Cards.CardBandWindow.ReplyArea(new Point(300, 900), areas, right));
+        Assert.Equal(right, AgentView.App.Cards.CardBandWindow.ReplyArea(null, areas, right));
+        Assert.Equal(right, AgentView.App.Cards.CardBandWindow.ReplyArea(new Point(-50, -50), areas, right));
+    }
+
+    [Fact]
     public void Reply_card_is_found_among_all_members()
     {
         SessionCard card = new(CardKind.Session, "s1", "miku", false, UnitState.Asking, 0, "b", "l", null, null, true, false, null,
