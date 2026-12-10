@@ -24,7 +24,7 @@ internal sealed record SceneFurniture(string DefId, int X, int Y);
 
 /// <summary>
 /// What the band shows for one snapshot, in art pixels (pure: no WPF). Built from Engine.Snapshot() and BodyLayout only;
-/// no game rule is recomputed here. BandWindow paints the bitmap parts with BandRenderer and the text parts as WPF text.
+/// no game rule is recomputed here. The window paints the bitmap parts with BandRenderer and the text parts as WPF text.
 /// </summary>
 internal sealed class BandScene
 {

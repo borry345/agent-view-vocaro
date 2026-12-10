@@ -7,7 +7,7 @@ namespace AgentView.App;
 /// <summary>
 /// Paints the bitmap part of a BandScene at art resolution: room (side walls, back wall, floor, door), furniture, bodies with
 /// their current animation frame and the sub unit number badges. Text (overlay, bubbles, HUD, captions) is drawn by
-/// BandWindow as WPF text on top. Pixels outside the room stay transparent (click-through plan 1, M7).
+/// the window as WPF text on top. Pixels outside the room stay transparent (click-through plan 1, M7).
 /// </summary>
 internal static class BandRenderer
 {

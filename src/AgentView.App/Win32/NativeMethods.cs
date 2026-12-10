@@ -6,7 +6,7 @@ namespace AgentView.App.Win32;
 /// <summary>
 /// P/Invoke declarations for the band window (F13): WS_EX_TOOLWINDOW to stay out of Alt+Tab, SetWindowPos in physical pixels,
 /// window rectangle reads and icon handle cleanup. The plan 2 WM_NCHITTEST hook and the plan 3 WS_EX_TRANSPARENT toggle are
-/// deliberately not implemented before M7 (see BandWindow for the toggle point).
+/// deliberately not implemented before M7.
 /// </summary>
 internal static class NativeMethods
 {
