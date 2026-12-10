@@ -33,6 +33,30 @@
     <ProjectReference Include="..\AgentView.Installer\AgentView.Installer.csproj" />
   </ItemGroup>
 
+  <!--
+    The installer registers <app folder>\hook\agentview-hook.exe (F16). publish.ps1 publishes the hook there itself; a plain
+    build gets the framework dependent hook output copied to the same place, so a dev run never registers a missing exe.
+  -->
+  <!-- Built by task, not by ProjectReference: the app must not reference the hook (TA15-1). -->
+  <Target Name="CopyHookForDevRun" AfterTargets="Build" Condition="'$(RuntimeIdentifier)' == ''">
+    <PropertyGroup>
+      <HookProject>$(MSBuildThisFileDirectory)..\AgentView.Hook\AgentView.Hook.csproj</HookProject>
+    </PropertyGroup>
+    <!-- Only when the app project alone is built on a fresh clone; a solution restore covers the hook. -->
+    <MSBuild Condition="!Exists('$(MSBuildThisFileDirectory)..\AgentView.Hook\obj\project.assets.json')" Projects="$(HookProject)" Targets="Restore" Properties="HookRestore=true" />
+    <MSBuild Projects="$(HookProject)" Targets="Build" Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="HookAssembly" />
+    </MSBuild>
+    <PropertyGroup>
+      <HookOutputDir>@(HookAssembly->'%(RootDir)%(Directory)')</HookOutputDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <HookOutput Include="$(HookOutputDir)agentview-hook*" />
+    </ItemGroup>
+    <Error Condition="'@(HookOutput)' == ''" Text="The hook build output was not found in '$(HookOutputDir)'." />
+    <Copy SourceFiles="@(HookOutput)" DestinationFolder="$(OutDir)hook\" SkipUnchangedFiles="true" />
+  </Target>
+
   <ItemGroup>
     <!-- Sprite and UI assets are copied next to the exe as assets\ (F13 sprite layout). Missing PNGs fall back to runtime placeholders. -->
     <Content Include="Assets\**\*" Exclude="Assets\**\.gitkeep" Link="assets\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

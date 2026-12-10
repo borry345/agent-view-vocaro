@@ -38,7 +38,7 @@ Claude Code 세션이 일하는 모습을 바탕화면의 가로 띠(기숙사 �
 ## 개발 실행
 
 - 요구: .NET 8 SDK. 빌드: `dotnet build AgentView.sln`
-- 개발 실행에서는 훅 exe 위치를 환경 변수 `AGENTVIEW_HOOK_DIR`로 지정합니다(그 폴더의 `agentview-hook.exe`를 훅 명령에 씀).
+- 빌드하면 훅 exe가 앱 폴더의 `hook\`에 복사됩니다. 다른 위치의 훅을 쓰려면 환경 변수 `AGENTVIEW_HOOK_DIR`를 지정합니다(그 폴더의 `agentview-hook.exe`를 훅 명령에 씀).
   예: `dotnet build src/AgentView.Hook --output <고정 폴더>` 후 `AGENTVIEW_HOOK_DIR=<고정 폴더>`로 앱 실행.
 - 실제 프로필을 건드리지 않고 시험하려면 `APPDATA`·`LOCALAPPDATA`·`USERPROFILE`을 시험용 폴더로 바꿔 실행합니다.
   `AGENTVIEW_DISABLE_AUTOSTART=1`이면 자동 시작(레지스트리 HKCU Run) 읽기·쓰기를 하지 않습니다.
