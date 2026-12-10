@@ -65,9 +65,9 @@ public partial class OnboardingWindow : Window
         var furniture = data.Furniture.Defaults.Select((d, i) => new FurnitureView("preview-" + i, d.DefId, d.Placed, null, true)).ToList();
         var model = new BandModel(0, data.Dorm.Grades[0].Grade, 0, roster, Array.Empty<SessionView>(), Array.Empty<Assignment>(),
                                   Array.Empty<string>(), data.Ui.DefaultSort, null, null, Furniture: furniture);
-        BandScene scene = BandScene.Build(model, data, host.Text, false, null, null);
+        BandScene scene = BandScene.Build(model, data);
         var art = new ArtImage(scene.ArtWidth, BandMetrics.ArtHeight);
-        BandRenderer.Render(art, scene, host.Sprites, data.Poses, 0, Math.Max(1, data.Ui.AnimationFps));
+        BandRenderer.Render(art, scene, host.Sprites, data.Poses);
         var bitmap = new WriteableBitmap(art.Width, art.Height, 96, 96, PixelFormats.Pbgra32, null);
         bitmap.WritePixels(new Int32Rect(0, 0, art.Width, art.Height), art.Pixels, art.Width * 4, 0);
         bitmap.Freeze();

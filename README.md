@@ -42,7 +42,7 @@ Claude Code 세션이 일하는 모습을 바탕화면의 가로 띠(기숙사 �
   예: `dotnet build src/AgentView.Hook --output <고정 폴더>` 후 `AGENTVIEW_HOOK_DIR=<고정 폴더>`로 앱 실행.
 - 실제 프로필을 건드리지 않고 시험하려면 `APPDATA`·`LOCALAPPDATA`·`USERPROFILE`을 시험용 폴더로 바꿔 실행합니다.
   `AGENTVIEW_DISABLE_AUTOSTART=1`이면 자동 시작(레지스트리 HKCU Run) 읽기·쓰기를 하지 않습니다.
-- Debug 빌드 전용 점검 스위치: `AGENTVIEW_DEBUG_OPEN=settings,about,shop,menu,rename,guide,onboarding`이면 시작 직후 그 창들을
+- Debug 빌드 전용 점검 스위치: `AGENTVIEW_DEBUG_OPEN=settings,about,shop,guide,onboarding`이면 시작 직후 그 창들을
   열고 로그에 `Debug open: opened <이름>.` 또는 예외를 남깁니다(Release 빌드에는 들어가지 않음, 훅 설치는 하지 않음).
 - 배포 폴더 만들기: `powershell -NoProfile -File publish.ps1` → `publish\agentview\`
   (`agentview.exe` + 옆 DLL + `assets\` + `data-reference\` + `hook\agentview-hook.exe`).

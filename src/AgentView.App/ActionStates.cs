@@ -23,13 +23,4 @@ internal static class ActionStates
         ArgumentNullException.ThrowIfNull(text);
         return preview.Ok ? new ActionState(true, text.Get(labelKey)) : new ActionState(false, text.Get(preview.ReasonKey ?? UnknownReasonKey));
     }
-
-    /// <summary>HUD entry tooltip: the label, plus the refusal reason of the previewed action on a second line.</summary>
-    public static string HudTooltip(TxResult preview, UiText text, string labelKey)
-    {
-        ArgumentNullException.ThrowIfNull(preview);
-        ArgumentNullException.ThrowIfNull(text);
-        string label = text.Get(labelKey);
-        return preview.Ok ? label : label + Environment.NewLine + text.Get(preview.ReasonKey ?? UnknownReasonKey);
-    }
 }

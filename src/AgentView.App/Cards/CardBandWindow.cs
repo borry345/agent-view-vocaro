@@ -79,12 +79,6 @@ internal sealed class CardBandWindow : Window, IBandActions
         Content = _stage;
     }
 
-    internal bool AnimationRunning => false;
-
-    internal void NoteReaction()
-    {
-    }
-
     internal void ShowBand()
     {
         if (!IsVisible)

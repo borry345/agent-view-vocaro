@@ -5,9 +5,8 @@ using AgentView.Core.Types;
 namespace AgentView.App;
 
 /// <summary>
-/// Paints the bitmap part of a BandScene at art resolution: room (side walls, back wall, floor, door), furniture, bodies with
-/// their current animation frame and the sub unit number badges. Text (overlay, bubbles, HUD, captions) is drawn by
-/// the window as WPF text on top. Pixels outside the room stay transparent (click-through plan 1, M7).
+/// Paints the bitmap part of a BandScene at art resolution: room (side walls, back wall, floor, door), furniture and bodies
+/// (first animation frame). Pixels outside the room stay transparent (click-through plan 1, M7).
 /// </summary>
 internal static class BandRenderer
 {
@@ -18,15 +17,9 @@ internal static class BandRenderer
     private static readonly uint FloorLine = ArtImage.Rgb(0x96, 0x6F, 0x48);
     private static readonly uint DoorColor = ArtImage.Rgb(0x7A, 0x52, 0x34);
     private static readonly uint DoorKnob = ArtImage.Rgb(0xE0, 0xC0, 0x40);
-    private static readonly uint BadgeBack = ArtImage.Rgb(0x30, 0x30, 0x38);
-    private static readonly uint BadgeInk = ArtImage.Rgb(0xFF, 0xFF, 0xFF);
 
-    /// <summary>
-    /// Renders scene into target (resized by the caller to scene.ArtWidth x ArtHeight). Returns the frame count of every
-    /// drawn pose (input of AnimationGate).
-    /// </summary>
-    public static IReadOnlyList<int> Render(ArtImage target, BandScene scene, SpriteSheets sprites, PosesConfig poses, long tick,
-                                            int animationFps)
+    /// <summary>Renders scene into target (sized by the caller to scene.ArtWidth x ArtHeight).</summary>
+    public static void Render(ArtImage target, BandScene scene, SpriteSheets sprites, PosesConfig poses)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(scene);
@@ -43,23 +36,11 @@ internal static class BandRenderer
             }
         }
 
-        var frames = new List<int>(scene.Bodies.Count);
         foreach (SceneBody b in scene.Bodies)
         {
             SpriteSheet sheet = sprites.For(b.Placement.CharId, b.SkinId);
-            string pose = sheet.Resolve(b.Pose, poses);
-            frames.Add(sheet.FrameCount(pose));
-            sheet.DrawFrame(target, pose, sheet.FrameAt(pose, tick, animationFps), b.X, b.Y);
-            if (b.Badge is string badge)
-            {
-                int w = PixelFont.Measure(badge, 1) + 2;
-                int bx = b.X + BandMetrics.BodySize - w - 2;
-                target.Fill(bx, b.Y, w, PixelFont.GlyphHeight + 2, BadgeBack);
-                PixelFont.Draw(target, badge, bx + 1, b.Y + 1, 1, BadgeInk);
-            }
+            sheet.DrawFrame(target, sheet.Resolve(b.Pose, poses), 0, b.X, b.Y);
         }
-
-        return frames;
     }
 
     private static void DrawRoom(ArtImage t, int floorSlots)

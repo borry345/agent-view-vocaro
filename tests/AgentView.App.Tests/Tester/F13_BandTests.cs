@@ -13,7 +13,7 @@ using static AgentView.App.Tests.Fx;
 namespace AgentView.App.Tests.Tester;
 
 /// <summary>
-/// F13 band UI, logic only (no window): BodyLayout, Bubbles, BandScene, TrayNotices, UnitMenuModel. Expected bubbles come from
+/// F13 band UI, logic only (no window): BodyLayout, Bubbles, BandScene, TrayNotices. Expected bubbles come from
 /// ui.json (key "bubble.*"), state names from strings.ko.json ("state.*"), pose keys from poses.json ("states", "actions").
 /// Click-through, DPI fractions, real tray/balloon display and the mutex are not testable here (M7, M16, M20, M21).
 /// </summary>
@@ -25,8 +25,8 @@ public sealed class F13_BandTests
 
     private static JsonElement Json(string name) => JsonDocument.Parse(File.ReadAllText(DataFile(name))).RootElement.Clone();
 
-    private static BandScene Build(BandModel model, bool overlay = true, GameData? data = null) =>
-        BandScene.Build(model, data ?? Defaults, Text, overlay, null, null);
+    private static BandScene Build(BandModel model, GameData? data = null) =>
+        BandScene.Build(model, data ?? Defaults);
 
     private static IReadOnlyList<FurnitureView> Furn(params (string Iid, string Def, int Idx)[] items) =>
         items.Select(i => F(i.Iid, i.Def, i.Idx)).ToList();
@@ -42,18 +42,16 @@ public sealed class F13_BandTests
     [InlineData(UnitState.Permission, "permission")]
     [InlineData(UnitState.Humming, "humming")]
     [InlineData(UnitState.Bored, "bored")]
-    public void TA13_States_SceneBubbleAndPoseFollowTheDataFiles(UnitState state, string id)
+    public void TA13_States_BubbleAndScenePoseFollowTheDataFiles(UnitState state, string id)
     {
         JsonElement ui = Json("ui.json").GetProperty("bubble"); // ui.json bubble.<state>
         string? expectedBubble = ui.GetProperty(id).ValueKind == JsonValueKind.Null ? null : ui.GetProperty(id).GetString();
         string expectedPose = Json("poses.json").GetProperty("states").GetProperty(id).GetString()!; // poses.json states.<state>
-        string expectedStateText = Json("strings.ko.json").GetProperty("strings").GetProperty("state." + id).GetString()!; // strings state.<state>
 
-        SceneBody body = Assert.Single(Build(One(state, @"C:\src\alpha")).Bodies);
+        SceneBody body = Assert.Single(Build(One(state)).Bodies);
 
-        Assert.Equal(expectedBubble, body.Bubble);
+        Assert.Equal(expectedBubble, Bubbles.BubbleFor(state, Defaults.Ui));
         Assert.Equal(expectedPose, body.Pose);
-        Assert.Equal("alpha · " + expectedStateText, body.Overlay); // strings ui.overlay.format
     }
 
     [Fact]
@@ -66,10 +64,9 @@ public sealed class F13_BandTests
 
         Assert.True(asking.Bodies[0].X >= doorX);
         Assert.True(permission.Bodies[0].X >= doorX);
-        Assert.Equal("?", asking.Bodies[0].Bubble);
-        Assert.Equal("!", permission.Bodies[0].Bubble);
-        Assert.NotEqual(asking.Bodies[0].Bubble, permission.Bodies[0].Bubble);
-        Assert.Null(working.Bodies[0].Bubble);
+        Assert.Equal("?", Bubbles.BubbleFor(UnitState.Asking, Defaults.Ui));
+        Assert.Equal("!", Bubbles.BubbleFor(UnitState.Permission, Defaults.Ui));
+        Assert.Null(Bubbles.BubbleFor(UnitState.Working, Defaults.Ui));
         Assert.True(working.Bodies[0].X < doorX);
     }
 
@@ -81,7 +78,7 @@ public sealed class F13_BandTests
 
         Assert.Equal(BandMetrics.ZoneX(1), working.X - 4); // default desk in zone 1
         Assert.Equal("work", working.Pose);
-        Assert.Equal("~♪", humming.Bubble);
+        Assert.Equal("~♪", Bubbles.BubbleFor(UnitState.Humming, Defaults.Ui));
         Assert.Equal("hum", humming.Pose);
     }
 
@@ -90,7 +87,7 @@ public sealed class F13_BandTests
     {
         SceneBody bored = Build(One(UnitState.Bored)).Bodies[0];
 
-        Assert.Equal("…", bored.Bubble);
+        Assert.Equal("…", Bubbles.BubbleFor(UnitState.Bored, Defaults.Ui));
         Assert.Equal(BandMetrics.ZoneX(4), bored.X - 4); // default bed in zone 4 (floor index 3)
         Assert.Equal("rest", bored.Pose);
     }
@@ -105,7 +102,6 @@ public sealed class F13_BandTests
         {
             SceneBody body = Assert.Single(Build(model).Bodies);
             Assert.Equal(BandMetrics.ZoneX(4), body.X - 4);
-            Assert.Null(body.Bubble);
             Assert.Equal("sleep", body.Pose); // furniture.json bed_basic pose
         }
     }
@@ -152,60 +148,18 @@ public sealed class F13_BandTests
     // ---- Overlay (TA13-12..14) ------------------------------------------------------------------------------------
 
     [Fact]
-    public void TA13_Overlay_ShowsOnlyTheLastFolderElementAndTheDataStateName_NeverTheFullPath()
-    {
-        BandModel model = One(UnitState.Permission, @"C:\Users\someone\projects\deep\alpha-app\");
-
-        string overlay = Build(model).Bodies[0].Overlay!;
-
-        Assert.Equal("alpha-app · 허락해 주세요", overlay); // strings state.permission
-        Assert.DoesNotContain("someone", overlay);
-        Assert.DoesNotContain("\\", overlay);
-    }
-
-    [Fact]
-    public void TA13_Overlay_Off_HidesRealBodiesText_ButTheNullNameStays()
-    {
-        BandModel model = Model(new[] { R("miku", 1) }, new[] { S("s1", UnitState.Working, @"C:\a\alpha"), S("n1", UnitState.Asking, @"D:\b\beta") },
-                                new[] { A("s1", "miku"), A("n1", null, 5) });
-
-        BandScene off = Build(model, overlay: false);
-        BandScene on = Build(model, overlay: true);
-
-        Assert.Null(off.Bodies.Single(b => !b.IsNull).Overlay);
-        Assert.Equal("(미배정)", off.Bodies.Single(b => b.IsNull).Overlay); // strings null.name
-        Assert.Equal("(미배정) beta · 질문 있어요", on.Bodies.Single(b => b.IsNull).Overlay);
-    }
-
-    [Fact]
     public void TA13_NullCharacter_FollowsTheSameStateRulesAsARealOne_AndHasNoBodyWithoutSessions()
     {
         foreach (UnitState state in new[] { UnitState.Working, UnitState.Asking, UnitState.Permission, UnitState.Humming, UnitState.Bored })
         {
             SceneBody real = Build(One(state)).Bodies[0];
             BandModel nullModel = Model(Array.Empty<RosterEntry>(), new[] { S("n1", state) }, new[] { A("n1", null, 5) });
-            SceneBody nul = Build(nullModel).Bodies.Single(b => b.IsNull);
+            SceneBody nul = Build(nullModel).Bodies.Single(b => b.Placement.CharId is null);
 
-            Assert.Equal(real.Bubble, nul.Bubble);
             Assert.Equal(real.Pose, nul.Pose);
         }
 
-        Assert.DoesNotContain(Build(Model(new[] { R("miku", 1) })).Bodies, b => b.IsNull);
-    }
-
-    [Fact]
-    public void TA13_NullSubAgent_ShowsNumberBadge_RealMainHasNone()
-    {
-        BandModel model = Model(new[] { R("miku", 1) },
-                                new[] { S("n1", UnitState.Working, null, ("ag", 2, UnitState.Working)), S("s1", UnitState.Working) },
-                                new[] { A("n1", null, 5), A("s1", "miku") });
-
-        BandScene scene = Build(model);
-
-        SceneBody sub = scene.Bodies.Single(b => b.IsNull && b.Placement.UnitNumber == 2);
-        Assert.Equal("2", sub.Badge);
-        Assert.Null(scene.Bodies.Single(b => !b.IsNull).Badge);
-        Assert.Null(scene.Bodies.Single(b => b.IsNull && b.Placement.UnitNumber == 1).Badge);
+        Assert.DoesNotContain(Build(Model(new[] { R("miku", 1) })).Bodies, b => b.Placement.CharId is null);
     }
 
     // ---- Favorite slot (baseline 9, TA13-15..) -------------------------------------------------------------------
@@ -405,14 +359,14 @@ public sealed class F13_BandTests
         var assignments = new[] { A("s5", "c5"), A("s6", "c6"), A("n1", null, 5) };
         BandModel model = Model(roster, sessions, assignments, favorites: new[] { "c3" });
 
-        BandScene scene = Build(model);
+        IReadOnlyList<BodyPlacement> placed = BodyLayout.PlaceBodies(model, GradeOf1(), model.SortKey, Defaults.Furniture.Furniture, Defaults.Poses);
+        List<BodyPlacement> bodies = placed.Where(p => p.OverflowCount == 0).ToList();
 
         // Order: mains c5, c6 -> sub c6#2 -> idle favorite c3 | cut: c1, c2, c4 (idle) and the null main.
-        Assert.Equal(new[] { "c5", "c6", "c6", "c3" }, scene.Bodies.Select(b => b.Placement.CharId));
-        Assert.Equal(new[] { 1, 1, 2, 1 }, scene.Bodies.Select(b => b.Placement.UnitNumber));
-        Assert.Equal(4, scene.Overflow);
-        Assert.Equal("+4", Text.Format(UiKeys.BandOverflow, ("count", scene.Overflow.ToString())));
-        Assert.DoesNotContain(scene.Bodies, b => b.IsNull);
+        Assert.Equal(new[] { "c5", "c6", "c6", "c3" }, bodies.Select(p => p.CharId));
+        Assert.Equal(new[] { 1, 1, 2, 1 }, bodies.Select(p => p.UnitNumber));
+        Assert.Equal(4, placed.Sum(p => p.OverflowCount));
+        Assert.DoesNotContain(bodies, p => p.CharId is null);
     }
 
     [Fact]
@@ -424,11 +378,10 @@ public sealed class F13_BandTests
         BandScene scene = Build(model);
 
         Assert.Equal(new[] { "c1", "c2", null }, scene.Bodies.Select(b => b.Placement.CharId));
-        Assert.Equal(0, scene.Overflow);
         BandModel crowded = Model(new[] { R("c1", 1), R("c2", 2), R("c3", 3), R("c4", 4) }, new[] { S("n1", UnitState.Working) }, new[] { A("n1", null, 5) });
         BandScene cut = Build(crowded);
-        Assert.Equal(1, cut.Overflow);
-        Assert.DoesNotContain(cut.Bodies, b => b.IsNull);
+        Assert.Equal(4, cut.Bodies.Count);
+        Assert.DoesNotContain(cut.Bodies, b => b.Placement.CharId is null);
     }
 
     [Fact]
@@ -457,30 +410,15 @@ public sealed class F13_BandTests
 
         Assert.NotNull(typeof(ShopWindow));
         Assert.NotNull(typeof(SettingsWindow));
-        Assert.NotNull(typeof(UnitMenu));
         Assert.NotNull(typeof(InstallGuideWindow));
     }
 
     // ---- Caption ---------------------------------------------------------------------------------------------------
 
-    [Fact]
-    public void Subtitles_Show_TheCurrentSubtitleFirst_ElseTheChatLineText_ElseNothing()
-    {
-        BandModel plain = Model(new[] { R("miku", 1), R("rin", 2) });
-        var chat = new ChatLine("chat", "note", "chatter.chat.1", "miku", "rin");
-
-        Assert.Null(Build(plain).Caption);
-        Assert.Equal(Defaults.Strings.Strings["chatter.chat.1"], Build(plain with { Chat = chat }).Caption);
-        Assert.Equal("자막", Build(plain with { Chat = chat, Subtitles = new[] { "자막" } }).Caption);
-    }
-
-    // ---- Off-duty overlay through the Engine (baseline 4) --------------------------------------------------------------
-
-    private static string? MikuOverlay(G4Rig rig, GameData? data = null) =>
-        Build(rig.Engine.Snapshot(), data: data).Bodies.Single(b => b.Placement.CharId == "miku").Overlay;
+    // ---- Recently closed sessions through the Engine (baseline 4) -----------------------------------------------------
 
     [Fact]
-    public void Baseline4_ClosedBody_ShowsFolderAndOffDutyForTheDataMinutes_ThenTheOverlayIsGone()
+    public void Baseline4_ClosedSession_IsListedForTheDataMinutes_ThenGone()
     {
         Assert.Equal(10, Defaults.Timing.OffDutyCardMin); // timing.json off_duty_card_min
         using var rig = new G4Rig(G4.Save(0, "miku"));
@@ -489,19 +427,17 @@ public sealed class F13_BandTests
         long end = G4.T0 + (2 * G4.Sec);
         rig.Event("SessionEnd", "A", end);
 
-        string expected = "alpha · " + G4.Str("state.off_duty");
-        Assert.Equal(expected, MikuOverlay(rig));
-        Assert.Equal("퇴근", G4.Str("state.off_duty"));
+        Assert.Equal("miku", Assert.Single(rig.Engine.Snapshot().RecentlyClosed!).CharId);
 
         long n = Defaults.Timing.OffDutyCardMin * G4.Min;
         rig.Engine.Tick(end + n - 1, 1);
-        Assert.Equal(expected, MikuOverlay(rig));
+        Assert.Single(rig.Engine.Snapshot().RecentlyClosed!);
         rig.Engine.Tick(end + n, 2);
-        Assert.Null(MikuOverlay(rig));
+        Assert.Empty(rig.Engine.Snapshot().RecentlyClosed!);
     }
 
     [Fact]
-    public void Baseline4_OverlayMinutesComeFromData()
+    public void Baseline4_ClosedMinutesComeFromData()
     {
         GameData data = Defaults with { Timing = Defaults.Timing with { OffDutyCardMin = 2 } };
         using var rig = new G4Rig(G4.Save(0, "miku"), data);
@@ -511,9 +447,9 @@ public sealed class F13_BandTests
         rig.Event("SessionEnd", "A", end);
 
         rig.Engine.Tick(end + (2 * G4.Min) - 1, 1);
-        Assert.NotNull(MikuOverlay(rig, data));
+        Assert.Single(rig.Engine.Snapshot().RecentlyClosed!);
         rig.Engine.Tick(end + (2 * G4.Min), 2);
-        Assert.Null(MikuOverlay(rig, data));
+        Assert.Empty(rig.Engine.Snapshot().RecentlyClosed!);
     }
 
     [Fact]
@@ -534,20 +470,7 @@ public sealed class F13_BandTests
         restarted.Engine.Tick(G4.T0 + (3 * G4.Sec), 0);
 
         Assert.Empty(restarted.Engine.Snapshot().RecentlyClosed!);
-        Assert.Null(MikuOverlay(restarted));
         Assert.DoesNotContain(typeof(SaveModel).GetProperties(), p => p.Name.Contains("RecentlyClosed", StringComparison.OrdinalIgnoreCase));
-    }
-
-    [Fact]
-    public void Baseline4_NewSessionOfTheSameCharacter_ReplacesTheOffDutyLabel()
-    {
-        using var rig = new G4Rig(G4.Save(0, "miku"));
-        rig.Engine.Tick(G4.T0, 0);
-        rig.Open("A", G4.T0 + G4.Sec, @"C:\work\alpha");
-        rig.Event("SessionEnd", "A", G4.T0 + (2 * G4.Sec));
-        rig.Open("B", G4.T0 + (3 * G4.Sec), @"C:\work\beta");
-
-        Assert.Equal("beta · " + G4.Str("state.working"), MikuOverlay(rig));
     }
 
     // ---- Engine states into the scene (end to end, no window) --------------------------------------------------------
@@ -561,12 +484,12 @@ public sealed class F13_BandTests
         rig.Event("PermissionRequest", "A", G4.T0 + (2 * G4.Sec), tool: "Bash");
 
         SceneBody waiting = Build(rig.Engine.Snapshot()).Bodies.Single();
-        Assert.Equal("!", waiting.Bubble);
+        Assert.Equal(UnitState.Permission, waiting.Placement.State);
         Assert.True(waiting.X >= BandMetrics.DoorX(Build(rig.Engine.Snapshot()).FloorSlots));
 
         rig.Event("PostToolUse", "A", G4.T0 + (3 * G4.Sec), tool: "Bash");
         SceneBody back = Build(rig.Engine.Snapshot()).Bodies.Single();
-        Assert.Null(back.Bubble);
+        Assert.Equal(UnitState.Working, back.Placement.State);
         Assert.Equal("work", back.Pose);
     }
 
@@ -605,43 +528,4 @@ public sealed class F13_BandTests
 
     // ---- Unit menu (TA13-9/10) -----------------------------------------------------------------------------------------
 
-    [Fact]
-    public void Menu_SixEntriesInSpecOrder_CheerOnlyForAWorkingUnit()
-    {
-        using var rig = new G4Rig(G4.Save(1_000, "miku", "rin"));
-        rig.Engine.Tick(G4.T0, 0);
-        rig.Open("A", G4.T0 + G4.Sec);
-        BandModel model = rig.Engine.Snapshot();
-        BandScene scene = Build(model);
-
-        IReadOnlyList<MenuEntry> working = UnitMenuModel.Build(scene.Bodies.Single(b => b.Placement.CharId == "miku").Placement, model, Defaults, rig.Engine.Preview, Text);
-        IReadOnlyList<MenuEntry> resting = UnitMenuModel.Build(scene.Bodies.Single(b => b.Placement.CharId == "rin").Placement, model, Defaults, rig.Engine.Preview, Text);
-
-        MenuAction[] order = { MenuAction.Snack, MenuAction.Rename, MenuAction.Favorite, MenuAction.Pet, MenuAction.Gift, MenuAction.Cheer };
-        Assert.Equal(order, working.Select(e => e.Action));
-        Assert.Equal(order, resting.Select(e => e.Action));
-        Assert.True(working.Single(e => e.Action == MenuAction.Cheer).State.Enabled);
-        MenuEntry restCheer = resting.Single(e => e.Action == MenuAction.Cheer);
-        Assert.False(restCheer.State.Enabled);
-        Assert.False(string.IsNullOrEmpty(restCheer.State.Tooltip));
-    }
-
-    [Fact]
-    public void Menu_NullCharacterBody_HasNoMenuModel()
-    {
-        BandModel model = Model(new[] { R("miku", 1) }, new[] { S("n1", UnitState.Working) }, new[] { A("n1", null, 5) });
-        SceneBody nul = Build(model).Bodies.Single(b => b.IsNull);
-
-        Assert.Throws<ArgumentException>(() => UnitMenuModel.Build(nul.Placement, model, Defaults, _ => new TxResult(true, null, 0), Text));
-        Assert.False(BandScene.OpensMenu(nul));
-        Assert.Null(BandScene.LeftClickCommand(nul));
-    }
-
-    [Fact]
-    public void Menu_LeftClickOnARealBody_IsTalkImmediately()
-    {
-        SceneBody miku = Build(One(UnitState.Working)).Bodies[0];
-
-        Assert.Equal(new Command(CommandKinds.Talk, "miku"), BandScene.LeftClickCommand(miku));
-    }
 }

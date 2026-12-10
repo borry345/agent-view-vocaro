@@ -109,27 +109,6 @@ public sealed class F17_IdleTests
         }
     }
 
-    [Fact]
-    public void AnimationGate_RunsOnlyWhileSomeVisiblePoseHasMoreThanOneFrame()
-    {
-        MethodInfo run = Gate().GetMethod("ShouldRun", BindingFlags.Public | BindingFlags.Static)!;
-        bool Should(params int[] frames) => (bool)run.Invoke(null, new object[] { frames })!;
-
-        Assert.False(Should());
-        Assert.False(Should(1));
-        Assert.False(Should(1, 1, 1));
-        Assert.False(Should(0, 1));
-        Assert.True(Should(1, 2));
-        Assert.True(Should(4));
-        Assert.True(Should(1, 1, 3, 1));
-    }
-
-    private static Type Gate()
-    {
-        Assembly app = Assembly.Load("agentview");
-        return app.GetType("AgentView.App.AnimationGate", throwOnError: true)!;
-    }
-
     // Waits up to the window for a batch to become readable; false when the window passed without one.
     private static bool Arrives(IngestWorker worker, TimeSpan window)
     {

@@ -230,7 +230,6 @@ public partial class App : Application
         TxResult result = _engine.Command(command);
         AppLog.Write(result.Ok ? LogLevel.Info : LogLevel.Warn, LogCategory,
                      "Command " + command.Kind + (result.Ok ? " ok." : " refused: " + result.ReasonKey + "."));
-        _band?.NoteReaction();
         RefreshUi();
         return result;
     }
@@ -579,7 +578,7 @@ public partial class App : Application
     }
 
 #if DEBUG
-    // Development only (README, not compiled into Release): AGENTVIEW_DEBUG_OPEN=settings,about,shop,menu,rename,guide,onboarding
+    // Development only (README, not compiled into Release): AGENTVIEW_DEBUG_OPEN=settings,about,shop,guide,onboarding
     // opens those windows once at startup so a fake-home run exercises their construction and first layout. Each attempt is
     // logged as "Debug open: opened <name>." or with the exception type and message; rendering errors that happen later are
     // logged by the unhandled exception handler. Onboarding opens on page 1 only and installs nothing.
@@ -607,10 +606,6 @@ public partial class App : Application
 
     private void DebugOpen(string name)
     {
-        BandModel model = _engine!.Snapshot();
-        BodyPlacement? body = Core.Layout.BodyLayout
-            .PlaceBodies(model, BandScene.GradeOf(Data, model.DormGrade), model.SortKey, Data.Furniture.Furniture, Data.Poses)
-            .FirstOrDefault(p => p.OverflowCount == 0 && p.CharId is not null);
         switch (name)
         {
             case "settings":
@@ -625,13 +620,6 @@ public partial class App : Application
                     OpenShop(tab);
                 }
 
-                break;
-            case "menu":
-                new UnitMenu(this, body ?? throw new InvalidOperationException("No real body to open a menu on."), model).ShowAt(120, 400);
-                break;
-            case "rename":
-                string charId = body?.CharId ?? throw new InvalidOperationException("No real body to rename.");
-                new RenameDialog(this, charId, model.Characters?.FirstOrDefault(c => c.CharId == charId)?.DisplayName ?? charId).Show();
                 break;
             case "guide":
                 ShowGuide(_lastStatus);

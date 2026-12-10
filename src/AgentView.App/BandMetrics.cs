@@ -3,8 +3,7 @@ using System;
 namespace AgentView.App;
 
 /// <summary>
-/// Band geometry in art pixels (TECH F13) and the DPI rule: integer physical scale P = round(S x dpr), physical size =
-/// art px x P, logical size (DIU) = physical / dpr. Room = 48 px (wall 40 + floor 8) under a 24 px bubble strip.
+/// Room geometry in art pixels (TECH F13). Room = 48 px (wall 40 + floor 8) under a 24 px bubble strip.
 /// </summary>
 internal static class BandMetrics
 {
@@ -61,18 +60,4 @@ internal static class BandMetrics
 
     /// <summary>Left x of wall slot (0-based): centred over the floor zone with the same index.</summary>
     public static int WallSlotX(int index) => LeftWall + (ZoneWidth * index) + ((ZoneWidth - WallFurnitureWidth) / 2);
-
-    /// <summary>Integer physical pixels per art pixel: round(scale x dpr), at least 1.</summary>
-    public static int PhysicalScale(int scale, double dpr)
-    {
-        if (double.IsNaN(dpr) || dpr <= 0)
-        {
-            dpr = 1;
-        }
-
-        return Math.Max(1, (int)Math.Round(Math.Max(1, scale) * dpr, MidpointRounding.AwayFromZero));
-    }
-
-    /// <summary>Logical (DIU) length of artPx art pixels at physical scale p and device pixel ratio dpr.</summary>
-    public static double Logical(int artPx, int p, double dpr) => artPx * (double)p / (dpr <= 0 ? 1 : dpr);
 }

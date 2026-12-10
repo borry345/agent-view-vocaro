@@ -8,7 +8,7 @@ using Xunit;
 
 namespace AgentView.App.Tests;
 
-/// <summary>Small window-free parts: DPI metrics, string fallback, auto start value, affection bar, consent path (TA16-4 review aid).</summary>
+/// <summary>Small window-free parts: room metrics, string fallback, auto start value, affection bar, consent path (TA16-4 review aid).</summary>
 public sealed class AppLogicTests
 {
     [Fact]
@@ -16,26 +16,6 @@ public sealed class AppLogicTests
     {
         Assert.Equal(16 + (40 * 4) + 32 + 16, BandMetrics.ArtWidth(4));
         Assert.Equal(72, BandMetrics.ArtHeight);
-    }
-
-    [Theory]
-    [InlineData(3, 1.0, 3)]
-    [InlineData(3, 1.25, 4)]
-    [InlineData(3, 1.5, 5)]
-    [InlineData(2, 1.25, 3)]
-    [InlineData(4, 1.75, 7)]
-    [InlineData(2, 0, 2)]
-    public void PhysicalScale_IsRoundOfScaleTimesDpr(int scale, double dpr, int expected)
-    {
-        Assert.Equal(expected, BandMetrics.PhysicalScale(scale, dpr));
-    }
-
-    [Fact]
-    public void LogicalSize_IsPhysicalDividedByDpr()
-    {
-        int p = BandMetrics.PhysicalScale(3, 1.25);
-
-        Assert.Equal(72 * 4 / 1.25, BandMetrics.Logical(72, p, 1.25), 6);
     }
 
     [Fact]
