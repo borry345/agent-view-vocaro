@@ -277,6 +277,7 @@ public sealed class SaveStore
                 tree = SaveMigrations.Migrate(tree, _defaults);
             }
 
+            FillCwdKeys(tree);
             IReadOnlyList<DataIssue> issues = SchemaValidator.Validate(DataFiles.Save, tree);
             if (issues.Count > 0)
             {
@@ -290,6 +291,24 @@ public sealed class SaveStore
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or NotSupportedException or FormatException)
         {
             return Candidate.Invalid;
+        }
+    }
+
+    // cwd_key is optional on disk but not in the model: without this a missing key is written back as null, and the next
+    // start rejects the whole save. Saves already written that way are accepted again (F14).
+    private static void FillCwdKeys(JsonObject tree)
+    {
+        if (tree["session_links"] is not JsonObject links)
+        {
+            return;
+        }
+
+        foreach (KeyValuePair<string, JsonNode?> pair in links)
+        {
+            if (pair.Value is JsonObject link && link["cwd_key"] is null)
+            {
+                link["cwd_key"] = string.Empty;
+            }
         }
     }
 

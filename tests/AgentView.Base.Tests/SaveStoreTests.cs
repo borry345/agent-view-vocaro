@@ -97,6 +97,33 @@ public sealed class SaveStoreTests : IDisposable
         Assert.Equal("{ broken", File.ReadAllText(Path.Combine(_paths.AppDataDir, "save.corrupt-20261109-123456.json")));
     }
 
+    // cwd_key is optional in the schema: a link without it must not turn into a null that the next start rejects (F14).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SessionLinkWithoutCwdKey_SurvivesSaveAndReload(bool writtenAsNull)
+    {
+        WriteValidSave(SavePath, tree =>
+        {
+            var link = new JsonObject { ["char_id"] = "miku", ["assign_seq"] = 1 };
+            if (writtenAsNull)
+            {
+                link["cwd_key"] = null;
+            }
+
+            tree["session_links"] = new JsonObject { ["sid-1"] = link };
+        });
+
+        SaveStore store = NewStore();
+        LoadResult first = store.Load(_paths);
+        Assert.Equal(LoadStatus.Ok, first.Status);
+        Assert.Equal(string.Empty, first.Save!.SessionLinks["sid-1"].CwdKey);
+        Assert.True(store.Save(first.Save));
+
+        Assert.Equal(LoadStatus.Ok, NewStore().Load(_paths).Status);
+        Assert.Empty(CorruptFiles());
+    }
+
     [Fact]
     public void SchemaInvalidSave_ValidBak_Restores()
     {
