@@ -24,6 +24,7 @@
 
 ## Review Focus
 
+0. 효과·소리 파일이 없거나 소리 장치가 없다 → 동작만 하고 앱은 죽지 않는다. (Task 9)
 1. 캐릭터 폴더가 깨졌거나(JSON 오류, 그림 없음, 모르는 동작) 비어 있다 → 앱은 죽지 않고 그림 한 장 또는 임시 그림이 나온다. (Task 6)
 2. 최대화 창(윗변이 화면 맨 위) → 그 위에 올라가 화면 밖으로 사라지지 않는다. (Task 3)
 3. 배율 150%, 작업 표시줄이 위나 옆 → 발이 작업 영역 아래 변에 닿는다. (Task 3·6)
@@ -72,7 +73,7 @@ public void Shipped_rig_loads_with_every_desktop_motion(string id)
 ```csharp
 public sealed record DesktopConfig(int SchemaVersion, double DisplayHeight, double MarginRatio, int FramesPerSec, int SurfacePollMs,
     double WalkSpeed, double Gravity, double MaxFallSpeed, double CallSpacing, double TalkDistance,
-    IReadOnlyList<int> MoveWhileWorkingSec, int CompleteMs, int ReactMs, int WaveMs, int PetMs, int BubbleMs,
+    IReadOnlyList<int> MoveWhileWorkingSec, int CompleteMs, int ReactMs, int WaveMs, int PetMs, int BonkMs, int BubbleMs, int EffectFps, double EffectSize, double MarkSize,
     IReadOnlyDictionary<string, string> Motions, IReadOnlyList<DesktopRestAction> Rest);
 public sealed record DesktopRestAction(string Action, int Weight, IReadOnlyList<int> Sec);
 ```
@@ -90,7 +91,7 @@ public void Desktop_defaults_TA23_2()
 ```
 
 - [ ] **Step 2:** `dotnet test tests/AgentView.Base.Tests` → 컴파일 실패.
-- [ ] **Step 3: 구현.** 값: `display_height` 150, `margin_ratio` 0.35, `frames_per_sec` 30, `surface_poll_ms` 250, `walk_speed` 60, `gravity` 1600, `max_fall_speed` 1200, `call_spacing` 110, `talk_distance` 220, `move_while_working_sec` [60,180], `complete_ms` 1800, `react_ms` 900, `wave_ms` 2000, `pet_ms` 1200, `bubble_ms` 6000. `motions` 키→값: stand·walk·sit·sleep·wave·complete·carried·pet 은 같은 이름, working→floor_work, asking→question, permission→alert, landed→react, chat→talk, praise→greet, prank→laugh. `rest`(action, weight, sec): stand 4 [4,10], walk 3 [3,8], sit 2 [10,30], sleep 1 [30,90]. 스키마는 모든 키 필수, `additionalProperties: false`, 수는 0보다 큼.
+- [ ] **Step 3: 구현.** 값: `display_height` 150, `margin_ratio` 0.35, `frames_per_sec` 30, `surface_poll_ms` 250, `walk_speed` 60, `gravity` 1600, `max_fall_speed` 1200, `call_spacing` 110, `talk_distance` 220, `move_while_working_sec` [60,180], `complete_ms` 1800, `react_ms` 900, `wave_ms` 2000, `pet_ms` 1167, `bonk_ms` 3000, `bubble_ms` 6000, `effect_fps` 12, `effect_size` 70, `mark_size` 40. `motions` 키→값: stand·walk·sit·sleep·wave·complete·carried·pet 은 같은 이름, working→floor_work, asking→question, permission→alert, landed→react, bonk→bonk, chat→talk, praise→greet, prank→laugh. `rest`(action, weight, sec): stand 4 [4,10], walk 3 [3,8], sit 2 [10,30], sleep 1 [30,90]. 스키마는 모든 키 필수, `additionalProperties: false`, 수는 0보다 큼.
 - [ ] **Step 4:** 전체 빌드·테스트 통과(`data-reference`에 함께 복사된다).
 - [ ] **Step 5: Commit** `feat: add desktop mode data file`
 
@@ -163,6 +164,7 @@ public sealed class ActorBrain {
     public ActorBrain(DesktopConfig cfg, Random rng, ISet<string> calledSids);   // calledSids는 전 배우가 공유
     public BrainStep Tick(ActorInput input, BodyState body, long monoMs, DesktopBounds bounds, double callOffsetX);
     public void Pet(long monoMs);
+    public void Bonk(long monoMs);
     public void Social(string motion, bool faceLeft, long monoMs);               // Rest일 때만 받는다
     public bool Resting { get; }
 }
@@ -202,9 +204,9 @@ public sealed class ActorBrain {
 - Test: `tests/AgentView.Base.Tests/SaveStoreTests.cs`, `tests/AgentView.Band.Tests/MenuModelTests.cs`, `tests/AgentView.App.Tests/ShopContentTests.cs`
 
 **Interfaces:**
-- Produces: `bool SaveSettings.ExportDesktop`(기본 false), `bool UiConfig.ShopFurnitureTab`(기본 false), `App.ToggleDesktop()`, 문자열 `ui.tray.export_desktop`="바탕화면에 내보내기", `ui.menu.talk`="말 걸기". Desktop 메뉴 = session 그룹(`reply`, `terminal`) + actions 그룹(`talk`, `pet`)뿐. 임시 배우는 session 그룹만.
+- Produces: `bool SaveSettings.ExportDesktop`(기본 false), `bool SaveSettings.Sound`(기본 true), `bool UiConfig.ShopFurnitureTab`(기본 false), `App.ToggleDesktop()`, `App.ToggleSound()`, `ui.tray.sound`="효과음", `ui.menu.bonk`="콩 때리기", 문자열 `ui.tray.export_desktop`="바탕화면에 내보내기", `ui.menu.talk`="말 걸기". Desktop 메뉴 = session 그룹(`reply`, `terminal`) + actions 그룹(`talk`, `pet`, `bonk`)뿐. 임시 배우는 session 그룹만.
 
-- [ ] **Step 1: 실패하는 테스트** — 저장 후 다시 읽어 `Settings.ExportDesktop` 유지; `Desktop_menu_has_only_the_first_release_items`(`Ids(..,"actions") == {"talk","pet"}`, "character" 그룹 없음); `Shop_hides_the_furniture_tab`(`tab:Furniture` 버튼 없음, `Select(ShopTab.Furniture)`는 충원 탭). 기존 `Desktop_has_no_on_leave…`의 Desktop 기대값과 가구 구매 테스트(`ShopFurnitureTab = true` 데이터로)는 새 결정에 맞게 고친다.
+- [ ] **Step 1: 실패하는 테스트** — 저장 후 다시 읽어 `Settings.ExportDesktop` 유지; `Desktop_menu_has_only_the_first_release_items`(`Ids(..,"actions") == {"talk","pet","bonk"}`, "character" 그룹 없음); `Shop_hides_the_furniture_tab`(`tab:Furniture` 버튼 없음, `Select(ShopTab.Furniture)`는 충원 탭). 기존 `Desktop_has_no_on_leave…`의 Desktop 기대값과 가구 구매 테스트(`ShopFurnitureTab = true` 데이터로)는 새 결정에 맞게 고친다.
 - [ ] **Step 2:** 실패 확인.
 - [ ] **Step 3: 구현.** 트레이 항목은 `AddRunning`으로, `Checked = Settings.ExportDesktop`. 트레이 "상점"은 `ShopTab.Recruit`을 연다. `ToggleDesktop`은 `ChangeSettings`만 한다(창은 Task 8).
 - [ ] **Step 4:** 전체 빌드·테스트 통과.
@@ -308,26 +310,26 @@ internal interface IDesktopEnvironment { DesktopBounds Bounds(); double Dpr(); I
 - [ ] **Step 5: 실행 확인**(시험 프로필): 내보내기 켜기 → 걷기, 창 윗변 착지, 그 창을 옮기면 낙하, 끌기, 전체 화면 숨김, 끄기. 못 본 항목은 못 봤다고 보고한다.
 - [ ] **Step 6: Commit** `feat: desktop mode windows and interaction`
 
-### Task 9: 쓰다듬기 손과 소리 (TA23-9)
+### Task 9: 효과 그림과 소리 (TA23-9)
 
 **Files:**
-- Create: `src/AgentView.App/Desktop/{PetEffect.cs, PetSound.cs}`, `tests/AgentView.App.Tests/PetEffectTests.cs`
-- Modify: `tests/AgentView.Base.Tests/PolicyTests.cs`, `spec/F13-summary-bar.md`(101행), `tech/04-F15-privacy.md`(TA15-1 ④), `docs/open_decisions.md`
+- Create: `src/AgentView.App/Desktop/ActorEffects.cs`, `src/AgentView.App/Sounds.cs`, `src/AgentView.Core/Desktop/{EffectTimeline.cs, CallSounds.cs}`, `tests/AgentView.Band.Tests/DesktopEffectTests.cs`, `tests/AgentView.App.Tests/EffectAssetTests.cs`
+- Modify: `DesktopStage.cs`, `ActorWindow.cs`, `App.xaml.cs`, `tests/AgentView.Base.Tests/PolicyTests.cs`, `spec/F13-summary-bar.md`, `tech/04-F15-privacy.md`(TA15-1 ④), `docs/open_decisions.md`
 
 **Interfaces:**
-- Produces: `internal static IReadOnlyList<ImageSource> PetEffect.Frames(string assetsDir)`(`effects/pat/hand_*.png` 이름 순, 없으면 빈 목록), `internal static void PetSound.Play(string assetsDir)`(`sounds/pat.wav`, 없거나 실패하면 조용히).
+- Produces: `EffectTimeline.Frame(double tSec, int fps, int count, int loops)` → `int?`(끝나면 null); `EffectTimeline.Pat`/`Bonk`의 소리 시각 {0.25, 0.833}/{0.333}; `CallSounds.NewCalls(IEnumerable<string> callingSids)` → 새 호출이 있으면 true(첫 호출은 기준선이라 false); `ActorEffects.Load(string assetsDir)`; `Sounds(string assetsDir, Func<bool> enabled)`의 `Pat() Bonk() Received() Sent()`.
 
-- [ ] **Step 1: 실패하는 테스트** — `Frames`가 저장소 `assets`에서 7장, 빈 폴더에서 0장; 빈 폴더 `Play`는 예외 없음. 정책: `NoSoundApis_TA15_1`의 대상을 `f.Relative != "src/AgentView.App/Desktop/PetSound.cs"`로 좁힌다(그 파일 밖은 계속 0건).
+- [ ] **Step 1: 실패하는 테스트** — `Frame(0.25, 12, 7, 2) == 3`, `Frame(0.834, 12, 7, 2) == 3`, `Frame(1.2, 12, 7, 2) == null`, `Frame(0.334, 12, 14, 1) == 4`; `NewCalls`는 첫 번째 false, 새 sid true, 같은 sid false, 사라졌다 다시 오면 true; 저장소 `assets`에서 손 7장·방망이 14장·그림 2개, 빈 폴더에서 0이고 `Sounds`의 네 메서드가 예외 없음.
 - [ ] **Step 2:** 실패 확인.
-- [ ] **Step 3: 구현.** `System.Media.SoundPlayer`. 사용자가 누른 쓰다듬기에서만 부른다. F13 문장은 "바탕화면에서 사용자가 쓰다듬을 때의 효과음 말고는 소리를 재생하지 않아야 한다"로 바꾸고 `open_decisions.md`에 적는다. 손 그림은 `PetMs` 동안 머리 위에서 재생한다.
-- [ ] **Step 4:** 전체 통과. **Step 5: Commit** `feat: pet hand and sound`
+- [ ] **Step 3: 구현.** 소리는 `System.Windows.Media.MediaPlayer`(mp3·wav), `Sounds.cs`만 쓴다. 정책 `NoSoundApis_TA15_1`은 그 파일만 뺀다. F13 문장은 "효과음과 알림음 말고는 소리를 재생하지 않으며, 설정으로 끌 수 있어야 한다"로 바꾼다. 효과 그림은 불투명한 첫 줄로 잰 머리 위에 겹친다.
+- [ ] **Step 4:** 전체 통과. **Step 5: Commit** `feat: desktop effects and sounds`
 
 ### Task 10: 크레딧, 문서, 배포물, 화면 확인 (TA23-10, M26)
 
 **Files:**
 - Modify: `src/AgentView.Data/Default/credits.json`, `docs/reference/credits_draft.md`, `spec/F23-desktop-mode.md`, `tech/04-F23-desktop-mode.md`, `docs/open_decisions.md`, `README.md`
 
-- [ ] **Step 1: 크레딧.** 두 파일의 footer에 같은 줄을 더한다(`Credits_TextIsCopiedVerbatimFromDraft`가 확인): nokorn(https://ko-fi.com/nokorn/shop), Sound Effects Factory(https://soundeffectsfactory.com), petpet 손(https://benisland.neocities.org/petpet/), 효과 그림 일부는 GPT 이미지 생성, SkiaSharp(MIT). 먼저 draft만 고쳐 테스트 실패를 보고 `credits.json`을 맞춘다.
+- [ ] **Step 1: 크레딧.** 두 파일의 footer에 같은 줄을 더한다(`Credits_TextIsCopiedVerbatimFromDraft`가 확인): nokorn(https://ko-fi.com/nokorn/shop), Sound Effects Factory(https://soundeffectsfactory.com), petpet 손(https://benisland.neocities.org/petpet/), 효과 그림 일부는 GPT 이미지 생성, Pixabay "Bonk Sound effect"(thecoolcookie17), SkiaSharp(MIT). 먼저 draft만 고쳐 테스트 실패를 보고 `credits.json`을 맞춘다.
 - [ ] **Step 2: 문서.** F23 수용 기준을 설계대로(숙소 연출·통합 메뉴 항목·행동 데이터 `desktop.json`, "1.5차" → 첫 릴리즈), tech/04-F23을 실제 구조대로. `open_decisions.md` D44의 "커밋하지 않는다" 줄을 출처 확인·커밋 완료로 고친다. README에 `packages/`와 내보내기 토글.
 - [ ] **Step 3:** `dotnet build`·`dotnet test` 전체, `powershell -NoProfile -File publish.ps1` → `publish/agentview/`에 `assets/`, `libSkiaSharp.dll`. 게시된 exe를 시험 프로필로 켜 캐릭터가 나오는지 본다.
 - [ ] **Step 4: 화면 확인.** 배율 100%·150%에서 캐릭터 창(리그, 그림 한 장, 말풍선, 메뉴)을 캡처. 캐릭터 10개의 CPU를 1분 재서 보고(M26).
