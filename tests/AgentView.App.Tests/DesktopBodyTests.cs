@@ -1,0 +1,102 @@
+using System;
+using System.IO;
+using System.Runtime.ExceptionServices;
+using System.Threading;
+using System.Windows;
+using AgentView.App.Desktop;
+using AgentView.TestKit;
+using Xunit;
+
+namespace AgentView.App.Tests;
+
+/// <summary>TA23-6: the body is a rig when its folder loads, otherwise one picture; the caller does not care which.</summary>
+public sealed class DesktopBodyTests
+{
+    internal static void Sta(Action body)
+    {
+        ExceptionDispatchInfo? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                body();
+            }
+            catch (Exception ex)
+            {
+                failure = ExceptionDispatchInfo.Capture(ex);
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        failure?.Throw();
+    }
+
+    private static string Assets => Path.Combine(Fx.RepoRoot(), "assets");
+
+    private static ActorBody Load(string assets, string? charId, bool gray = false) =>
+        ActorBody.Load(assets, charId, "default", gray, Fx.Defaults.Desktop);
+
+    [Fact]
+    public void Foot_is_the_root_pivot_and_hair_has_room()
+    {
+        ActorLayout l = ActorLayout.For(1024, 1024, 512, 864, 150, 0.35);
+
+        Assert.Equal(l.Art.X + 75, l.FootX, 3);
+        Assert.Equal(l.Art.Y + 126.5625, l.FootY, 3);
+        Assert.True(l.Art.X >= 150 * 0.35 && l.Art.Y >= 150 * 0.35);
+        Assert.Equal((150 + (2 * 52.5), 150 + (2 * 52.5)), (l.Width, l.Height));
+    }
+
+    [Theory]
+    [InlineData("miku")]
+    [InlineData("teto")]
+    [InlineData("adachi_rei")]
+    public void Shipped_characters_are_rigs_with_a_head_inside_the_art(string id) => Sta(() =>
+    {
+        ActorBody body = Load(Assets, id);
+
+        Assert.IsType<RigBody>(body);
+        Assert.InRange(body.HeadTop, 0, body.Layout.FootY - 60);
+        body.Play("walk");
+        body.Advance(0.1, faceLeft: true);
+        body.Play("no_such_motion");
+        body.Advance(0.1, faceLeft: false);
+    });
+
+    [Fact]
+    public void Broken_rig_falls_back_to_the_picture()
+    {
+        using var temp = new TempDirectory();
+        string skin = Path.Combine(temp.Path, "characters", "x", "default");
+        Directory.CreateDirectory(Path.Combine(skin, "rig"));
+        File.WriteAllText(Path.Combine(skin, "rig", "character.json"), "{");
+        File.Copy(Path.Combine(Assets, "characters", "miku", "default", "portrait.png"), Path.Combine(skin, "portrait.png"));
+
+        Sta(() => Assert.True(Assert.IsType<PictureBody>(Load(temp.Path, "x")).HasPicture));
+    }
+
+    [Fact]
+    public void Nothing_or_a_broken_picture_gives_the_placeholder()
+    {
+        using var temp = new TempDirectory();
+        string skin = Path.Combine(temp.Path, "characters", "y", "default");
+        Directory.CreateDirectory(skin);
+        File.WriteAllText(Path.Combine(skin, "body.png"), "not a png");
+
+        Sta(() =>
+        {
+            Assert.False(Assert.IsType<PictureBody>(Load(temp.Path, "y")).HasPicture);
+            Assert.False(Assert.IsType<PictureBody>(Load(temp.Path, null, gray: true)).HasPicture);
+        });
+    }
+
+    [Fact]
+    public void Picture_motions_move_only_when_they_should()
+    {
+        Assert.Equal((0d, 0d), PictureMotion.At("stand", 0.3));
+        Assert.True(PictureMotion.At("walk", 0.2).OffsetY < 0);
+        Assert.NotEqual(0, PictureMotion.At("carried", 0.2).AngleDeg);
+        Assert.NotEqual(0, PictureMotion.At("question", 0.1).AngleDeg);
+    }
+}
