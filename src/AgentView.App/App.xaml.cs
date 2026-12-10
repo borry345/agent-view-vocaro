@@ -85,9 +85,6 @@ public partial class App : Application
     /// <summary>The only clock of the UI.</summary>
     internal SystemClock Clock => _clock;
 
-    /// <summary>User data files that were not applied (F20).</summary>
-    internal IReadOnlyList<DataIssue> DataIssues { get; private set; } = Array.Empty<DataIssue>();
-
     /// <summary>True once Engine exists (after onboarding).</summary>
     internal bool IsRunning => _engine is not null;
 
@@ -130,11 +127,12 @@ public partial class App : Application
         SessionEnding += (_, _) => ExitApp();
         DispatcherUnhandledException += OnUnhandledException;
 
+        IReadOnlyList<DataIssue> loadIssues;
         try
         {
             (GameData data, IReadOnlyList<DataIssue> issues) = GameDataLoader.Load(_paths.DataOverrideDir);
             _data = data;
-            DataIssues = issues;
+            loadIssues = issues;
         }
         catch (InvalidDataException ex)
         {
@@ -145,18 +143,18 @@ public partial class App : Application
         }
 
         _text = new UiText(Data.Strings);
-        AppLog.Write(LogLevel.Info, LogCategory, "Data loaded; user data issues: " + DataIssues.Count + ".");
+        AppLog.Write(LogLevel.Info, LogCategory, "Data loaded; user data issues: " + loadIssues.Count + ".");
         _tray = new TrayIcon(this);
-        foreach (DataIssue di in DataIssues)
+        foreach (DataIssue di in loadIssues)
         {
-            _issues.Raise(Core.Issues.AppIssueKind.DataFile, "ui.issue.data_file",
-                          new[] { new KeyValuePair<string, string>("file", di.FileName), new KeyValuePair<string, string>("path", di.FirstErrorPath) },
-                          _clock.WallMs());
-        }
+            var args = new List<KeyValuePair<string, string>> { new("file", di.FileName), new("path", di.FirstErrorPath) };
+            if (di.PeerFileName is not null)
+            {
+                args.Add(new("peer", di.PeerFileName));
+            }
 
-        if (DataIssues.Count > 0)
-        {
-            _tray.Balloon(string.Join(Environment.NewLine, DataIssues.Select(IssueText)));
+            _issues.Raise(Core.Issues.AppIssueKind.DataFile, di.PeerFileName is null ? IssueList.DataFileKey : IssueList.DataFilePeerKey,
+                          args, _clock.WallMs());
         }
 
         _store = new SaveStore(_clock, new FileMover(), 100, Data.Ui.SaveDefaults);
@@ -169,19 +167,12 @@ public partial class App : Application
             return;
         }
 
-        if (loaded.Status == LoadStatus.Restored && loaded.NoticeKey is not null)
-        {
-            _tray.Balloon(Text.Get(loaded.NoticeKey));
-        }
-        else if (loaded.Status == LoadStatus.Fresh && loaded.NoticeKey is not null)
-        {
-            NoticeDialog.ShowModal(this, Text.Get(loaded.NoticeKey));
-        }
-
+        // A first run is Fresh without a notice; only damaged files are an issue.
         if (loaded.NoticeKey is not null && loaded.Status is LoadStatus.Restored or LoadStatus.Fresh)
         {
-            _issues.Raise(Core.Issues.AppIssueKind.SaveLoad, "ui.issue.save_load",
-                          new[] { new KeyValuePair<string, string>("status", loaded.Status.ToString()) }, _clock.WallMs());
+            _issues.Raise(Core.Issues.AppIssueKind.SaveLoad,
+                          loaded.Status == LoadStatus.Restored ? IssueList.SaveRestoredKey : IssueList.SaveFreshKey,
+                          Array.Empty<KeyValuePair<string, string>>(), _clock.WallMs());
         }
 
         _save = loaded.Save ?? FreshSave();
@@ -207,13 +198,95 @@ public partial class App : Application
         }
     }
 
-    /// <summary>Text of one data issue (F20 notice).</summary>
-    internal string IssueText(DataIssue issue) => issue.PeerFileName is null
-        ? Text.Format("data.issue.notice", ("file", issue.FileName), ("path", issue.FirstErrorPath))
-        : Text.Format("data.issue.notice_peer", ("file", issue.FileName), ("path", issue.FirstErrorPath), ("peer", issue.PeerFileName));
-
     /// <summary>Unresolved app issues (R43): the HUD warning count.</summary>
     internal int UnresolvedIssues => _issues.UnresolvedCount;
+
+    /// <summary>The issue ledger as info tab rows.</summary>
+    internal IReadOnlyList<IssueRow> IssueRows() => IssueList.Rows(_issues.Items, Text, TimeZoneInfo.Local);
+
+    /// <summary>Changes with every ledger change (the settings window redraws its list).</summary>
+    internal long IssueVersion => _issues.Version;
+
+    /// <summary>True while sessions older than the hook install are not seen (F16 info line).</summary>
+    internal bool PreInstallHint => _engine?.Snapshot().HookSilence?.PreInstallHint ?? false;
+
+    /// <summary>Runs OpenFolder, Retry or RestoreDefault of one issue (the hook actions belong to the settings window).
+    /// False when nothing could be done.</summary>
+    internal bool RunIssueAction(string id, Core.Issues.IssueAction action)
+    {
+        Core.Issues.AppIssue? issue = _issues.Items.FirstOrDefault(i => i.Id == id && !i.Resolved);
+        if (issue is null)
+        {
+            return false;
+        }
+
+        long now = _clock.WallMs();
+        switch (action)
+        {
+            case Core.Issues.IssueAction.OpenFolder:
+                bool data = issue.Kind == Core.Issues.AppIssueKind.DataFile;
+                if (!OpenFolder(data ? PathsOrThrow.DataOverrideDir : PathsOrThrow.AppDataDir))
+                {
+                    return false;
+                }
+
+                // A load problem is information only: the damaged files are already kept.
+                if (issue.Kind == Core.Issues.AppIssueKind.SaveLoad)
+                {
+                    _issues.Resolve(id, now);
+                }
+
+                break;
+            case Core.Issues.IssueAction.Retry:
+                _scheduler?.FlushNow();
+                if (_scheduler is null || _scheduler.LastSaveFailed)
+                {
+                    return false;
+                }
+
+                _issues.ResolveKind(Core.Issues.AppIssueKind.SaveWrite, now);
+                break;
+            case Core.Issues.IssueAction.RestoreDefault:
+                string file = issue.SummaryArgs.First(a => a.Key == "file").Value;
+                if (!IssueList.DisableUserFile(PathsOrThrow.DataOverrideDir, file, TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeMilliseconds(now), TimeZoneInfo.Local).DateTime))
+                {
+                    return false;
+                }
+
+                foreach (Core.Issues.AppIssue same in _issues.Items.Where(i => i.Kind == Core.Issues.AppIssueKind.DataFile
+                                                                             && i.SummaryArgs.Any(a => a.Key == "file" && a.Value == file)))
+                {
+                    _issues.Resolve(same.Id, now);
+                }
+
+                break;
+            default:
+                return false;
+        }
+
+        RefreshUi();
+        return true;
+    }
+
+    /// <summary>Opens the log folder in Explorer (info tab).</summary>
+    internal bool OpenLogFolder() => OpenFolder(PathsOrThrow.LogDir);
+
+    // The path itself is never logged.
+    private static bool OpenFolder(string dir)
+    {
+        try
+        {
+            Directory.CreateDirectory(dir);
+            using System.Diagnostics.Process? process = System.Diagnostics.Process.Start("explorer.exe", "\"" + dir + "\"");
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            AppLog.Write(LogLevel.Warn, LogCategory, "Opening a folder failed: " + ex.GetType().Name + ".");
+            return false;
+        }
+    }
+
 
     /// <summary>Current snapshot (Engine.Snapshot), or null before onboarding completes.</summary>
     internal BandModel? Snapshot() => _engine?.Snapshot();
@@ -462,6 +535,7 @@ public partial class App : Application
         }
 
         _tray?.SetBadge(TrayNotices.Badge(model, hidden, Data.Ui));
+        _settings?.RefreshIssues();
         _band?.Render(model);
         _shop?.Refresh();
     }
@@ -535,7 +609,7 @@ public partial class App : Application
         }
 
         _scheduler = new SaveScheduler(() => _store!.Save(save), _clock, Data.Timing.Save.DebounceSec * 1_000L,
-                                       Math.Max(Data.Timing.Save.DebounceSec, Data.Timing.Save.MaxDelaySec) * 1_000L, OnSaveFailed,
+                                       Math.Max(Data.Timing.Save.DebounceSec, Data.Timing.Save.MaxDelaySec) * 1_000L,
                                        retryMs: Data.Timing.Save.RetrySec * 1_000L);
         _engine = new Engine(Data, save, paths, _eventReader, _scanner, _scheduler, Random.Shared);
         _engine.SetHookInstalledAt(save.Hook.InstalledAtMs > 0 ? save.Hook.InstalledAtMs : null);
@@ -805,6 +879,7 @@ public partial class App : Application
             }
         }
 
+        Core.Issues.AppIssueSync.InstallCheck(_issues, HookInstaller.IsBroken(status), _clock.WallMs());
         _guide?.SetStatus(status);
         _settings?.SetHookStatus(status);
     }
@@ -836,11 +911,6 @@ public partial class App : Application
         string state = Text.Get("state." + Core.Layout.Bubbles.StateId(notice.State));
         return Text.Format(UiKeys.TrayNotice, ("char", name),
                            ("unit", notice.UnitNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("state", state));
-    }
-
-    private void OnSaveFailed()
-    {
-        _tray?.Balloon(Text.Get(UiKeys.TraySaveFailed));
     }
 
     private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

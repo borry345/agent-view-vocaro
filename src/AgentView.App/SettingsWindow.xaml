@@ -28,10 +28,13 @@
     <TabItem x:Name="AboutTab">
       <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="12">
+          <TextBlock x:Name="IssuesTitle" FontWeight="SemiBold" Margin="0,0,0,4" />
+          <TextBlock x:Name="PreInstallText" TextWrapping="Wrap" Margin="0,0,0,6" />
+          <StackPanel x:Name="IssuesPanel" Margin="0,0,0,6" />
+          <TextBlock x:Name="IssueResultText" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,6" />
+          <Button x:Name="LogFolderButton" HorizontalAlignment="Left" MinWidth="120" Padding="8,3" Margin="0,0,0,10" />
           <StackPanel x:Name="CreditsPanel" />
           <TextBlock x:Name="DataOverrideNotice" TextWrapping="Wrap" Margin="0,6,0,10" />
-          <TextBlock x:Name="DataIssuesTitle" FontWeight="SemiBold" Margin="0,0,0,4" />
-          <StackPanel x:Name="DataIssuesPanel" Margin="0,0,0,10" />
           <TextBlock x:Name="AboutUninstallNotice" TextWrapping="Wrap" Foreground="#FF7A4A20" />
         </StackPanel>
       </ScrollViewer>

@@ -14,7 +14,7 @@ public static class AppIssueSync
     /// <summary>Summary key: a finished tool had no matching hook event.</summary>
     public const string HookSilentActivity = "ui.issue.hook_silent_activity";
 
-    /// <summary>Summary key: sessions started before the install are not seen (hint to reinstall).</summary>
+    /// <summary>Summary key: the install check found the hooks broken.</summary>
     public const string HookSilentInstall = "ui.issue.hook_silent_install";
 
     private static readonly IReadOnlyList<KeyValuePair<string, string>> NoArgs = Array.Empty<KeyValuePair<string, string>>();
@@ -25,7 +25,13 @@ public static class AppIssueSync
         ArgumentNullException.ThrowIfNull(book);
         Apply(book, HookSilentHandshake, view?.Handshake ?? false, nowMs);
         Apply(book, HookSilentActivity, view?.Activity ?? false, nowMs);
-        Apply(book, HookSilentInstall, view?.PreInstallHint ?? false, nowMs);
+    }
+
+    /// <summary>F16 install check: raised while the hooks are broken (HookInstaller.IsBroken), resolved otherwise.</summary>
+    public static void InstallCheck(AppIssueBook book, bool broken, long nowMs)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        Apply(book, HookSilentInstall, broken, nowMs);
     }
 
     private static void Apply(AppIssueBook book, string key, bool active, long nowMs)

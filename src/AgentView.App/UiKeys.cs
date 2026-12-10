@@ -3,7 +3,7 @@ namespace AgentView.App;
 /// <summary>
 /// strings.ko.json keys introduced by the UI (I5). Until the data owner adds them, UiText shows the key itself.
 /// Existing keys used directly elsewhere: state.*, null.name, currency.format, onboarding.*, ui.sort.*, save.notice.*,
-/// data.issue.*, install.*, tx.* and the other ReasonKey values, char.*.name, furniture.*.name, item.*.name, cheer.not_working.
+/// install.*, tx.* and the other ReasonKey values, char.*.name, furniture.*.name, item.*.name, cheer.not_working.
 /// </summary>
 internal static class UiKeys
 {
@@ -48,9 +48,6 @@ internal static class UiKeys
 
     /// <summary>"{char} {unit}호기 · {state}".</summary>
     public const string TrayNotice = "ui.tray.notice";
-
-    /// <summary>Save write failure notice.</summary>
-    public const string TraySaveFailed = "ui.tray.save_failed";
 
     /// <summary>Unit menu: snack.</summary>
     public const string MenuSnack = "ui.menu.snack";
@@ -199,11 +196,23 @@ internal static class UiKeys
     /// <summary>Data override location notice (F20).</summary>
     public const string SettingsDataOverrideNotice = "ui.settings.data_override_notice";
 
-    /// <summary>Data issues heading.</summary>
-    public const string SettingsDataIssues = "ui.settings.data_issues";
+    /// <summary>App issue list heading (info tab).</summary>
+    public const string IssueListTitle = "ui.issue.list_title";
 
-    /// <summary>No data issues.</summary>
-    public const string SettingsNoDataIssues = "ui.settings.no_data_issues";
+    /// <summary>No app issues.</summary>
+    public const string IssueNone = "ui.issue.none";
+
+    /// <summary>Mark of a resolved issue.</summary>
+    public const string IssueResolved = "ui.issue.resolved";
+
+    /// <summary>Open the log folder button.</summary>
+    public const string IssueOpenLog = "ui.issue.open_log";
+
+    /// <summary>An issue action did not work.</summary>
+    public const string IssueActionFailed = "ui.issue.action_failed";
+
+    /// <summary>Sessions started before the hook install are not seen (F16).</summary>
+    public const string IssuePreInstallHint = "ui.issue.pre_install_hint";
 
     /// <summary>Shop title.</summary>
     public const string ShopTitle = "ui.shop.title";
