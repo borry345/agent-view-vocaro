@@ -120,3 +120,8 @@
 - `App`이 `AppIssueBook`을 하나 갖는다. 올리는 곳: 시작 때 사용자 데이터 문제(`data_file`), 저장 복구·새로 시작(`save_load`), 매 게임 틱의 저장 실패(`save_write`, `LastSaveFailed`가 풀리면 해제), 훅 침묵 판정(`AppIssueSync.HookSilence`, 켜지면 올리고 꺼지면 해제). HUD 경고 수는 `UnresolvedCount`다.
 - `⚠` 칩을 누르면 설정 창(정보 탭)을 열고, `◂N` 칩을 누르면 접은 카드를 모두 펼친다(TA13-27). 칩 클릭은 단위 테스트가 없고(WPF 창 안), 스크린샷으로도 확인하지 않았다.
 - **아직 안 한 것:** 이상 요약 키(`ui.issue.*`)의 표시 문구와 설정 창 정보 탭의 목록·동작 버튼(폴더 열기, 기본값 복원, 다시 시도, 훅 다시 설치)은 만들지 않았다. 지금은 수만 센다.
+
+## 훅 NativeAOT 실측 (2026-12-10, M14)
+- `dotnet publish`(AOT)가 이 PC에서 성공했다. `agentview-hook.exe` 2.5MB, 테스트 프로필에서 `PostToolUse` 30회: 첫 실행 96ms, 중앙값 30ms. 방식은 1안(NativeAOT)을 유지한다.
+- `publish.ps1`은 이 PC의 PowerShell 실행 정책 때문에 바로 실행되지 않았다. 정책을 우회하지 않고 훅 게시 명령만 직접 실행했다. 앱 게시(단일 파일)는 이번에 확인하지 않았다.
+- `host_pid`는 창이 없는 백그라운드 셸에서 돌려 null이었다(조상 사슬 8개는 기록됨). 실제 터미널(Windows Terminal·VS Code·conhost)에서의 값과 터미널 앞으로 가져오기는 미확인(M25).
