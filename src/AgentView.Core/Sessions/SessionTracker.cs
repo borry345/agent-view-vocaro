@@ -23,6 +23,10 @@ public sealed class SessionTracker
     private const string ActionTurnEndError = "turn_end_error";
     private const string NoKey = "";
 
+    // AskUserQuestion also raises PermissionRequest; that hook line opens a question, not an approval (tech 04-F01).
+    private const string AskTool = "AskUserQuestion";
+    private const string HookAskKey = "hook";
+
     private readonly IReadOnlyList<HookRule> _rules;
     private readonly HashSet<string> _ignoredSessionIds;
     private readonly long _thresholdMs;
@@ -325,6 +329,11 @@ public sealed class SessionTracker
             return;
         }
 
+        if (sig.Kind == SignalKind.AskClose)
+        {
+            entry.OpenAsks.Remove(HookAskKey);
+        }
+
         entry.LastEventTs = Math.Max(entry.LastEventTs, sig.Ts);
         switch (sig.Kind)
         {
@@ -454,12 +463,33 @@ public sealed class SessionTracker
                 entry.LastActivityTs = Math.Max(entry.LastActivityTs, ev.Ts);
                 DropDeferredStop(entry, ev.Ts);
                 entry.PendingTurnEndTs = null;
-                entry.Permissions.Add(ev.Tool);
-                SetMain(entry, UnitState.Permission, ev.Ts, changes);
+                if (ev.Tool == AskTool)
+                {
+                    entry.OpenAsks.Add(HookAskKey);
+                    if (entry.Main != UnitState.Permission)
+                    {
+                        SetMain(entry, UnitState.Asking, ev.Ts, changes);
+                    }
+                }
+                else
+                {
+                    entry.Permissions.Add(ev.Tool);
+                    SetMain(entry, UnitState.Permission, ev.Ts, changes);
+                }
+
                 changes.Add(new SessionChange(ChangeKind.FirstWait, entry.Sid, null, ev.Ts));
                 break;
             case ActionPermissionClose:
-                if (entry.Permissions.Remove(ev.Tool))
+                if (ev.Tool == AskTool && entry.OpenAsks.Count > 0)
+                {
+                    entry.OpenAsks.Clear();
+                    entry.LastActivityTs = Math.Max(entry.LastActivityTs, ev.Ts);
+                    if (entry.Main == UnitState.Asking && entry.Permissions.Count == 0)
+                    {
+                        SetMain(entry, UnitState.Working, ev.Ts, changes);
+                    }
+                }
+                else if (entry.Permissions.Remove(ev.Tool))
                 {
                     entry.LastActivityTs = Math.Max(entry.LastActivityTs, ev.Ts);
                     if (entry.Main == UnitState.Permission && entry.Permissions.Count == 0)

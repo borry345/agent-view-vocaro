@@ -83,6 +83,9 @@ public static class ResponseModel
             Math.Max(0, (nowMs - since) / 60_000), sid.Length <= SidPrefix ? sid : sid.Substring(0, SidPrefix), sid, inputs.SessionTokens,
             unit?.AgentType, unit?.UnitNumber, kind, inputs.PendingTool ?? inputs.Pending?.Tool, inputs.Pending?.Summary, question?.Text, options,
             buttons, state switch { ResponseState.Expired => "ui.response.expired", ResponseState.Handled => "ui.response.handled", _ => null },
-            inputs.Pending?.DeadlineMs);
+            inputs.Pending?.DeadlineMs)
+        {
+            MoreQuestions = ask?.Questions.Skip(1).ToList() ?? new List<AskQuestion>(),
+        };
     }
 }

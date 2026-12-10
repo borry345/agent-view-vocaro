@@ -58,9 +58,11 @@ public sealed class ResponseModelTests
     {
         ResponseView perm = ResponseModel.Build(Target(), null, Inputs(l2: false), Now);
         Assert.Equal(new[] { "terminal" }, perm.Buttons.Select(b => b.Id).ToArray());
-        var ask = new AskContent("s", null, "t", new[] { new AskQuestion("Which?", new[] { "A", "B" }) });
+        var ask = new AskContent("s", null, "t", new[] { new AskQuestion("Which?", new[] { "A", "B" }), new AskQuestion("Then?", new[] { "C" }) });
         ResponseView q = ResponseModel.Build(Target(UnitState.Asking), null, Inputs(ask: ask, l2: false), Now);
         Assert.Equal(new[] { "answer_in_terminal" }, q.Buttons.Select(b => b.Id).ToArray());
+        AskQuestion more = Assert.Single(q.MoreQuestions);
+        Assert.Equal("Then?", more.Text);
     }
 
     [Fact]

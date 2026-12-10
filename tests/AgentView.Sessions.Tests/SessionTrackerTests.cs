@@ -168,6 +168,45 @@ public sealed class SessionTrackerTests
         Assert.Equal(UnitState.Permission, tracker.MainState(S));
     }
 
+    // ---- AskUserQuestion also fires PermissionRequest: it is a question, not an approval (tech 04-F01 "?" two sources) ----
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R1_04_AskUserQuestionPermissionRequest_IsAsking(bool transcriptFirst)
+    {
+        SessionTracker tracker = Tracker();
+        tracker.Live(Ev("PreToolUse", S, T0));
+        if (transcriptFirst)
+        {
+            tracker.LiveSig(Sig(SignalKind.AskOpen, S, T0 + 1, reference: "tu1"));
+        }
+
+        tracker.Live(Ev("PermissionRequest", S, T0 + 2, tool: "AskUserQuestion"));
+        if (!transcriptFirst)
+        {
+            Assert.Equal(UnitState.Asking, tracker.MainState(S));
+            tracker.LiveSig(Sig(SignalKind.AskOpen, S, T0 + 3, reference: "tu1"));
+        }
+
+        Assert.Equal(UnitState.Asking, tracker.MainState(S));
+
+        tracker.LiveSig(Sig(SignalKind.AskClose, S, T0 + 4, reference: "tu1"));
+
+        Assert.Equal(UnitState.Working, tracker.MainState(S));
+    }
+
+    [Fact]
+    public void R1_05_AskUserQuestionPostToolUse_ReturnsToWorking()
+    {
+        SessionTracker tracker = Tracker();
+        tracker.Live(Ev("PermissionRequest", S, T0, tool: "AskUserQuestion"));
+
+        tracker.Live(Ev("PostToolUse", S, T0 + 1, tool: "AskUserQuestion"));
+
+        Assert.Equal(UnitState.Working, tracker.MainState(S));
+    }
+
     // ---- R1 row 5: asking + ask_close -> working when the multiset is empty ----
 
     [Fact]

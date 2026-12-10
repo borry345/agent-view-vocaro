@@ -28,4 +28,8 @@ public sealed record ResponseButton(string Id, bool Enabled);
 public sealed record ResponseView(ResponseState State, string Name, bool NameIsNull, string? Folder, long StayMinutes, string SidShort, string Sid,
                                   long SessionTokens, string? Requester, int? RequesterNumber, string Kind, string? Tool, string? Summary,
                                   string? Question, IReadOnlyList<string> Options, IReadOnlyList<ResponseButton> Buttons, string? NoticeKey,
-                                  long? DeadlineMs);
+                                  long? DeadlineMs)
+{
+    /// <summary>The questions after the first one of the same AskUserQuestion call.</summary>
+    public IReadOnlyList<AskQuestion> MoreQuestions { get; init; } = System.Array.Empty<AskQuestion>();
+}

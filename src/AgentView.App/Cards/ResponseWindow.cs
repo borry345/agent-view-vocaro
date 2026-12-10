@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -73,7 +75,8 @@ internal sealed class ResponseWindow : Window
                 ? _text.Get("ui.response.permission_request").Replace("{tool}", v.Tool, StringComparison.Ordinal)
                 : v.Summary);
 
-        string key = string.Join("\u001f", head, detail, body, string.Join("\u001e", v.Options), v.NoticeKey,
+        string key = string.Join("\u001f", head, detail, body, string.Join("\u001e", v.Options),
+                                 string.Join("\u001e", v.MoreQuestions.Select(q => q.Text + "\u001d" + string.Join("\u001d", q.Options))), v.NoticeKey,
                                  string.Join("\u001e", v.Buttons));
         if (key == _shown)
         {
@@ -95,17 +98,11 @@ internal sealed class ResponseWindow : Window
             content.Children.Add(Line(body, 13, CardBandStyle.Text));
         }
 
-        foreach (string option in v.Options)
+        AddOptions(content, v.Options);
+        foreach (AskQuestion more in v.MoreQuestions)
         {
-            content.Children.Add(new Border
-            {
-                BorderBrush = CardBandStyle.Ring,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(5),
-                Padding = new Thickness(10, 3, 10, 3),
-                Margin = new Thickness(0, 6, 0, 0),
-                Child = Line(option, 13, CardBandStyle.Text),
-            });
+            content.Children.Add(Line(more.Text, 13, CardBandStyle.Text, new Thickness(0, 12, 0, 0)));
+            AddOptions(content, more.Options);
         }
 
         if (v.NoticeKey is not null)
@@ -126,6 +123,22 @@ internal sealed class ResponseWindow : Window
         all.Children.Add(content);
         all.Width = ContentWidth;
         Content = all;
+    }
+
+    private static void AddOptions(Panel content, IReadOnlyList<string> options)
+    {
+        foreach (string option in options)
+        {
+            content.Children.Add(new Border
+            {
+                BorderBrush = CardBandStyle.Ring,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(10, 3, 10, 3),
+                Margin = new Thickness(0, 6, 0, 0),
+                Child = Line(option, 13, CardBandStyle.Text),
+            });
+        }
     }
 
     private Button Button(ResponseButton b)
