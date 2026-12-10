@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "desktop.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "display_height": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "margin_ratio": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "frames_per_sec": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "surface_poll_ms": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "walk_speed": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "gravity": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "max_fall_speed": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "call_spacing": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "talk_distance": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "move_while_working_sec": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "complete_ms": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "react_ms": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "wave_ms": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pet_ms": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "bonk_ms": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "bubble_ms": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "effect_fps": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "effect_size": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "mark_size": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "motions": {
+      "type": "object",
+      "properties": {
+        "stand": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "walk": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "sit": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "sleep": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "wave": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "complete": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "carried": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "pet": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "bonk": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "working": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "asking": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "permission": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "landed": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "chat": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "praise": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "prank": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        }
+      },
+      "required": [
+        "stand",
+        "walk",
+        "sit",
+        "sleep",
+        "wave",
+        "complete",
+        "carried",
+        "pet",
+        "bonk",
+        "working",
+        "asking",
+        "permission",
+        "landed",
+        "chat",
+        "praise",
+        "prank"
+      ],
+      "additionalProperties": false
+    },
+    "rest": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "stand",
+              "walk",
+              "sit",
+              "sleep"
+            ]
+          },
+          "weight": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sec": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "required": [
+          "action",
+          "weight",
+          "sec"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "display_height",
+    "margin_ratio",
+    "frames_per_sec",
+    "surface_poll_ms",
+    "walk_speed",
+    "gravity",
+    "max_fall_speed",
+    "call_spacing",
+    "talk_distance",
+    "move_while_working_sec",
+    "complete_ms",
+    "react_ms",
+    "wave_ms",
+    "pet_ms",
+    "bonk_ms",
+    "bubble_ms",
+    "effect_fps",
+    "effect_size",
+    "mark_size",
+    "motions",
+    "rest"
+  ],
+  "additionalProperties": false
+}

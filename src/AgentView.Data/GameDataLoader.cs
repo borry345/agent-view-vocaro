@@ -163,7 +163,8 @@ public static class GameDataLoader
             Get<PosesConfig>(files, DataFiles.Poses),
             Get<UiConfig>(files, DataFiles.Ui),
             Get<CreditsData>(files, DataFiles.Credits),
-            Get<BadgesConfig>(files, DataFiles.Badges));
+            Get<BadgesConfig>(files, DataFiles.Badges),
+            Get<DesktopConfig>(files, DataFiles.Desktop));
     }
 
     private static T Get<T>(Dictionary<string, JsonNode> files, string name)
@@ -195,6 +196,7 @@ public static class GameDataLoader
             DataFiles.Ui => Get<UiConfig>(single, name),
             DataFiles.Credits => Get<CreditsData>(single, name),
             DataFiles.Badges => Get<BadgesConfig>(single, name),
+            DataFiles.Desktop => Get<DesktopConfig>(single, name),
             _ => throw new InvalidOperationException("Unknown data file " + name + "."),
         };
     }
