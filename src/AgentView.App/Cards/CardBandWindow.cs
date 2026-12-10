@@ -31,6 +31,7 @@ internal sealed class CardBandWindow : Window, IBandActions
     private bool _tuckLoaded;
     private BandModel? _model;
     private ResponseWindow? _response;
+    private Point? _replyAnchor;
     private int? _responsePid;
     private string? _replySid;
     private string? _replyAid;
@@ -294,17 +295,25 @@ internal sealed class CardBandWindow : Window, IBandActions
 
     // ---- IBandActions ------------------------------------------------------------------------------------------------
 
-    public void Reply(string sid, string? aid)
+    public void Reply(string sid, string? aid) => Reply(sid, aid, null);
+
+    /// <summary>The reply window beside a screen point (a desktop character) or, without one, beside the card.</summary>
+    internal void Reply(string sid, string? aid, Point? anchorPx)
     {
         _replySid = sid;
         _replyAid = aid;
+        _replyAnchor = anchorPx;
         _response?.Close();
         ShowReply();
     }
 
+    /// <summary>Looked up among all members, so a hidden, tucked or overflowing card can still be answered.</summary>
+    internal static SessionCard? ReplyCard(BandCards cards, string sid) =>
+        (cards.Members ?? cards.Visible).FirstOrDefault(c => c.Sid == sid);
+
     private void ShowReply()
     {
-        SessionCard? card = _replySid is null ? null : _cards?.Visible.FirstOrDefault(c => c.Sid == _replySid);
+        SessionCard? card = _replySid is null || _cards is null ? null : ReplyCard(_cards, _replySid);
         if (card is null || _model is null)
         {
             _response?.Close();
@@ -341,7 +350,8 @@ internal sealed class CardBandWindow : Window, IBandActions
         window.Opacity = 0;
         window.Show();
         System.Drawing.Rectangle wa = CurrentScreen().WorkingArea;
-        Point at = anchor is { IsVisible: true } ? anchor.PointToScreen(default) : new Point(wa.Right, CurrentBottom() - (window.ActualHeight * _dpr));
+        Point at = _replyAnchor
+            ?? (anchor is { IsVisible: true } ? anchor.PointToScreen(default) : new Point(wa.Right, CurrentBottom() - (window.ActualHeight * _dpr)));
         Rect r = ReplyPlacement.Place(new Rect(at.X, at.Y, 0, 0), window.ActualWidth * _dpr, window.ActualHeight * _dpr,
                                       new Rect(wa.X, wa.Y, wa.Width, wa.Height), 8 * _dpr);
         NativeMethods.SetWindowPos(new WindowInteropHelper(window).Handle, IntPtr.Zero, (int)Math.Round(r.X), (int)Math.Round(r.Y), 0, 0,

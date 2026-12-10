@@ -27,7 +27,7 @@ namespace AgentView.App;
 /// -> IngestWorker + UI consumer loop -> band -> 1 s DispatcherTimer. The UI draws Engine.Snapshot() and calls
 /// Engine.Command() only; game rules stay in Core. ShutdownMode is OnExplicitShutdown: closing windows never ends the app.
 /// </summary>
-public partial class App : Application
+public partial class App : Application, Desktop.IDesktopActions
 {
     /// <summary>Logger category of the UI (5c).</summary>
     internal const string LogCategory = "Ui";
@@ -63,6 +63,7 @@ public partial class App : Application
     private DispatcherTimer? _tick;
     private TrayIcon? _tray;
     private Cards.CardBandWindow? _band;
+    private Desktop.DesktopStage? _desktop;
     private OnboardingWindow? _onboarding;
     private InstallGuideWindow? _guide;
     private SettingsWindow? _settings;
@@ -528,6 +529,7 @@ public partial class App : Application
         _tick?.Stop();
         _worker?.Stop();
         _scheduler?.FlushNow();
+        _desktop?.Dispose();
         _tray?.Dispose();
         _single?.Dispose();
         AppLog.Write(LogLevel.Info, LogCategory, "Exit.");
@@ -551,6 +553,36 @@ public partial class App : Application
         _settings?.RefreshIssues();
         _band?.Render(model);
         _shop?.Refresh();
+        RefreshDesktop(model);
+    }
+
+    private void RefreshDesktop(BandModel model)
+    {
+        bool on = _gateOpen && Settings.ExportDesktop;
+        if (on && _desktop is null)
+        {
+            _desktop = new Desktop.DesktopStage(Data, Text, _clock, Path.Combine(AppContext.BaseDirectory, "assets"), this,
+                new Desktop.SystemDesktop(), new Random());
+        }
+
+        _desktop?.SetActive(on);
+        _desktop?.Apply(model);
+    }
+
+    void Desktop.IDesktopActions.Talk(string charId) => Interact(CommandKinds.Talk, charId);
+
+    void Desktop.IDesktopActions.Pet(string charId) => Interact(CommandKinds.Pet, charId);
+
+    void Desktop.IDesktopActions.Reply(string sid, string? aid, Point screenPx) => _band?.Reply(sid, aid, screenPx);
+
+    void Desktop.IDesktopActions.OpenTerminal(int pid) => _band?.OpenTerminal(pid);
+
+    /// <summary>Runs a talk or pet command and lets the character say the answer (or why not).</summary>
+    private void Interact(string kind, string charId)
+    {
+        TxResult result = RunCommand(new Command(kind, charId));
+        Reaction? reaction = result.Ok ? Snapshot()?.LastReaction : null;
+        _desktop?.Say(charId, reaction is null ? ResultText(result) : Text.Get(reaction.LineKey));
     }
 
     /// <summary>Hook status name for display (one literal UiKeys constant per R11 value).</summary>
@@ -831,6 +863,7 @@ public partial class App : Application
         _engine.GateClosed(_clock.WallMs());
         _gateOpen = false;
         _band?.Hide();
+        _desktop?.SetActive(false);
         AppLog.Write(LogLevel.Warn, LogCategory, "Hook gate closed: " + status + ".");
         ShowGuide(status);
     }
