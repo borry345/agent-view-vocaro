@@ -33,6 +33,11 @@
     <ProjectReference Include="..\AgentView.Installer\AgentView.Installer.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Rigged desktop characters (F23); brings SkiaSharp. Local file in packages\ (nuget.config). -->
+    <PackageReference Include="ChibiRig.Wpf" />
+  </ItemGroup>
+
   <!--
     The installer registers <app folder>\hook\agentview-hook.exe (F16). publish.ps1 publishes the hook there itself; a plain
     build gets the framework dependent hook output copied to the same place, so a dev run never registers a missing exe.

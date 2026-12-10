@@ -38,6 +38,7 @@
 | `xunit` | 단위 테스트 프레임워크 | `tests/*` 전부 | MSTest·NUnit(PM 확정 xUnit) |
 | `xunit.runner.visualstudio` | `dotnet test`에서 xUnit 테스트 실행 | `tests/*` 전부 | 없음(xUnit 실행에 필요) |
 | `Microsoft.NET.Test.Sdk` | `dotnet test` 테스트 호스트 | `tests/*` 전부 | 없음(필요) |
+| `ChibiRig.Wpf` **0.2.0**(+ `ChibiRig.Runtime` 0.2.0, `SkiaSharp` 3.119.4가 함께 들어온다. MIT)(2026-12-11 사용자 결정) | 바탕화면 모드의 리그 캐릭터 재생(F23). nuget.org가 아니라 저장소 `packages/`의 파일(`nuget.config`) | `AgentView.App` | 소스 복사(두 벌), 스프라이트 시트로 굽기(캐릭터마다 단계·용량) |
 | (암묵) `Microsoft.DotNet.ILCompiler` + `runtime.win-x64.Microsoft.DotNet.ILCompiler` | `PublishAot=true` 시 SDK가 자동으로 받는 AOT 컴파일러 팩 | `AgentView.Hook`(publish 때만) | 2안(AOT 없이 단일 파일). SDK가 restore 때 자동으로 받는 것으로 알고 있음 — M14에서 실제로 받아지는지 확인. `PackageReference`에는 적지 않는다(Hook "패키지 0" 규칙은 소스 의존 기준) |
 | (암묵) win-x64 런타임 팩(`Microsoft.NETCore.App.Runtime.win-x64`, `Microsoft.WindowsDesktop.App.Runtime.win-x64`) | 자체 포함 publish(앱, 훅 2안) | `AgentView.App`, `AgentView.Hook`(2안) | 프레임워크 의존 배포(사용자에게 .NET 8 Desktop Runtime 설치 요구). M22 |
 

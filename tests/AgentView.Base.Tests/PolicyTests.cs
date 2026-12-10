@@ -27,13 +27,14 @@ public sealed class PolicyTests
         new("AgentView.Installer", "net8.0", false, false, new[] { "AgentView.Core", "AgentView.Save" }, Array.Empty<string>()),
         new("AgentView.Hook", "net8.0", false, false, Array.Empty<string>(), Array.Empty<string>()),
         new("AgentView.App", "net8.0-windows", true, true,
-            new[] { "AgentView.Core", "AgentView.Data", "AgentView.Ingest", "AgentView.Save", "AgentView.Installer" }, Array.Empty<string>()),
+            new[] { "AgentView.Core", "AgentView.Data", "AgentView.Ingest", "AgentView.Save", "AgentView.Installer" }, new[] { "ChibiRig.Wpf" }),
     };
 
     // TECH_SPEC 5b approved packages; null version = any version.
     private static readonly Dictionary<string, string?> ApprovedPackages = new(StringComparer.Ordinal)
     {
         ["JsonSchema.Net"] = "8.0.5",
+        ["ChibiRig.Wpf"] = "0.2.0",
         ["xunit"] = null,
         ["xunit.runner.visualstudio"] = null,
         ["Microsoft.NET.Test.Sdk"] = null,
