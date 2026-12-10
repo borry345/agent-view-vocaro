@@ -59,7 +59,7 @@
 
   <ItemGroup>
     <!-- Sprite and UI assets are copied next to the exe as assets\ (F13 sprite layout). Missing PNGs fall back to runtime placeholders. -->
-    <Content Include="Assets\**\*" Exclude="Assets\**\.gitkeep" Link="assets\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\..\assets\**\*" Exclude="..\..\assets\**\.gitkeep" Link="assets\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
