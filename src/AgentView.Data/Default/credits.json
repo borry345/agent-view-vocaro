@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "notice": {
-    "ko": "본 소프트웨어는 개인이 제작한 비영리 팬 애플리케이션이며, 각 캐릭터의 권리자와 무관한 비공식 작품입니다.\n등장하는 도트 스프라이트와 대사는 모두 제작자가 자체 창작한 2차 창작물이며, 공식 일러스트·로고·음성은 사용하지 않았습니다.",
-    "en": "This is an unofficial, non-commercial fan-made application. All sprites and dialogue are original fan works."
+    "ko": "본 소프트웨어는 개인이 제작한 비영리 팬 애플리케이션이며, 각 캐릭터의 권리자와 무관한 비공식 작품입니다.\n캐릭터 그림에는 생성형 AI로 만든 것이 포함되며, 대사는 제작자가 창작한 2차 창작물입니다. 공식 일러스트·로고·음성은 사용하지 않았습니다.",
+    "en": "This is an unofficial, non-commercial fan-made application. Some character art is AI-generated; dialogue is original fan work."
   },
   "groups": [
     {
