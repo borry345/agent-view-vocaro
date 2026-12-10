@@ -12,7 +12,7 @@ internal sealed class SpeechBubble : Border
     {
         TextWrapping = TextWrapping.Wrap,
         TextAlignment = TextAlignment.Center,
-        MaxWidth = 180,
+        MaxWidth = 220,
         FontSize = 13,
         Foreground = new SolidColorBrush(Color.FromRgb(0x2A, 0x21, 0x18)),
     };

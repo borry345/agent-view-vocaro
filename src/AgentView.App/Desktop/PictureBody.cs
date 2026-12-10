@@ -48,6 +48,9 @@ internal sealed class PictureBody : ActorBody
 
     internal override ActorLayout Layout { get; }
 
+    // The placeholder disc fills only the lower part of its square.
+    internal override double HeadTop => HasPicture ? Layout.Art.Y : Layout.Art.Y + (Layout.Art.Height * 0.45);
+
     internal static PictureBody Load(string? skinDir, string? charId, bool gray, DesktopConfig cfg)
     {
         ImageSource? picture = null;
@@ -113,16 +116,16 @@ internal sealed class PictureBody : ActorBody
 
         Color color = gray ? Color.FromRgb(0x8A, 0x8A, 0x8A) : Colors[(int)((uint)hash % Colors.Length)];
         var grid = new Grid();
-        grid.Children.Add(new Ellipse { Fill = new SolidColorBrush(color), Width = height * 0.7, Height = height * 0.7, VerticalAlignment = VerticalAlignment.Bottom });
+        grid.Children.Add(new Ellipse { Fill = new SolidColorBrush(color), Width = height * 0.55, Height = height * 0.55, VerticalAlignment = VerticalAlignment.Bottom });
         grid.Children.Add(new TextBlock
         {
             Text = string.IsNullOrEmpty(charId) ? "?" : charId[..1].ToUpperInvariant(),
-            FontSize = height * 0.3,
+            FontSize = height * 0.24,
             FontWeight = FontWeights.Bold,
             Foreground = Brushes.White,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Bottom,
-            Margin = new Thickness(0, 0, 0, height * 0.14),
+            Margin = new Thickness(0, 0, 0, height * 0.11),
         });
         return grid;
     }
