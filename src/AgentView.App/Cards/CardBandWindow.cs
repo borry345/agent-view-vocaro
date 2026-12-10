@@ -298,6 +298,7 @@ internal sealed class CardBandWindow : Window, IBandActions
     {
         _replySid = sid;
         _replyAid = aid;
+        _response?.Close();
         ShowReply();
     }
 
@@ -314,13 +315,62 @@ internal sealed class CardBandWindow : Window, IBandActions
         {
             _response?.Close();
             _responsePid = card.HostPid;
-            _response = new ResponseWindow(_host.Text, card.HostPid, OpenTerminal);
-            _response.Closed += (_, _) => _response = null;
+            var opened = new ResponseWindow(_host.Text, card.HostPid, OpenTerminal);
+            opened.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(_response, opened))
+                {
+                    _response = null;
+                }
+            };
+            _response = opened;
         }
 
-        long now = _host.Clock.WallMs();
-        var inputs = new ResponseInputs(card.Label, 0, null, null, null, false);
-        _response.Show(ResponseModel.Build(MenuTarget.From(card), _replyAid, inputs, now));
+        _response.Apply(ReplyContent.For(card, _replyAid, _model, _host.Text, _host.Clock.WallMs()), card.Label);
+        if (!_response.IsVisible)
+        {
+            OpenBeside(_response, card);
+        }
+    }
+
+    /// <summary>F22: left of the clicked card, inside the screen. Activated so that Esc and a click elsewhere reach it.</summary>
+    private void OpenBeside(ResponseWindow window, SessionCard card)
+    {
+        FrameworkElement? anchor = FindCard(_stage, card.Sid);
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Opacity = 0;
+        window.Show();
+        System.Drawing.Rectangle wa = CurrentScreen().WorkingArea;
+        Point at = anchor is { IsVisible: true } ? anchor.PointToScreen(default) : new Point(wa.Right, CurrentBottom() - (window.ActualHeight * _dpr));
+        Rect r = ReplyPlacement.Place(new Rect(at.X, at.Y, 0, 0), window.ActualWidth * _dpr, window.ActualHeight * _dpr,
+                                      new Rect(wa.X, wa.Y, wa.Width, wa.Height), 8 * _dpr);
+        NativeMethods.SetWindowPos(new WindowInteropHelper(window).Handle, IntPtr.Zero, (int)Math.Round(r.X), (int)Math.Round(r.Y), 0, 0,
+                                   NativeMethods.SwpNoZOrder | SwpNoSize);
+        window.Opacity = 1;
+        window.Activate();
+    }
+
+    private const uint SwpNoSize = 0x0001;
+
+    private static FrameworkElement? FindCard(DependencyObject root, string? sid)
+    {
+        foreach (object child in LogicalTreeHelper.GetChildren(root))
+        {
+            if (child is FrameworkElement fe)
+            {
+                if (fe is { Uid: "card", Tag: SessionCard c } && c.Sid == sid)
+                {
+                    return fe;
+                }
+
+                if (FindCard(fe, sid) is { } deeper)
+                {
+                    return deeper;
+                }
+            }
+        }
+
+        return null;
     }
 
     public void OpenTerminal(int pid)
@@ -575,7 +625,7 @@ internal sealed class CardBandWindow : Window, IBandActions
         menu.Items.Add(Item(t.Get(UiKeys.TraySettings), () => _host.OpenSettings(false)));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item(t.Get(UiKeys.TrayHideBand), () => _host.ToggleBandHidden()));
-        return menu;
+        return DarkMenu.Apply(menu);
     }
 
     private static MenuItem Item(string header, Action click)

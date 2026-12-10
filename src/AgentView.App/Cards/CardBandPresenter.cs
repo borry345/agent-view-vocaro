@@ -65,7 +65,46 @@ internal static class CardBandPresenter
             card.ContextMenu = Menu(model1, model, text, actions);
         }
 
+        foreach (FrameworkElement row in Descendants(band).Where(e => e.Uid == "subagent_row"))
+        {
+            WireRow(row, actions);
+        }
+
         return new Built(cards, band);
+    }
+
+    /// <summary>F22: a tree row has no menu. Right click = its session's terminal, left click = its own request if it calls.</summary>
+    private static void WireRow(FrameworkElement row, IBandActions actions)
+    {
+        var data = (SubagentRow)row.Tag;
+        DependencyObject? node = row;
+        while (node is FrameworkElement { Uid: not "card" } element)
+        {
+            node = element.Parent;
+        }
+
+        if (node is not FrameworkElement { Tag: SessionCard card })
+        {
+            return;
+        }
+
+        row.MouseRightButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            if (card.HostPid is { } pid)
+            {
+                actions.OpenTerminal(pid);
+            }
+        };
+        row.ContextMenuOpening += (_, e) => e.Handled = true;
+        row.MouseLeftButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            if (data.Calling && card.Sid is { } sid)
+            {
+                actions.Reply(sid, data.Aid);
+            }
+        };
     }
 
     private static ToolTip Tooltip(TooltipView view)
@@ -130,14 +169,23 @@ internal static class CardBandPresenter
 
             foreach (Core.Types.MenuItem item in group.Items)
             {
-                string header = item.Id == "header" ? card.Label : text.Get(item.LabelKey);
+                string header = item.Id == "header" ? Title(card, text) : text.Get(item.LabelKey);
                 var entry = new MenuItem { Header = header, Tag = item.Id, IsEnabled = item.Enabled && item.Selectable };
                 entry.Click += (_, _) => Run(item.Id, card, actions);
                 menu.Items.Add(entry);
             }
         }
 
-        return menu;
+        // F22: Enter runs the first live item ("reply" while calling), so it starts focused.
+        menu.Opened += (_, _) => menu.Items.OfType<MenuItem>().FirstOrDefault(i => (string)i.Tag == spec.DefaultItemId)?.Focus();
+        return DarkMenu.Apply(menu);
+    }
+
+    private static string Title(SessionCard card, UiText text)
+    {
+        string state = text.Get(card.State is { } s ? "state." + Bubbles.StateId(s) : "state.idle");
+        string title = card.Label + " · " + state;
+        return card.IsNull ? text.Get("null.name") + " " + title : title;
     }
 
     private static void Run(string id, SessionCard card, IBandActions actions)

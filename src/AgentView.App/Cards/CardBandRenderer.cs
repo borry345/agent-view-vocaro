@@ -180,7 +180,7 @@ internal static class CardBandRenderer
                 RowDot.Error => ("✕", CardBandStyle.Error),
                 _ => ("●", CardBandStyle.Info),
             };
-            var line = new DockPanel { Uid = "subagent_row", Margin = new Thickness(0, 1, 0, 1) };
+            var line = new DockPanel { Uid = "subagent_row", Tag = row, Background = Brushes.Transparent, Margin = new Thickness(0, 1, 0, 1) };
             line.Children.Add(new TextBlock { Text = mark, Foreground = color, FontSize = 10, Width = 14 });
             line.Children.Add(new TextBlock
             {
