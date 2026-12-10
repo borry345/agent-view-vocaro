@@ -26,3 +26,11 @@ This is an unofficial, non-commercial fan-made application. Some character art i
 キャラクター/音源使用ガイドライン：https://mechanicalgirl.jp/guidelines/
 
 本アプリは各権利者の公式製品・公認作品ではありません。キャラクター部分は上記各ガイドラインの範囲でのみ利用でき、本アプリの配布をもって第三者へ再許諾するものではありません。
+
+■ 素材・ライブラリ / Assets and libraries
+Bonk effect: nokorn (https://ko-fi.com/nokorn/shop)
+Bonk sound: "Bonk Sound effect" by thecoolcookie17 (Pixabay)
+Pat sound: Sound Effects Factory (https://soundeffectsfactory.com)
+Pat hand: petpet (https://benisland.neocities.org/petpet/)
+"?" and "!" effect art: AI-generated (GPT)
+Character animation: chibi-rig / SkiaSharp (MIT License, includes Skia)

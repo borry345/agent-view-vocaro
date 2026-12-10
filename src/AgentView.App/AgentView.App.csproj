@@ -65,6 +65,8 @@
   <ItemGroup>
     <!-- Sprite and UI assets are copied next to the exe as assets\ (F13 sprite layout). Missing PNGs fall back to runtime placeholders. -->
     <Content Include="..\..\assets\**\*" Exclude="..\..\assets\**\.gitkeep" Link="assets\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Source and terms not confirmed yet (assets\CREDITS.md): used in dev runs, left out of the distribution. -->
+    <Content Update="..\..\assets\sounds\Message*.mp3" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
 </Project>

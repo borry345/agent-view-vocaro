@@ -11,5 +11,6 @@
 | sounds/pat.wav | Sound Effects Factory "Squeaky Dog Toy Sound Effect" (https://soundeffectsfactory.com). 이용 약관상 사이트 표기 필요, 원본 파일 재배포 금지 | 앞부분만 잘라 씀 |
 | effects/pat/ | petpet 손 그림 (https://benisland.neocities.org/petpet/). 작가·라이선스 표기 없음. 비상업 배포에 널리 쓰인다는 판단으로 사용자가 넣기로 함. 권리자가 요청하면 바꾼다 | 이름만 바꿈 |
 | effects/question_mark.png, effects/lightning.png | 사용자가 GPT 이미지 생성으로 만듦 | 이름만 바꿈 |
+| sounds/Message Sent.mp3, sounds/Message Receive.mp3 | 사용자가 넣음. 출처·배포 조건 확인 전 — 커밋·배포하지 않는다 | 없음 |
 
 각 캐릭터 가이드라인의 AI 생성물 취급은 확인 전이다(ART_SPEC §9-2). 배포 전에 확인한다.

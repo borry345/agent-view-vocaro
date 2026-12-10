@@ -38,6 +38,8 @@ Claude Code 세션이 일하는 모습을 바탕화면의 가로 띠(기숙사 �
 ## 개발 실행
 
 - 요구: .NET 8 SDK. 빌드: `dotnet build AgentView.sln`
+- 리그 캐릭터 라이브러리(chibi-rig)는 `packages/`의 파일을 씁니다(`nuget.config`).
+- 바탕화면 캐릭터는 트레이 "바탕화면에 내보내기"로 켜고, 소리는 "효과음"으로 끕니다. 속도·크기는 `desktop.json`입니다.
 - 빌드하면 훅 exe가 앱 폴더의 `hook\`에 복사됩니다. 다른 위치의 훅을 쓰려면 환경 변수 `AGENTVIEW_HOOK_DIR`를 지정합니다(그 폴더의 `agentview-hook.exe`를 훅 명령에 씀).
   예: `dotnet build src/AgentView.Hook --output <고정 폴더>` 후 `AGENTVIEW_HOOK_DIR=<고정 폴더>`로 앱 실행.
 - 실제 프로필을 건드리지 않고 시험하려면 `APPDATA`·`LOCALAPPDATA`·`USERPROFILE`을 시험용 폴더로 바꿔 실행합니다.

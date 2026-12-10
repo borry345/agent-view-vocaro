@@ -16,3 +16,11 @@
   밀어내지 않는다 ⑤ 행동 후보는 데이터 `behavior.json` `modes.*.desktop` 열(가구 없음 — 작업 = 바닥에 앉아 노트북, 여가·배회·휴식 = 걷기·창 가장자리 앉기·추상 대화)(GAME_DESIGN §6).
 - **새 실측**: M26(아래 6.2) — 창 가장자리 탐지 정확도(다양한 앱·DPI·가상 데스크톱), 전체 화면 감지, 소형 창 N개(명단 최대 10)의 유휴 CPU([1.5차] 상한 — 6.4 P16과 같은 방식).
 
+### F23 구현 (2026-12-11, 첫 릴리즈 — 위 초안과 다르면 이 절이 이긴다)
+
+- 설계: `docs/superpowers/specs/2026-12-11-desktop-mode-design.md`. 숙소 연출과 가구는 숙소 창 때 만든다.
+- `Core/Desktop`: `SurfaceMap`(표면), `BodyPhysics`(중력·걷기·끌기), `ActorRoster`(띠 카드 → 나오는 캐릭터), `ActorBrain`(동작), `EffectTimeline`·`SoundCues`.
+- `App/Desktop`: `DesktopStage`(타이머·창·조작), `ActorWindow`, `RigBody`(chibi-rig 0.2.0)·`PictureBody`, `SpeechBubble`, `ActorEffects`. `App/Sounds.cs`, `App/Win32/WindowTops.cs`.
+- 설정값: `Default/desktop.json`. 세이브: `settings.export_desktop`(처음 끔), `settings.sound`(처음 켬).
+- 행동 후보는 `behavior.json`이 아니라 `desktop.json`의 `rest`다.
+- TA23-1~9: 리그 로드, 데이터, 표면·물리, 행동, 메뉴·설정, 몸, 창 탐지, 창·조작, 효과·소리 — 각 `Desktop*Tests`·`RigAssetTests`·`WindowTopsTests`·`EffectAssetTests`.
