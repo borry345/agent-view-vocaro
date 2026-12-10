@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -14,7 +14,8 @@ namespace AgentView.App.Cards;
 internal static class PortraitImages
 {
     private static readonly string[] Files = { "G41_S.png", "Galil_S.png" };
-    private static readonly Dictionary<string, Brush?> Cache = new(StringComparer.Ordinal);
+    // Brushes are frozen, so any UI thread (tests run several) may share them; the dictionary must allow that.
+    private static readonly ConcurrentDictionary<string, Brush?> Cache = new(StringComparer.Ordinal);
     private static string? _dir;
     private static bool _searched;
 
@@ -51,14 +52,7 @@ internal static class PortraitImages
     private static Brush? Cached(string path, bool gray)
     {
         string key = path + (gray ? "|gray" : string.Empty);
-        if (Cache.TryGetValue(key, out Brush? cached))
-        {
-            return cached;
-        }
-
-        Brush? made = Load(path, gray);
-        Cache[key] = made;
-        return made;
+        return Cache.GetOrAdd(key, _ => Load(path, gray));
     }
 
     private static Brush? Load(string path, bool gray)
