@@ -9,8 +9,8 @@ namespace AgentView.App;
 /// <summary>
 /// Tray icon (F13): WinForms NotifyIcon + ContextMenuStrip (issues when any, shop, dorm, recruit, settings, about,
 /// hide/show band, exit).
-/// Left click and balloon click bring the band back; the icon switches to a "?"/"!" badge (R20 bubble text) while hidden units
-/// wait. Events arrive on the UI thread; WPF windows are reached through the App methods. Balloon behaviour on Windows 11 is M20.
+/// Left click brings the band back; while hidden the icon carries a warning/"!"/"?" badge (TrayNotices). Events arrive on the UI
+/// thread; WPF windows are reached through the App methods. No OS notification is shown (R13-46).
 /// </summary>
 internal sealed class TrayIcon : IDisposable
 {
@@ -64,7 +64,6 @@ internal sealed class TrayIcon : IDisposable
                 _host.ShowBandFromTray();
             }
         };
-        _icon.BalloonTipClicked += (_, _) => _host.ShowBandFromTray();
         SetRunning(false);
     }
 
@@ -77,18 +76,7 @@ internal sealed class TrayIcon : IDisposable
         }
     }
 
-    /// <summary>Shows a balloon / system notification with text (never a folder name, R12).</summary>
-    public void Balloon(string text)
-    {
-        if (_disposed || string.IsNullOrEmpty(text))
-        {
-            return;
-        }
-
-        _icon.ShowBalloonTip(5000, _host.Text.Get(UiKeys.TrayTooltip), text, WinForms.ToolTipIcon.Info);
-    }
-
-    /// <summary>Switches the icon to the badge text ("?", "!") or back to the plain icon (null).</summary>
+    /// <summary>Switches the icon to the badge ("?", "!", TrayNotices.Warning) or back to the plain icon (null).</summary>
     public void SetBadge(string? badge)
     {
         if (_disposed || badge == _badge)
@@ -139,8 +127,18 @@ internal sealed class TrayIcon : IDisposable
             return cached;
         }
 
-        Size size = WinForms.SystemInformation.SmallIconSize;
-        using var bitmap = new Bitmap(Math.Max(16, size.Width), Math.Max(16, size.Height));
+        using Bitmap bitmap = Draw(badge, WinForms.SystemInformation.SmallIconSize);
+        IntPtr handle = bitmap.GetHicon();
+        _handles.Add(handle);
+        Icon icon = Icon.FromHandle(handle);
+        _icons[key] = icon;
+        return icon;
+    }
+
+    /// <summary>The code-drawn icon picture for a badge (null = plain), at least 16×16.</summary>
+    internal static Bitmap Draw(string? badge, Size size)
+    {
+        var bitmap = new Bitmap(Math.Max(16, size.Width), Math.Max(16, size.Height));
         using (Graphics g = Graphics.FromImage(bitmap))
         {
             g.Clear(Color.Transparent);
@@ -148,7 +146,16 @@ internal sealed class TrayIcon : IDisposable
             using var wall = new SolidBrush(Color.FromArgb(0xE8, 0xDF, 0xD0));
             g.FillRectangle(wall, 0, 2, bitmap.Width, bitmap.Height - 4);
             g.FillRectangle(room, 0, bitmap.Height - 6, bitmap.Width, 4);
-            if (badge is not null)
+            if (badge == TrayNotices.Warning)
+            {
+                // A triangle, so an app problem reads differently from the round "!" of a waiting permission.
+                float w = bitmap.Width, h = bitmap.Height;
+                g.FillPolygon(Brushes.Gold, new[] { new PointF(w / 2, 0), new PointF(w - 1, h - 1), new PointF(0, h - 1) });
+                using var font = new Font(FontFamily.GenericSansSerif, h * 0.55f, FontStyle.Bold, GraphicsUnit.Pixel);
+                using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Far };
+                g.DrawString("!", font, Brushes.Black, new RectangleF(0, 0, w, h), format);
+            }
+            else if (badge is not null)
             {
                 using var back = new SolidBrush(badge.Contains('!', StringComparison.Ordinal) ? Color.Firebrick : Color.DarkOrange);
                 using var font = new Font(FontFamily.GenericSansSerif, bitmap.Height * 0.55f, FontStyle.Bold, GraphicsUnit.Pixel);
@@ -158,11 +165,7 @@ internal sealed class TrayIcon : IDisposable
             }
         }
 
-        IntPtr handle = bitmap.GetHicon();
-        _handles.Add(handle);
-        Icon icon = Icon.FromHandle(handle);
-        _icons[key] = icon;
-        return icon;
+        return bitmap;
     }
 
     private static string Truncate(string text, int max) => text.Length <= max ? text : text[..max];

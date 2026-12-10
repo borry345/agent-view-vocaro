@@ -13,7 +13,7 @@ using static AgentView.App.Tests.Fx;
 namespace AgentView.App.Tests.Tester;
 
 /// <summary>
-/// F13 band UI, logic only (no window): BodyLayout, Bubbles, BandScene, TrayNotices. Expected bubbles come from
+/// F13 band UI, logic only (no window): BodyLayout, Bubbles, BandScene, the tray badge. Expected bubbles come from
 /// ui.json (key "bubble.*"), state names from strings.ko.json ("state.*"), pose keys from poses.json ("states", "actions").
 /// Click-through, DPI fractions, real tray/balloon display and the mutex are not testable here (M7, M16, M20, M21).
 /// </summary>
@@ -498,22 +498,11 @@ public sealed class F13_BandTests
     [Fact]
     public void Tray_WhileHidden_TheBadgeStaysForEveryUpdate_AndIsGoneOnceTheBandIsShownAgain()
     {
-        var notices = new TrayNotices();
         BandModel waiting = Model(new[] { R("miku", 1) }, new[] { S("s1", UnitState.Asking, @"C:\secret\proj") }, new[] { A("s1", "miku") });
 
-        Assert.Single(notices.Update(waiting, bandHidden: true));
-        Assert.Empty(notices.Update(waiting, bandHidden: true)); // notified once per entry
-        Assert.Equal("?", TrayNotices.Badge(waiting, true, Defaults.Ui)); // but the badge persists while hidden
-        Assert.Equal("?", TrayNotices.Badge(waiting, true, Defaults.Ui));
-        Assert.Null(TrayNotices.Badge(waiting, false, Defaults.Ui));
-    }
-
-    [Fact]
-    public void Tray_NoticeCarriesNoFolderNameOrPath()
-    {
-        Assert.DoesNotContain(typeof(TrayNotice).GetProperties(), p => p.Name.Contains("Cwd", StringComparison.OrdinalIgnoreCase)
-                                                                      || p.Name.Contains("Folder", StringComparison.OrdinalIgnoreCase)
-                                                                      || p.Name.Contains("Path", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("?", TrayNotices.Badge(waiting, true, 0, Defaults.Ui));
+        Assert.Equal("?", TrayNotices.Badge(waiting, true, 0, Defaults.Ui));
+        Assert.Null(TrayNotices.Badge(waiting, false, 0, Defaults.Ui));
     }
 
     [Fact]
@@ -523,7 +512,7 @@ public sealed class F13_BandTests
                                new[] { S("s1", UnitState.Asking), S("s2", UnitState.Permission) },
                                new[] { A("s1", "miku"), A("s2", "rin") });
 
-        Assert.Equal("!", TrayNotices.Badge(both, true, Defaults.Ui));
+        Assert.Equal("!", TrayNotices.Badge(both, true, 0, Defaults.Ui));
     }
 
     // ---- Unit menu (TA13-9/10) -----------------------------------------------------------------------------------------

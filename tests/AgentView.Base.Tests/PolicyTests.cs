@@ -50,6 +50,10 @@ public sealed class PolicyTests
         @"\bSystem\s*\.\s*Media\b|\b(SoundPlayer|SystemSounds|MediaPlayer|MediaElement)\b|\bNAudio\b",
         RegexOptions.CultureInvariant);
 
+    private static readonly Regex OsNotificationPattern = new(
+        @"\b(ShowBalloonTip|BalloonTipClicked|BalloonTipText|ToastNotification\w*|Balloon)\b|\bWindows\s*\.\s*UI\s*\.\s*Notifications\b",
+        RegexOptions.CultureInvariant);
+
     private static readonly Regex ClockPattern = new(
         @"\bDateTime\s*\.\s*(Now|UtcNow|Today)\b|\bDateTimeOffset\s*\.\s*(Now|UtcNow)\b|\bStopwatch\b|\bEnvironment\s*\.\s*TickCount(64)?\b",
         RegexOptions.CultureInvariant);
@@ -160,6 +164,12 @@ public sealed class PolicyTests
     public void NoSoundApis_TA15_1()
     {
         Assert.Empty(CodeViolations(SoundPattern, _ => true));
+    }
+
+    [Fact]
+    public void NoOsNotificationApis_TA13_26()
+    {
+        Assert.Empty(CodeViolations(OsNotificationPattern, _ => true));
     }
 
     [Fact]

@@ -46,9 +46,6 @@ internal static class UiKeys
     /// <summary>Tray tooltip.</summary>
     public const string TrayTooltip = "ui.tray.tooltip";
 
-    /// <summary>"{char} {unit}호기 · {state}".</summary>
-    public const string TrayNotice = "ui.tray.notice";
-
     /// <summary>Unit menu: snack.</summary>
     public const string MenuSnack = "ui.menu.snack";
 

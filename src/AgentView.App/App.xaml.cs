@@ -40,7 +40,6 @@ public partial class App : Application
     private static readonly TimeSpan SelfTestTimeout = TimeSpan.FromSeconds(3);
 
     private readonly SystemClock _clock = new();
-    private readonly TrayNotices _notices = new();
     private SingleInstance? _single;
     private Paths? _paths;
     private GameData? _data;
@@ -417,7 +416,7 @@ public partial class App : Application
         StartRuntime(onboardingNow: now, knownStatus: known);
     }
 
-    /// <summary>Shows the band (tray click, balloon click, second instance) unless the hook gate is closed.</summary>
+    /// <summary>Shows the band (tray click, second instance) unless the hook gate is closed.</summary>
     internal void ShowBandFromTray()
     {
         if (_engine is null)
@@ -531,7 +530,7 @@ public partial class App : Application
     private bool ConfirmUnsavedExit() => NoticeDialog.Confirm(this, Text.Get(UiKeys.ExitSaveFailedConfirm),
         Text.Get(UiKeys.ExitAnyway), Text.Get(UiKeys.CommonCancel));
 
-    /// <summary>Re-reads the snapshot and updates band, tray badge and notices.</summary>
+    /// <summary>Re-reads the snapshot and updates band, and tray badge.</summary>
     internal void RefreshUi()
     {
         if (_engine is null || _exiting)
@@ -541,12 +540,7 @@ public partial class App : Application
 
         BandModel model = _engine.Snapshot();
         bool hidden = _band is null || !_band.IsVisible;
-        foreach (TrayNotice notice in _notices.Update(model, hidden))
-        {
-            _tray?.Balloon(NoticeText(model, notice));
-        }
-
-        _tray?.SetBadge(TrayNotices.Badge(model, hidden, Data.Ui));
+        _tray?.SetBadge(TrayNotices.Badge(model, hidden, _issues.UnresolvedCount, Data.Ui));
         _settings?.RefreshIssues();
         _band?.Render(model);
         _shop?.Refresh();
@@ -913,16 +907,6 @@ public partial class App : Application
     {
         AppLog.Write(LogLevel.Info, LogCategory, "Show requested by a second instance.");
         ShowBandFromTray();
-    }
-
-    private string NoticeText(BandModel model, TrayNotice notice)
-    {
-        string name = notice.CharId is null
-            ? Text.Get("null.name")
-            : model.Characters?.FirstOrDefault(c => c.CharId == notice.CharId)?.DisplayName ?? notice.CharId;
-        string state = Text.Get("state." + Core.Layout.Bubbles.StateId(notice.State));
-        return Text.Format(UiKeys.TrayNotice, ("char", name),
-                           ("unit", notice.UnitNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("state", state));
     }
 
     private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
