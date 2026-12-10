@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using AgentView.Hook;
 using Xunit;
 
@@ -13,6 +13,18 @@ public sealed class ProcessChainTests
         ProcessChain.Walk(100, 5000, parents, pid => times.TryGetValue(pid, out long? t) ? t : null, host, max);
 
     private static Dictionary<int, long?> Times() => new() { [30] = 4000, [20] = 3000, [10] = 2000, [1] = 1000 };
+
+    // F22 (TerminalJump): a default-terminal handoff leaves the terminal out of the parent chain.
+    [Fact]
+    public void SelectConsoleHost_TakesTheWindowOwningTheFirstAncestorConsole()
+    {
+        var chain = new[] { 10, 20, 30 };
+        var consoles = new System.Collections.Generic.Dictionary<int, int> { [20] = 900, [30] = 901 };
+
+        Assert.Equal(900, ProcessChain.SelectConsoleHost(chain, p => consoles.TryGetValue(p, out int o) ? o : null, 1));
+        Assert.Equal(901, ProcessChain.SelectConsoleHost(chain, p => consoles.TryGetValue(p, out int o) ? o : null, 900));
+        Assert.Null(ProcessChain.SelectConsoleHost(chain, _ => null, 1));
+    }
 
     [Fact]
     public void SelectHost_PicksTheNearestWindowOwner_AndSkipsTheShell()

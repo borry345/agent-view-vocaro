@@ -1,8 +1,10 @@
 using System;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Markup;
 using System.Windows.Media;
 using AgentView.Core.Types;
@@ -10,53 +12,50 @@ using AgentView.Core.Types;
 namespace AgentView.App.Cards;
 
 /// <summary>
-/// The response window (F22), drawn as the mockup's .pop: no title bar, a dim requester line, the question or permission
-/// request, then the buttons. It only draws a <see cref="ResponseView"/>; in release 1 there is no L2, so the only live button
-/// brings the terminal forward. Esc or a click outside closes it. The owner rebuilds the view on every snapshot.
+/// The response window (F22): a normal window with a title bar and a taskbar entry, holding the mockup's .pop content (a dim
+/// requester line, the question or permission request, then the buttons). It only draws a <see cref="ResponseView"/>; in
+/// release 1 there is no L2, so the only live button brings the terminal forward. It stays open until Esc or its close
+/// button. The owner rebuilds the view on every snapshot.
 /// </summary>
 internal sealed class ResponseWindow : Window
 {
-    private const double PopWidth = 300;
+    private const double ContentWidth = 340;
+    private const int DwmUseImmersiveDarkMode = 20;
 
     private readonly UiText _text;
     private readonly Action<int> _openTerminal;
     private readonly int? _pid;
     private string? _shown;
-    private bool _closing;
 
     internal ResponseWindow(UiText text, int? hostPid, Action<int> openTerminal)
     {
         _text = text ?? throw new ArgumentNullException(nameof(text));
         _openTerminal = openTerminal ?? throw new ArgumentNullException(nameof(openTerminal));
         _pid = hostPid;
-        WindowStyle = WindowStyle.None;
-        AllowsTransparency = true;
-        Background = Brushes.Transparent;
+        WindowStyle = WindowStyle.SingleBorderWindow;
+        Background = BodyBrush;
         SizeToContent = SizeToContent.WidthAndHeight;
-        ResizeMode = ResizeMode.NoResize;
-        Topmost = true;
-        ShowInTaskbar = false;
+        ResizeMode = ResizeMode.CanMinimize;
+        ShowInTaskbar = true;
         Title = "agentview";
-        Closing += (_, _) => _closing = true;
+        SourceInitialized += (_, _) =>
+        {
+            int dark = 1;
+            // Cosmetic: an older Windows ignores the attribute and keeps the light title bar.
+            _ = DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, DwmUseImmersiveDarkMode, ref dark, sizeof(int));
+        };
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape)
             {
                 e.Handled = true;
-                Dismiss();
+                Close();
             }
         };
-        Deactivated += (_, _) => Dismiss();
     }
 
-    private void Dismiss()
-    {
-        // Closing a window deactivates it, so Deactivated also arrives while Close is running.
-        if (!_closing)
-        {
-            Close();
-        }
-    }
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
 
     /// <summary>Replaces the content with <paramref name="v"/>. Nothing is rebuilt while the text stays the same.</summary>
     internal void Apply(ResponseView v, string label)
@@ -82,6 +81,7 @@ internal sealed class ResponseWindow : Window
         }
 
         _shown = key;
+        Title = "agentview — " + label;
 
         var title = new StackPanel();
         title.Children.Add(Line(head, 12, CardBandStyle.Dim));
@@ -122,17 +122,10 @@ internal sealed class ResponseWindow : Window
         content.Children.Add(row);
 
         var all = new StackPanel();
-        all.Children.Add(new Border { Background = HeadBrush, CornerRadius = new CornerRadius(7, 7, 0, 0), Padding = new Thickness(12, 6, 12, 6), Child = title });
+        all.Children.Add(new Border { Background = HeadBrush, Padding = new Thickness(12, 6, 12, 6), Child = title });
         all.Children.Add(content);
-        Content = new Border
-        {
-            Width = PopWidth,
-            Background = BodyBrush,
-            BorderBrush = EdgeBrush,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
-            Child = all,
-        };
+        all.Width = ContentWidth;
+        Content = all;
     }
 
     private Button Button(ResponseButton b)
@@ -175,7 +168,6 @@ internal sealed class ResponseWindow : Window
 
     private static readonly Brush BodyBrush = Of(0x25, 0x2B, 0x34);
     private static readonly Brush HeadBrush = Of(0x2F, 0x37, 0x43);
-    private static readonly Brush EdgeBrush = Of(0x4A, 0x54, 0x63);
     private static readonly Brush ButtonBrush = Of(0x39, 0x43, 0x52);
     private static readonly Brush PrimaryBrush = Of(0x2C, 0x6F, 0xB7);
     private static readonly Brush DenyBrush = Of(0x7B, 0x34, 0x34);

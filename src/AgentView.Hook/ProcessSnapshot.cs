@@ -19,7 +19,9 @@ internal static unsafe class ProcessSnapshot
             shell = OwnerOf(shellWindow);
         }
 
-        int? host = ProcessChain.SelectHost(ProcessChain.Parents(self, parentOf), WindowOwners(), shell) ?? ConsoleOwner();
+        List<int> parents = ProcessChain.Parents(self, parentOf);
+        int? host = ProcessChain.SelectHost(parents, WindowOwners(), shell)
+                    ?? ProcessChain.SelectConsoleHost(parents, ConsoleOwnerOf, shell);
         long? selfCtMs = CreationMs(self);
         long?[][]? ancestors = selfCtMs is null
             ? null
@@ -91,17 +93,21 @@ internal static unsafe class ProcessSnapshot
         return pid == 0 ? null : (int)pid;
     }
 
-    private static int? ConsoleOwner()
+    private static int? ConsoleOwnerOf(int pid)
     {
-        if (!NativeMethods.AttachConsole(NativeMethods.AttachParentProcess))
+        // The hook may have a hidden console of its own, and a process can be attached to only one.
+        _ = NativeMethods.FreeConsole();
+        if (!NativeMethods.AttachConsole((uint)pid))
         {
             return null;
         }
 
         try
         {
+            // Under a pseudo console this is a stand-in window; its root owner is the terminal window.
             IntPtr console = NativeMethods.GetConsoleWindow();
-            return console == IntPtr.Zero ? null : OwnerOf(console);
+            IntPtr root = console == IntPtr.Zero ? IntPtr.Zero : NativeMethods.GetAncestor(console, NativeMethods.GaRootOwner);
+            return root != IntPtr.Zero && NativeMethods.IsWindowVisible(root) ? OwnerOf(root) : null;
         }
         finally
         {

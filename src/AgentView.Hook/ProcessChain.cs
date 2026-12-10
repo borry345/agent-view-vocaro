@@ -43,6 +43,23 @@ internal static class ProcessChain
     }
 
     /// <summary>
+    /// F22: with a default-terminal handoff the terminal is not an ancestor, but it owns the console window of one. The
+    /// nearest ancestor whose console has a visible owner decides; the shell process is excluded.
+    /// </summary>
+    public static int? SelectConsoleHost(IReadOnlyList<int> ancestorChain, Func<int, int?> consoleOwnerOf, int? shellPid)
+    {
+        foreach (int pid in ancestorChain)
+        {
+            if (consoleOwnerOf(pid) is int owner && owner != shellPid)
+            {
+                return owner;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// R42: [pid, creation ms] pairs, nearest first. A parent created after its child is a reused id and ends the walk; an
     /// unreadable creation time is recorded as null and ends it; hostPid is included and ends it. Empty is null.
     /// </summary>

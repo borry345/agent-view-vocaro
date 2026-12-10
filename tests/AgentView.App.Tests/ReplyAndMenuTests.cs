@@ -186,7 +186,11 @@ public sealed class ReplyAndMenuTests
         Assert.Contains("agentview · 10분째 · 01234567", shown, StringComparison.Ordinal);
         Assert.Contains("허락 요청: Bash", shown, StringComparison.Ordinal);
         Assert.DoesNotContain("89abcdef", shown, StringComparison.Ordinal);
-        Assert.Equal(WindowStyle.None, window.WindowStyle);
+        // A normal window, not a popup: title bar, taskbar entry, stays open when focus moves away.
+        Assert.Equal(WindowStyle.SingleBorderWindow, window.WindowStyle);
+        Assert.True(window.ShowInTaskbar);
+        Assert.False(window.Topmost);
+        Assert.Equal("agentview — agentview", window.Title);
     });
 
     [Theory]

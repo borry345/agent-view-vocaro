@@ -333,7 +333,7 @@ internal sealed class CardBandWindow : Window, IBandActions
         }
     }
 
-    /// <summary>F22: left of the clicked card, inside the screen. Activated so that Esc and a click elsewhere reach it.</summary>
+    /// <summary>F22: first shown left of the clicked card, inside the screen. Activated so that Esc reaches it.</summary>
     private void OpenBeside(ResponseWindow window, SessionCard card)
     {
         FrameworkElement? anchor = FindCard(_stage, card.Sid);
@@ -381,6 +381,11 @@ internal sealed class CardBandWindow : Window, IBandActions
             IntPtr h = p.MainWindowHandle;
             if (h != IntPtr.Zero)
             {
+                if (IsIconic(h))
+                {
+                    ShowWindow(h, SwRestore);
+                }
+
                 SetForegroundWindow(h);
             }
         }
@@ -681,4 +686,12 @@ internal sealed class CardBandWindow : Window, IBandActions
 
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    private const int SwRestore = 9;
+
+    [DllImport("user32.dll")]
+    private static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 }

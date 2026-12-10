@@ -36,7 +36,7 @@ internal static partial class NativeMethods
     internal const uint SnapProcess = 0x0002;
     internal const uint ProcessQueryLimitedInformation = 0x1000;
     internal const uint GwOwner = 4;
-    internal const uint AttachParentProcess = 0xFFFFFFFF;
+    internal const uint GaRootOwner = 3;
 
     /// <summary>PROCESSENTRY32W. The trailing image name buffer is only there for the size and is never read (F15).</summary>
     [StructLayout(LayoutKind.Sequential)]
@@ -99,4 +99,7 @@ internal static partial class NativeMethods
 
     [LibraryImport("kernel32.dll")]
     internal static partial IntPtr GetConsoleWindow();
+
+    [LibraryImport("user32.dll")]
+    internal static partial IntPtr GetAncestor(IntPtr window, uint flags);
 }
