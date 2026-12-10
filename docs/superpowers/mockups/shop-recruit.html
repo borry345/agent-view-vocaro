@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>상점 창 목업</title>
+<style>
+  body{margin:0;padding:24px;background:#5d6673;font:13px "Malgun Gothic","Segoe UI",sans-serif;color:#E6E9EE;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+  .win{width:560px;background:#1E242E;border:1px solid #3A424E;border-radius:10px;overflow:hidden}
+  .title{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:#10141A}
+  .money{color:#FFD34A;font-weight:700}
+  .tabs{display:flex;gap:4px;padding:10px 14px 0;border-bottom:1px solid #3A424E}
+  .tab{padding:7px 14px;color:#8A93A0;border-radius:6px 6px 0 0}
+  .tab.on{background:#2D3542;color:#E6E9EE;font-weight:700}
+  .body{padding:14px}
+  .info{display:flex;justify-content:space-between;color:#8A93A0;margin-bottom:12px}
+  .info b{color:#E6E9EE}
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .card{background:#10141A;border:1px solid #3A424E;border-radius:8px;padding:10px 4px 8px;text-align:center}
+  .card.sel{border-color:#FFD34A;box-shadow:0 0 0 1px #FFD34A}
+  .face{width:70px;height:70px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#10141A}
+  .foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:10px}
+  .btn{background:#FFD34A;color:#10141A;font-weight:700;border-radius:6px;padding:8px 22px}
+  .btn.off{background:#2D3542;color:#8A93A0}
+  .row{display:flex;justify-content:space-between;align-items:center;background:#10141A;border:1px solid #3A424E;border-radius:8px;padding:10px 12px;margin-bottom:8px}
+  .sub{color:#8A93A0;font-size:12px}
+  h4{margin:0;width:100%;color:#fff}
+</style>
+</head>
+<body>
+<h4>① 충원 탭 — 고를 수 있을 때</h4>
+<div class="win">
+  <div class="title"><span>상점</span><span class="money">♪ 507</span></div>
+  <div class="tabs"><span class="tab on">충원</span><span class="tab">숙소</span><span class="tab">간식</span><span class="tab">가구</span></div>
+  <div class="body">
+    <div class="info"><span>명단 <b>1 / 2</b> (숙소 1등급)</span><span>이번 충원 <b>무료</b></span></div>
+    <div class="grid">
+      <div class="card sel"><div class="face" style="background:#8fd3a8">린</div>린</div>
+      <div class="card"><div class="face" style="background:#f2d27a">렌</div>렌</div>
+      <div class="card"><div class="face" style="background:#f0a9c4">루</div>루카</div>
+      <div class="card"><div class="face" style="background:#8fb4f0">카</div>카이토</div>
+      <div class="card"><div class="face" style="background:#e39a86">메</div>메이코</div>
+      <div class="card"><div class="face" style="background:#ef8a8a">테</div>테토</div>
+      <div class="card"><div class="face" style="background:#f2c58a">네</div>네루</div>
+      <div class="card"><div class="face" style="background:#c9a6f5">우</div>우나</div>
+      <div class="card"><div class="face" style="background:#b9c2cf">레</div>아다치 레이</div>
+    </div>
+    <div class="foot"><span class="sub">충원하면 "(미배정)" 세션 중 가장 오래된 것을 바로 맡습니다.</span><span class="btn">린 충원</span></div>
+  </div>
+</div>
+
+<h4>② 충원 탭 — 숙소가 가득 찼을 때</h4>
+<div class="win">
+  <div class="title"><span>상점</span><span class="money">♪ 507</span></div>
+  <div class="tabs"><span class="tab on">충원</span><span class="tab">숙소</span><span class="tab">간식</span><span class="tab">가구</span></div>
+  <div class="body">
+    <div class="info"><span>명단 <b>2 / 2</b> (숙소 1등급)</span><span>다음 충원 <b>♪ 1,500</b></span></div>
+    <div class="row"><span>숙소가 가득 찼어요.<br><span class="sub">숙소를 업그레이드하면 더 부를 수 있어요.</span></span><span class="btn">숙소 탭으로</span></div>
+  </div>
+</div>
+
+<h4>③ 숙소 탭 (비용·시간 숫자는 예시)</h4>
+<div class="win">
+  <div class="title"><span>상점</span><span class="money">♪ 507</span></div>
+  <div class="tabs"><span class="tab">충원</span><span class="tab on">숙소</span><span class="tab">간식</span><span class="tab">가구</span></div>
+  <div class="body">
+    <div class="row"><span>지금 <b>1등급</b><br><span class="sub">캐릭터 2명 · 방 10×8</span></span></div>
+    <div class="row"><span>다음 <b>2등급</b><br><span class="sub">방 12×10 · ♪ 2,000 · 1시간 · 취소할 수 없어요</span></span><span class="btn off">♪ 1,493 부족</span></div>
+  </div>
+</div>
+</body>
+</html>

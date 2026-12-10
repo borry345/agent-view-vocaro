@@ -395,7 +395,7 @@ internal sealed class CardBandWindow : Window, IBandActions
         }
     }
 
-    public void ShowInDorm(string charId) => _host.OpenShop(3);
+    public void ShowInDorm(string charId) => _host.OpenShop(ShopTab.Dorm);
 
     public void Tuck(string key)
     {
@@ -624,9 +624,9 @@ internal sealed class CardBandWindow : Window, IBandActions
     {
         UiText t = _host.Text;
         var menu = new ContextMenu();
-        menu.Items.Add(Item(t.Get(UiKeys.TrayShop), () => _host.OpenShop(0)));
-        menu.Items.Add(Item(t.Get(UiKeys.TrayDorm), () => _host.OpenShop(3)));
-        menu.Items.Add(Item(t.Get(UiKeys.TrayRecruit), () => _host.OpenShop(4)));
+        menu.Items.Add(Item(t.Get(UiKeys.TrayShop), () => _host.OpenShop(ShopTab.Furniture)));
+        menu.Items.Add(Item(t.Get(UiKeys.TrayDorm), () => _host.OpenShop(ShopTab.Dorm)));
+        menu.Items.Add(Item(t.Get(UiKeys.TrayRecruit), () => _host.OpenShop(ShopTab.Recruit)));
         menu.Items.Add(Item(t.Get(UiKeys.TraySettings), () => _host.OpenSettings(false)));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item(t.Get(UiKeys.TrayHideBand), () => _host.ToggleBandHidden()));

@@ -7,8 +7,9 @@ using System.Windows.Media.Imaging;
 namespace AgentView.App.Cards;
 
 /// <summary>
-/// Temporary portraits for the review phase: two reference images from the sibling asset-sample folder are used as card and
-/// peek portraits (not copied into the repository or the distribution). Without the folder the callers keep the color disc.
+/// Card, peek and shop portraits. A character's own assets/characters/&lt;id&gt;/&lt;skin&gt;/portrait.png wins; until it exists the
+/// cards use the temporary review images of the sibling asset-sample folder (not copied into the repository or the
+/// distribution), and without that folder the callers keep the color disc.
 /// </summary>
 internal static class PortraitImages
 {
@@ -17,40 +18,57 @@ internal static class PortraitImages
     private static string? _dir;
     private static bool _searched;
 
-    internal static Brush? For(string? charId, bool gray)
+    /// <summary>The character's own portrait (assets/characters/&lt;id&gt;/&lt;skin&gt;/portrait.png under baseDir), or null.</summary>
+    internal static Brush? Real(string baseDir, string? charId, string skinId, bool gray)
     {
+        if (string.IsNullOrEmpty(charId))
+        {
+            return null;
+        }
+
+        string path = Path.Combine(baseDir, "assets", "characters", charId, string.IsNullOrEmpty(skinId) ? "default" : skinId, "portrait.png");
+        return File.Exists(path) ? Cached(path, gray) : null;
+    }
+
+    internal static Brush? For(string? charId, bool gray, string skinId = "default")
+    {
+        Brush? real = Real(AppContext.BaseDirectory, charId, skinId, gray);
+        if (real is not null)
+        {
+            return real;
+        }
+
         int hash = 0;
         foreach (char c in charId ?? string.Empty)
         {
             hash = unchecked((hash * 31) + c);
         }
 
-        string file = Files[(int)((uint)hash % Files.Length)];
-        string key = file + (gray ? "|gray" : string.Empty);
+        string? dir = Directory();
+        return dir is null ? null : Cached(Path.Combine(dir, Files[(int)((uint)hash % Files.Length)]), gray);
+    }
+
+    private static Brush? Cached(string path, bool gray)
+    {
+        string key = path + (gray ? "|gray" : string.Empty);
         if (Cache.TryGetValue(key, out Brush? cached))
         {
             return cached;
         }
 
-        Brush? made = Load(file, gray);
+        Brush? made = Load(path, gray);
         Cache[key] = made;
         return made;
     }
 
-    private static Brush? Load(string file, bool gray)
+    private static Brush? Load(string path, bool gray)
     {
         try
         {
-            string? dir = Directory();
-            if (dir is null)
-            {
-                return null;
-            }
-
             var bmp = new BitmapImage();
             bmp.BeginInit();
             bmp.CacheOption = BitmapCacheOption.OnLoad;
-            bmp.UriSource = new Uri(Path.Combine(dir, file));
+            bmp.UriSource = new Uri(path);
             bmp.EndInit();
             bmp.Freeze();
             BitmapSource source = bmp;

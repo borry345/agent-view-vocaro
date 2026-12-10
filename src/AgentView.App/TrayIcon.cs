@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using AgentView.App.Cards;
 using AgentView.App.Win32;
 using WinForms = System.Windows.Forms;
 
@@ -34,9 +35,9 @@ internal sealed class TrayIcon : IDisposable
         var issuesLine = new WinForms.ToolStripSeparator { Visible = false };
         menu.Items.Add(issues);
         menu.Items.Add(issuesLine);
-        AddRunning(menu, text.Get(UiKeys.TrayShop), () => _host.OpenShop(0));
-        AddRunning(menu, text.Get(UiKeys.TrayDorm), () => _host.OpenShop(3));
-        AddRunning(menu, text.Get(UiKeys.TrayRecruit), () => _host.OpenShop(4));
+        AddRunning(menu, text.Get(UiKeys.TrayShop), () => _host.OpenShop(ShopTab.Furniture));
+        AddRunning(menu, text.Get(UiKeys.TrayDorm), () => _host.OpenShop(ShopTab.Dorm));
+        AddRunning(menu, text.Get(UiKeys.TrayRecruit), () => _host.OpenShop(ShopTab.Recruit));
         AddRunning(menu, text.Get(UiKeys.TraySettings), () => _host.OpenSettings(false));
         AddRunning(menu, text.Get(UiKeys.TrayAbout), () => _host.OpenSettings(true));
         _toggleBand = AddRunning(menu, text.Get(UiKeys.TrayHideBand), () => _host.ToggleBandHidden());

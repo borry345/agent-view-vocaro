@@ -229,9 +229,6 @@ internal static class UiKeys
     /// <summary>Snack tab.</summary>
     public const string ShopTabItems = "ui.shop.tab_items";
 
-    /// <summary>Storage tab.</summary>
-    public const string ShopTabStorage = "ui.shop.tab_storage";
-
     /// <summary>Dorm tab.</summary>
     public const string ShopTabDorm = "ui.shop.tab_dorm";
 
@@ -244,35 +241,11 @@ internal static class UiKeys
     /// <summary>"보유 {count}개".</summary>
     public const string ShopStock = "ui.shop.stock";
 
-    /// <summary>Place button.</summary>
-    public const string ShopPlace = "ui.shop.place";
-
-    /// <summary>Store (unplace) button.</summary>
-    public const string ShopUnplace = "ui.shop.unplace";
-
-    /// <summary>"바닥 {index}".</summary>
-    public const string ShopSlotFloor = "ui.shop.slot_floor";
-
-    /// <summary>"벽 {index}".</summary>
-    public const string ShopSlotWall = "ui.shop.slot_wall";
-
-    /// <summary>"보관 중".</summary>
-    public const string ShopInStorage = "ui.shop.in_storage";
-
     /// <summary>"현재 {grade}등급".</summary>
     public const string ShopDormGrade = "ui.shop.dorm_grade";
 
-    /// <summary>"{grade}등급으로 업그레이드".</summary>
-    public const string ShopDormUpgrade = "ui.shop.dorm_upgrade";
-
     /// <summary>"{grade}등급 공사 중".</summary>
     public const string ShopDormInProgress = "ui.shop.dorm_in_progress";
-
-    /// <summary>Recruit without a pick.</summary>
-    public const string ShopRecruit = "ui.shop.recruit";
-
-    /// <summary>Recruit this character.</summary>
-    public const string ShopRecruitPick = "ui.shop.recruit_pick";
 
     /// <summary>Default data broken: cannot start.</summary>
     public const string ErrorDataDefaultInvalid = "ui.error.data_default_invalid";

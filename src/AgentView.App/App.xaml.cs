@@ -6,6 +6,7 @@ using System.Threading.Channels;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
+using AgentView.App.Cards;
 using AgentView.App.Dialogs;
 using AgentView.Core.Game;
 using AgentView.Core.Io;
@@ -463,8 +464,8 @@ public partial class App : Application
         RefreshUi();
     }
 
-    /// <summary>Opens (or focuses) the shop on tab (0 furniture, 1 snacks, 2 storage, 3 dorm, 4 recruit).</summary>
-    internal void OpenShop(int tab)
+    /// <summary>Opens (or focuses) the shop on tab.</summary>
+    internal void OpenShop(ShopTab tab)
     {
         if (_engine is null)
         {
@@ -695,7 +696,7 @@ public partial class App : Application
                 OpenSettings(true);
                 break;
             case "shop":
-                for (int tab = 4; tab >= 0; tab--)
+                for (ShopTab tab = ShopTab.Furniture; tab >= ShopTab.Recruit; tab--)
                 {
                     OpenShop(tab);
                 }

@@ -13,6 +13,7 @@ internal static class CardBandStyle
     public const double TranslucentOpacity = 0.45;
 
     public static readonly Brush Bar = Of("#D91E242E");
+    public static readonly Brush Window = Of("#1E242E");
     public static readonly Brush Line = Of("#3A424E");
     public static readonly Brush Text = Of("#E6E9EE");
     public static readonly Brush Dim = Of("#8A93A0");

@@ -120,7 +120,7 @@ internal static class CardBandRenderer
             area.Children.Add(new Border { Uid = "call_highlight", IsHitTestVisible = false });
         }
 
-        if (PortraitImages.For(card.Portrait.CharId, true) is null)
+        if (PortraitImages.For(card.Portrait.CharId, true, card.Portrait.SkinId) is null)
         {
             area.Children.Add(new Path
             {
@@ -153,7 +153,7 @@ internal static class CardBandRenderer
     internal static Brush Portrait(PortraitRef portrait, bool unplugged)
     {
         bool gray = portrait.GrayTint || unplugged;
-        return PortraitImages.For(portrait.CharId, gray) ?? (gray ? CardBandStyle.Ring : PortraitFill(portrait.CharId));
+        return PortraitImages.For(portrait.CharId, gray, portrait.SkinId) ?? (gray ? CardBandStyle.Ring : PortraitFill(portrait.CharId));
     }
 
     internal static Brush PortraitFill(string? charId)
