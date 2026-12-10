@@ -89,10 +89,20 @@ public sealed class MenuModelTests
     }
 
     [Fact]
-    public void Desktop_has_no_on_leave_and_the_null_body_has_the_session_group_only()
+    public void Desktop_menu_has_only_the_first_release_items()
     {
-        var desk = new MenuContext(true, MenuSurface.Desktop, false);
-        Assert.Equal(new[] { "affection", "favorite" }, Ids(MenuModel.Build(Real(), null, desk), "character"));
+        var desk = new MenuContext(false, MenuSurface.Desktop, false);
+        MenuSpec spec = MenuModel.Build(Real(calling: true), null, desk);
+        Assert.Equal(new[] { "session", "actions" }, Groups(spec));
+        Assert.Equal(new[] { "talk", "pet", "bonk" }, Ids(spec, "actions"));
+        Assert.Contains("reply", Ids(spec, "session"));
+        MenuTarget temporary = MenuTarget.From(Card("s1", UnitState.Asking, isNull: true) with { Calling = true });
+        Assert.Equal(new[] { "session" }, Groups(MenuModel.Build(temporary, null, desk)));
+    }
+
+    [Fact]
+    public void The_null_body_has_the_session_group_only()
+    {
         MenuTarget nul = MenuTarget.From(Card("s1", UnitState.Working, isNull: true) with { HostPid = 5 });
         Assert.Equal(new[] { "session" }, Groups(MenuModel.Build(nul, null, new MenuContext(true, MenuSurface.Dorm, false))));
     }

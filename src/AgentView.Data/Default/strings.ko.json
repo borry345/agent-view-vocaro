@@ -268,6 +268,10 @@
     "ui.shop.dorm_grade": "현재 {grade}등급",
     "ui.shop.dorm_in_progress": "{grade}등급 공사 중",
 
+    "ui.tray.export_desktop": "바탕화면에 내보내기",
+    "ui.tray.sound": "효과음",
+    "ui.menu.talk": "말 걸기",
+    "ui.menu.bonk": "콩 때리기",
     "ui.error.data_default_invalid": "기본 데이터가 손상되어 시작할 수 없습니다. 앱을 다시 설치해 주세요."
   }
 }

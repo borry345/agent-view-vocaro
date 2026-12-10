@@ -329,6 +329,12 @@ public partial class App : Application
         RefreshUi();
     }
 
+    /// <summary>Tray "바탕화면에 내보내기" (F23).</summary>
+    internal void ToggleDesktop() => ChangeSettings(s => s.ExportDesktop = !s.ExportDesktop);
+
+    /// <summary>Tray "효과음".</summary>
+    internal void ToggleSound() => ChangeSettings(s => s.Sound = !s.Sound);
+
     /// <summary>Tucked cards as saved (F13 R38, F14 tucked).</summary>
     internal SaveTucked SavedTucked => (_save ?? throw new InvalidOperationException("Save is not loaded yet.")).Tucked;
 

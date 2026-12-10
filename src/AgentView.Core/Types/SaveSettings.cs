@@ -34,4 +34,10 @@ public sealed class SaveSettings
 
     /// <summary>Session tooltip on/off.</summary>
     public bool Tooltip { get; set; } = true;
+
+    /// <summary>Characters roam the desktop (F23, "바탕화면에 내보내기").</summary>
+    public bool ExportDesktop { get; set; }
+
+    /// <summary>Effect and notification sounds.</summary>
+    public bool Sound { get; set; } = true;
 }

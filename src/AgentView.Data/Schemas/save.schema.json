@@ -412,6 +412,12 @@
         },
         "autostart": {
           "type": "boolean"
+        },
+        "export_desktop": {
+          "type": "boolean"
+        },
+        "sound": {
+          "type": "boolean"
         }
       },
       "required": []

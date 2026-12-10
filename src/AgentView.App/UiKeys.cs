@@ -40,6 +40,12 @@ internal static class UiKeys
     /// <summary>Show band.</summary>
     public const string TrayShowBand = "ui.tray.show_band";
 
+    /// <summary>"바탕화면에 내보내기".</summary>
+    public const string TrayExportDesktop = "ui.tray.export_desktop";
+
+    /// <summary>"효과음".</summary>
+    public const string TraySound = "ui.tray.sound";
+
     /// <summary>Exit.</summary>
     public const string TrayExit = "ui.tray.exit";
 

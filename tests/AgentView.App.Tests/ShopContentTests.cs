@@ -65,8 +65,8 @@ public sealed class ShopContentTests
 
     private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
 
-    private static ShopContent Shop(List<Command> sent, Func<Command, TxResult>? preview = null) =>
-        new(Fx.Defaults, new UiText(Fx.Defaults.Strings), preview ?? (_ => new TxResult(true, null, 0)),
+    private static ShopContent Shop(List<Command> sent, Func<Command, TxResult>? preview = null, bool furnitureTab = false) =>
+        new(Fx.Defaults with { Ui = Fx.Defaults.Ui with { ShopFurnitureTab = furnitureTab } }, new UiText(Fx.Defaults.Strings), preview ?? (_ => new TxResult(true, null, 0)),
             c =>
             {
                 sent.Add(c);
@@ -145,7 +145,7 @@ public sealed class ShopContentTests
     public void F07_FurnitureAndSnacks_BuyEach_NoStorageTab() => Sta(() =>
     {
         var sent = new List<Command>();
-        ShopContent shop = Shop(sent);
+        ShopContent shop = Shop(sent, furnitureTab: true);
         shop.Update(Model(1, "rin"));
         FurnitureDef furniture = Fx.Defaults.Furniture.Furniture[0];
         ItemDef item = Fx.Defaults.Items.Items[0];
@@ -161,6 +161,18 @@ public sealed class ShopContentTests
             new Command(CommandKinds.BuyItem, TargetId: item.Id, Quantity: 1),
         }, sent);
         Assert.Equal(4, Walk(shop.Root).Count(e => e.Uid.StartsWith("tab:", StringComparison.Ordinal)));
+    });
+
+    [Fact]
+    public void Shop_hides_the_furniture_tab() => Sta(() =>
+    {
+        ShopContent shop = Shop(new List<Command>());
+        shop.Update(Model(1, "rin"));
+
+        Assert.Null(Find(shop, "tab:Furniture"));
+        shop.Select(ShopTab.Furniture);
+        Assert.NotNull(Find(shop, "confirm"));
+        Assert.Null(Find(shop, "buy:" + Fx.Defaults.Furniture.Furniture[0].Id));
     });
 
     [Fact]

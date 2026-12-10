@@ -202,6 +202,8 @@ public sealed class SaveMigrationV3Tests : IDisposable
         model.Settings.BandPos = new BandPosition("D1", 800);
         model.Settings.BandStowed = true;
         model.Settings.BandLocked = true;
+        model.Settings.ExportDesktop = true;
+        model.Settings.Sound = false;
         model.Settings.BarScope = "everyone";
         model.Settings.LabelSource = "folder";
         model.Settings.Tooltip = false;
@@ -216,6 +218,8 @@ public sealed class SaveMigrationV3Tests : IDisposable
         Assert.Equal(new BandPosition("D1", 800), loaded.Settings.BandPos);
         Assert.True(loaded.Settings.BandStowed);
         Assert.True(loaded.Settings.BandLocked);
+        Assert.True(loaded.Settings.ExportDesktop);
+        Assert.False(loaded.Settings.Sound);
         Assert.Equal("everyone", loaded.Settings.BarScope);
         Assert.Equal("folder", loaded.Settings.LabelSource);
         Assert.False(loaded.Settings.Tooltip);

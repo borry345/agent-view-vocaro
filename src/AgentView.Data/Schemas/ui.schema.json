@@ -31,6 +31,9 @@
       },
       "minItems": 1
     },
+    "shop_furniture_tab": {
+      "type": "boolean"
+    },
     "default_sort": {
       "type": "string",
       "minLength": 1,

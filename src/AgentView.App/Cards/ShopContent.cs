@@ -83,7 +83,8 @@ internal sealed class ShopContent
 
     internal void Select(ShopTab tab)
     {
-        _tab = tab;
+        // Furniture has nowhere to go until the dorm window exists, so its tab is off by data (F23 design).
+        _tab = tab == ShopTab.Furniture && !_data.Ui.ShopFurnitureTab ? ShopTab.Recruit : tab;
         Rebuild();
     }
 
@@ -118,6 +119,11 @@ internal sealed class ShopContent
                      (ShopTab.Snack, UiKeys.ShopTabItems), (ShopTab.Furniture, UiKeys.ShopTabFurniture),
                  })
         {
+            if (tab == ShopTab.Furniture && !_data.Ui.ShopFurnitureTab)
+            {
+                continue;
+            }
+
             bool on = tab == _tab;
             Button button = Button(_text.Get(key), "tab:" + tab, on ? CardBandStyle.Chip : Brushes.Transparent,
                                    on ? CardBandStyle.Text : CardBandStyle.Dim);

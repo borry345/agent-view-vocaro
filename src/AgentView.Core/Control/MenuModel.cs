@@ -5,7 +5,7 @@ using AgentView.Core.Types;
 namespace AgentView.Core.Control;
 
 /// <summary>
-/// F22 6단계: the unified right-click menu. Band = session / character / tuck; Dorm and Desktop = session / actions / character.
+/// F22 6단계: the unified right-click menu. Band = session / character / tuck; Dorm = session / actions / character; Desktop = session / actions (talk, pet, bonk).
 /// Whether an item is enabled right now beyond these rules (Engine.Preview) is the App's job.
 /// </summary>
 public static class MenuModel
@@ -44,6 +44,11 @@ public static class MenuModel
 
             groups.Add(new MenuGroup("tuck", new[] { Item("tuck_away", "ui.card.menu.tuck") }));
         }
+        else if (real && ctx.Surface == MenuSurface.Desktop)
+        {
+            // First release: the desktop offers only what is on the screen (user decision 2026-12-11).
+            groups.Add(new MenuGroup("actions", new[] { Item("talk", "ui.menu.talk"), Item("pet", "ui.menu.pet"), Item("bonk", "ui.menu.bonk") }));
+        }
         else if (real)
         {
             groups.Add(new MenuGroup("actions", new[]
@@ -54,17 +59,12 @@ public static class MenuModel
                 Item("gift", "ui.menu.gift"),
                 Item("cheer", "ui.menu.cheer", target.State == UnitState.Working),
             }));
-            var character = new List<MenuItem>
+            groups.Add(new MenuGroup("character", new[]
             {
                 Item("affection", ch?.AffectionMax == true ? "ui.menu.affection_max" : "ui.menu.affection", true, false),
                 Item("favorite", "ui.menu.favorite"),
-            };
-            if (ctx.Surface == MenuSurface.Dorm)
-            {
-                character.Add(Item("on_leave", ctx.OnLeave ? "ui.menu.return_from_leave" : "ui.menu.on_leave"));
-            }
-
-            groups.Add(new MenuGroup("character", character));
+                Item("on_leave", ctx.OnLeave ? "ui.menu.return_from_leave" : "ui.menu.on_leave"),
+            }));
         }
 
         return new MenuSpec(groups, DefaultOf(groups, target.Calling));
