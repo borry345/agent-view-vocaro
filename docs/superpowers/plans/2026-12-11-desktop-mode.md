@@ -116,7 +116,7 @@ public static BodyState BodyPhysics.WalkTo(BodyState body, double targetX);
 public static BodyState BodyPhysics.DropToFloor(BodyState body);   // 창 위에서 바닥까지 통과 낙하
 ```
 
-규칙: `Build`는 바닥(작업 영역 아래 변)을 항상 넣고, 각 창의 윗변에서 앞 창 사각형에 가린 구간을 뺀다. `Y - headroom < bounds.Top`이거나 폭 < `minWidth`인 구간은 버린다. `Step`: 낙하는 속도에 중력을 더해(상한) 이전 Y와 새 Y 사이의 가장 위 표면에 선다. 서 있던 `OnId`의 구간이 같은 높이(±1)로 X를 포함하지 않으면 낙하. 걷기는 `TargetX`까지, 표면 끝과 화면 끝에서 멈추고 `Standing`.
+규칙: `Build`는 바닥(작업 영역 아래 변)을 항상 넣고, 각 창의 윗변에서 앞 창 사각형에 가린 구간을 뺀다. `Y - headroom < bounds.Top`이거나 폭 < `minWidth`인 구간은 버린다. `Step`: 낙하는 속도에 중력을 더해(상한) 이전 Y와 새 Y 사이의 가장 위 표면에 선다. 서 있던 `OnId`의 구간이 같은 높이(±1)로 X를 포함하지 않으면 낙하. 걷기는 `TargetX`까지. 표면 끝과 화면 끝에서는 멈추고 돌아서서(`FacingLeft` 뒤집기) `Standing`.
 
 - [ ] **Step 1: 실패하는 테스트** (`Bounds` = 0,0,1920,1040, `Cfg` = 1600,1200,60)
 
@@ -138,7 +138,7 @@ public static BodyState BodyPhysics.DropToFloor(BodyState body);   // 창 위에
     Assert.Equal((BodyMode.Standing, 600d, 5L), (b.Mode, b.Y, b.OnId));
 }
 ```
-같은 파일에 `Falls_when_its_window_moves`(OnId 5가 Y 610으로 바뀌면 `Falling`), `Walking_stops_at_the_screen_edge`(TargetX 3000 → X 1920, `Standing`), `DropToFloor_passes_through_windows`(착지 Y 1040), `Held_body_ignores_gravity`.
+같은 파일에 `Falls_when_its_window_moves`(OnId 5가 Y 610으로 바뀌면 `Falling`), `Walking_turns_back_at_the_screen_edge`(TargetX 3000 → X 1920, `Standing`, `FacingLeft`), `DropToFloor_passes_through_windows`(착지 Y 1040), `Held_body_ignores_gravity`.
 
 - [ ] **Step 2:** `dotnet test tests/AgentView.Band.Tests` → 컴파일 실패.
 - [ ] **Step 3: 구현.**
