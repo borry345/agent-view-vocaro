@@ -33,7 +33,9 @@ public sealed class DesktopStageTests
 
         public double Dpr() => 1;
 
-        public IReadOnlyList<WindowRect> Windows() => Array.Empty<WindowRect>();
+        public List<WindowRect> Tops { get; } = new();
+
+        public IReadOnlyList<WindowRect> Windows() => Tops;
 
         public bool Fullscreen() => IsFullscreen;
     }
@@ -55,7 +57,8 @@ public sealed class DesktopStageTests
     {
         public Rig()
         {
-            Stage = new DesktopStage(Fx.Defaults, new UiText(Fx.Defaults.Strings), Clock, Path.Combine(Fx.RepoRoot(), "assets"), Spy, Env, new Random(1));
+            Stage = new DesktopStage(Fx.Defaults, new UiText(Fx.Defaults.Strings), Clock, Path.Combine(Fx.RepoRoot(), "assets"), Spy, Env, new Random(1),
+                new Sounds(Path.Combine(Fx.RepoRoot(), "assets"), () => false));
             Stage.SetActive(true);
         }
 
@@ -182,6 +185,40 @@ public sealed class DesktopStageTests
         r.Stage.Apply(model);
         r.Run(0.1);
         Assert.Null(r.Stage.BubbleTextOf("miku"));
+    });
+
+    [Fact]
+    public void A_caller_shows_the_mark_picture_and_pet_and_bonk_show_their_effects() => Sta(r =>
+    {
+        r.Stage.Apply(Calling());
+        r.Run(0.5);
+        Assert.True(r.Stage.WindowOf("miku")!.MarkShown);
+
+        ContextMenu menu = r.Stage.MenuFor("miku")!;
+        menu.Items.OfType<MenuItem>().Single(i => (string)i.Tag == "bonk").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        r.Run(0.2);
+        Assert.True(r.Stage.WindowOf("miku")!.EffectShown);
+        r.Run(2);
+        Assert.False(r.Stage.WindowOf("miku")!.EffectShown);
+    });
+
+    [Fact]
+    public void A_dropped_character_lands_on_a_window_top() => Sta(r =>
+    {
+        r.Env.Tops.Add(new WindowRect(5, -29900, -29500, -29300, -29100));
+        r.Stage.Apply(Model("miku"));
+        r.Run(0.5);
+        Point foot = r.Stage.FootOf("miku");
+
+        r.Stage.Press("miku", foot);
+        r.Stage.Move("miku", new Point(-29600, -29700));
+        r.Stage.Lift("miku", new Point(-29600, -29700));
+        r.Run(1.5);
+        Assert.Equal(-29500, r.Stage.FootOf("miku").Y);
+
+        r.Env.Tops.Clear();
+        r.Run(2.5);
+        Assert.Equal(foot.Y, r.Stage.FootOf("miku").Y);
     });
 
     [Fact]

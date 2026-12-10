@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 using AgentView.App.Cards;
 using AgentView.Core.Control;
@@ -27,6 +28,8 @@ internal sealed class DesktopStage : IDisposable
     private readonly IDesktopActions _actions;
     private readonly IDesktopEnvironment _env;
     private readonly Random _rng;
+    private readonly Sounds _sounds;
+    private readonly ActorEffects _effects;
     private readonly Dictionary<string, Actor> _actors = new(StringComparer.Ordinal);
     private readonly HashSet<string> _calledSids = new(StringComparer.Ordinal);
 
@@ -42,8 +45,10 @@ internal sealed class DesktopStage : IDisposable
     private ContextMenu? _menu;
 
     internal DesktopStage(GameData data, UiText text, IClockSource clock, string assetsDir, IDesktopActions actions,
-        IDesktopEnvironment env, Random rng)
+        IDesktopEnvironment env, Random rng, Sounds sounds)
     {
+        _sounds = sounds;
+        _effects = ActorEffects.Load(assetsDir);
         _data = data;
         _text = text;
         _clock = clock;
@@ -172,7 +177,16 @@ internal sealed class DesktopStage : IDisposable
                 actor.Line = null;
             }
 
-            actor.Window.Bubble.Show(actor.Line, step.Bubble);
+            ImageSource? mark = actor.Line is not null ? null : step.Bubble switch
+            {
+                CallBubble.Question => _effects.Question,
+                CallBubble.Alert => _effects.Alert,
+                _ => null,
+            };
+            // The picture replaces the lettered bubble; a spoken line replaces both until it fades.
+            actor.Window.Bubble.Show(actor.Line, mark is null ? step.Bubble : CallBubble.None);
+            actor.Window.ShowMark(mark, Cfg.MarkSize, mono / 1000.0);
+            Effect(actor, mono);
             actor.Window.Place(actor.State.X, actor.State.Y, _dpr);
         }
     }
@@ -332,6 +346,46 @@ internal sealed class DesktopStage : IDisposable
 
         actor.Body.Play(Cfg.Motions[action]);
         actor.Body.Restart();
+        actor.Doing = action;
+        actor.DoingFrom = mono;
+        actor.DoneSec = -1;
+    }
+
+    /// <summary>The hand or bat over the head, and its sound, in step with the rig motion.</summary>
+    private void Effect(Actor actor, long mono)
+    {
+        if (actor.Doing is null)
+        {
+            return;
+        }
+
+        bool pet = actor.Doing == "pet";
+        IReadOnlyList<ImageSource> frames = pet ? _effects.Pat : _effects.Bonk;
+        double t = (mono - actor.DoingFrom) / 1000.0;
+        double length = (pet ? Cfg.PetMs : Cfg.BonkMs) / 1000.0;
+        bool over = t >= length || actor.State.Mode is BodyMode.Held or BodyMode.Falling;
+        int? frame = over ? null : EffectTimeline.Frame(t, Cfg.EffectFps, frames.Count, pet ? 2 : 1);
+        // Anchors: where in the 64x64 picture the head is touched (palm under side, bat's impact star).
+        actor.Window.ShowEffect(frame is { } i ? frames[i] : null, Cfg.EffectSize, pet ? 0.5 : 0.61, pet ? 0.62 : 0.55);
+        if (over)
+        {
+            actor.Doing = null;
+            return;
+        }
+
+        for (int n = EffectTimeline.Hits(pet ? EffectTimeline.PatSounds : EffectTimeline.BonkSounds, actor.DoneSec, t); n > 0; n--)
+        {
+            if (pet)
+            {
+                _sounds.Pat();
+            }
+            else
+            {
+                _sounds.Bonk();
+            }
+        }
+
+        actor.DoneSec = t;
     }
 
     private Actor Create(ActorInput input, string skin, BodyState? state)
@@ -458,6 +512,13 @@ internal sealed class DesktopStage : IDisposable
         public ActorBody Body { get; } = body;
 
         public string? Motion { get; set; }
+
+        /// <summary>"pet" or "bonk" while its effect runs.</summary>
+        public string? Doing { get; set; }
+
+        public long DoingFrom { get; set; }
+
+        public double DoneSec { get; set; }
 
         public string? Line { get; set; }
 

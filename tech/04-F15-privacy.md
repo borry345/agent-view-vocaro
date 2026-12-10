@@ -57,7 +57,7 @@ TA(2회차 N1)
 - TA15-8(7회차-3 SPEC F15): `agent_pid`·`agent_type`은 이벤트 줄에만 있고 세이브·연대기·로그에 없다(합성 큰 PID·특이 종류 이름으로 검색 — TA15-6과 같은 방식). (4단계: "`agent_pid`"는 "`ancestors`의 PID·생성 시각"으로 읽는다 — 이벤트 줄에만 있고, 앱이 고른 `agent_pid`는 이벤트 줄에도 없다(7회차-4 SPEC F15))
 - TA15-9(7회차-4 SPEC F15): 정적 검사(`PolicyTests`) — `src/AgentView.Hook/**/*.cs`에 `szExeFile`(`PROCESSENTRY32W` 구조체 선언의 필드 정의 1곳 외) 참조·`QueryFullProcessImageName`·`GetModuleFileNameEx`·`GetProcessImageFileName` 참조 0건. 이벤트 줄의 `ancestors` 원소는 모두 길이 2 배열이고 원소는 정수 또는 null이다(`HookRecordContractTests`).
 - TA15-1(4회차: 스택 전환): xUnit 정적 검사 테스트 `PolicyTests`(5c)가 `src/**/*.cs`에서 ① `System.Net` 네임스페이스·네트워크
-  형식 참조 ② `.credentials`·`.env` 문자열 리터럴 ③ 허용 파일 밖의 시각 직접 호출(R6) ④ 사운드 API 참조(F13)를 모두 0건으로
+  형식 참조 ② `.credentials`·`.env` 문자열 리터럴 ③ 허용 파일 밖의 시각 직접 호출(R6) ④ 사운드 API 참조(F13, `src/AgentView.App/Sounds.cs` 한 파일 제외 — 2026-12-11)를 모두 0건으로
   보고하고, 프로젝트 참조 그래프 검사(Core·Data·Ingest·Save·Installer의 `.csproj`에 `UseWPF`·`UseWindowsForms` 없음, TFM `net8.0`,
   Hook의 `ProjectReference`·`PackageReference` 0개)도 통과한다.
 - TA15-2: 합성 트랜스크립트 픽스처의 본문 필드(`text`·`input`·`thinking`·`content` 문자열)에 표식 문자열을 넣고 앱을 돌린 뒤,

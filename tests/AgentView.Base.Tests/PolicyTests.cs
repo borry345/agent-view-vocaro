@@ -164,7 +164,8 @@ public sealed class PolicyTests
     [Fact]
     public void NoSoundApis_TA15_1()
     {
-        Assert.Empty(CodeViolations(SoundPattern, _ => true));
+        // Effect and notification sounds (user decision 2026-12-11) are made in one file only.
+        Assert.Empty(CodeViolations(SoundPattern, f => f.Relative != "src/AgentView.App/Sounds.cs"));
     }
 
     [Fact]

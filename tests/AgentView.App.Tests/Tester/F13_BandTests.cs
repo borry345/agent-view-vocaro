@@ -397,7 +397,9 @@ public sealed class F13_BandTests
         var sound = new Regex(@"SoundPlayer|MediaPlayer|MediaElement|System\.Media|SystemSounds|Console\.Beep|NAudio|PlaySound|winmm|MessageBeep", RegexOptions.None);
 
         Assert.DoesNotContain(sources, p => drag.IsMatch(File.ReadAllText(p)));
-        Assert.DoesNotContain(sources, p => sound.IsMatch(File.ReadAllText(p)));
+        // F13 (2026-12-11): effect and notification sounds are allowed, in Sounds.cs only.
+        string soundFile = Path.Combine(app, "Sounds.cs");
+        Assert.DoesNotContain(sources.Where(p => p != soundFile), p => sound.IsMatch(File.ReadAllText(p)));
     }
 
     [Fact]

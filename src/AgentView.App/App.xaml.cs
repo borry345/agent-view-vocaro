@@ -64,6 +64,8 @@ public partial class App : Application, Desktop.IDesktopActions
     private TrayIcon? _tray;
     private Cards.CardBandWindow? _band;
     private Desktop.DesktopStage? _desktop;
+    private Sounds? _sounds;
+    private readonly Core.Desktop.SoundCues _cues = new();
     private OnboardingWindow? _onboarding;
     private InstallGuideWindow? _guide;
     private SettingsWindow? _settings;
@@ -530,6 +532,7 @@ public partial class App : Application, Desktop.IDesktopActions
         _worker?.Stop();
         _scheduler?.FlushNow();
         _desktop?.Dispose();
+        _sounds?.Dispose();
         _tray?.Dispose();
         _single?.Dispose();
         AppLog.Write(LogLevel.Info, LogCategory, "Exit.");
@@ -554,6 +557,29 @@ public partial class App : Application, Desktop.IDesktopActions
         _band?.Render(model);
         _shop?.Refresh();
         RefreshDesktop(model);
+        PlayCues(model);
+    }
+
+    private Sounds AppSounds => _sounds ??= new Sounds(Path.Combine(AppContext.BaseDirectory, "assets"), () => Settings.Sound);
+
+    /// <summary>Notification sounds for calls, finished turns and the user's own messages (also with the band hidden).</summary>
+    private void PlayCues(BandModel model)
+    {
+        if (!_gateOpen)
+        {
+            return;
+        }
+
+        (bool received, bool sent) = _cues.Observe(model);
+        if (received)
+        {
+            AppSounds.Received();
+        }
+
+        if (sent)
+        {
+            AppSounds.Sent();
+        }
     }
 
     private void RefreshDesktop(BandModel model)
@@ -562,7 +588,7 @@ public partial class App : Application, Desktop.IDesktopActions
         if (on && _desktop is null)
         {
             _desktop = new Desktop.DesktopStage(Data, Text, _clock, Path.Combine(AppContext.BaseDirectory, "assets"), this,
-                new Desktop.SystemDesktop(), new Random());
+                new Desktop.SystemDesktop(), new Random(), AppSounds);
         }
 
         _desktop?.SetActive(on);

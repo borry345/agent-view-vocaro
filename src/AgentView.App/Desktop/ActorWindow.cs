@@ -22,7 +22,9 @@ internal sealed class ActorWindow : Window
 
     private readonly Canvas _stage = new();
     private readonly Grid _bubbleHost = new() { Height = BubbleRoom };
-    private ActorBody _body;
+    private readonly ActorBody _body;
+    private readonly Image _mark = new() { Stretch = Stretch.Uniform, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+    private readonly Image _effect = new() { IsHitTestVisible = false, Visibility = Visibility.Collapsed };
     private (int X, int Y) _at = (int.MinValue, int.MinValue);
     private bool _pressed;
     private bool _allowClose;
@@ -51,7 +53,51 @@ internal sealed class ActorWindow : Window
         // The bubble sits just above the head, wherever the head is in this character's art.
         Canvas.SetTop(_bubbleHost, body.HeadTop - 4);
         _stage.Children.Add(_bubbleHost);
+        RenderOptions.SetBitmapScalingMode(_effect, BitmapScalingMode.NearestNeighbor);
+        _stage.Children.Add(_effect);
+        _stage.Children.Add(_mark);
         Content = _stage;
+    }
+
+    internal bool MarkShown => _mark.Visibility == Visibility.Visible;
+
+    internal bool EffectShown => _effect.Visibility == Visibility.Visible;
+
+    /// <summary>Top of the head in window coordinates.</summary>
+    private Point Head => new(_body.Layout.FootX, BubbleRoom + _body.HeadTop);
+
+    /// <summary>The "?" or "!" picture bobbing over the head, or nothing.</summary>
+    internal void ShowMark(ImageSource? picture, double size, double tSec)
+    {
+        if (picture is null)
+        {
+            _mark.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        _mark.Source = picture;
+        _mark.Width = size;
+        _mark.Height = size;
+        Canvas.SetLeft(_mark, Head.X - (size / 2));
+        Canvas.SetTop(_mark, Head.Y - size - 2 - (Math.Abs(Math.Sin(tSec * Math.PI * 2)) * 6));
+        _mark.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>An effect picture whose anchor (fractions of its size) lies on the top of the head, or nothing.</summary>
+    internal void ShowEffect(ImageSource? picture, double size, double anchorX, double anchorY)
+    {
+        if (picture is null)
+        {
+            _effect.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        _effect.Source = picture;
+        _effect.Width = size;
+        _effect.Height = size;
+        Canvas.SetLeft(_effect, Head.X - (anchorX * size));
+        Canvas.SetTop(_effect, Head.Y - (anchorY * size));
+        _effect.Visibility = Visibility.Visible;
     }
 
     internal event Action<Point>? Pressed;
