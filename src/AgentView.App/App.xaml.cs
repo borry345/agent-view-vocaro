@@ -68,6 +68,7 @@ public partial class App : Application
     private SettingsWindow? _settings;
     private ShopWindow? _shop;
     private bool _exiting;
+    private bool _confirmingExit;
     private HookStatus? _onboardingInstallStatus;
 
     /// <summary>Loaded content data.</summary>
@@ -502,9 +503,17 @@ public partial class App : Application
     }
 
     /// <summary>Exit (tray, logoff): stop the worker, flush the save, remove the tray icon, shut down (5c).</summary>
-    internal void ExitApp()
+    internal void ExitApp(bool userInitiated = false)
     {
-        if (_exiting)
+        if (_exiting || (userInitiated && _confirmingExit))
+        {
+            return;
+        }
+
+        _confirmingExit = true;
+        bool leave = ExitFlow.MayExit(userInitiated, _scheduler, ConfirmUnsavedExit);
+        _confirmingExit = false;
+        if (!leave || _exiting)
         {
             return;
         }
@@ -518,6 +527,9 @@ public partial class App : Application
         AppLog.Write(LogLevel.Info, LogCategory, "Exit.");
         Shutdown(0);
     }
+
+    private bool ConfirmUnsavedExit() => NoticeDialog.Confirm(this, Text.Get(UiKeys.ExitSaveFailedConfirm),
+        Text.Get(UiKeys.ExitAnyway), Text.Get(UiKeys.CommonCancel));
 
     /// <summary>Re-reads the snapshot and updates band, tray badge and notices.</summary>
     internal void RefreshUi()

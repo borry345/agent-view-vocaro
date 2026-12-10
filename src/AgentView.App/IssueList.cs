@@ -51,6 +51,13 @@ internal static class IssueList
                 : i.Actions.Select(a => new IssueButton(a, text.Get("ui.issue.action." + Snake(a.ToString())))).ToArray())).ToList();
     }
 
+    /// <summary>Text of the tray entry that opens the list, or null when there is nothing unresolved.</summary>
+    public static string? TrayLabel(int unresolved, UiText text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return unresolved > 0 ? text.Format(UiKeys.TrayIssues, ("count", unresolved.ToString(CultureInfo.InvariantCulture))) : null;
+    }
+
     /// <summary>Renames dir/name to name.disabled-yyyyMMdd-HHmmss.ext so only the built-in file is used. False when it did not happen.</summary>
     public static bool DisableUserFile(string dir, string name, DateTime now)
     {

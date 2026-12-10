@@ -7,6 +7,9 @@
         Topmost="True">
   <StackPanel Margin="16" MaxWidth="420">
     <TextBlock x:Name="MessageText" TextWrapping="Wrap" Margin="0,0,0,12" />
-    <Button x:Name="OkButton" MinWidth="80" HorizontalAlignment="Right" IsDefault="True" IsCancel="True" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+      <Button x:Name="OkButton" MinWidth="80" Padding="8,2" IsDefault="True" IsCancel="True" />
+      <Button x:Name="CancelButton" MinWidth="80" Padding="8,2" Margin="8,0,0,0" Visibility="Collapsed" IsCancel="True" />
+    </StackPanel>
   </StackPanel>
 </Window>

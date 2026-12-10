@@ -7,7 +7,8 @@ using WinForms = System.Windows.Forms;
 namespace AgentView.App;
 
 /// <summary>
-/// Tray icon (F13): WinForms NotifyIcon + ContextMenuStrip (shop, dorm, recruit, settings, about, hide/show band, exit).
+/// Tray icon (F13): WinForms NotifyIcon + ContextMenuStrip (issues when any, shop, dorm, recruit, settings, about,
+/// hide/show band, exit).
 /// Left click and balloon click bring the band back; the icon switches to a "?"/"!" badge (R20 bubble text) while hidden units
 /// wait. Events arrive on the UI thread; WPF windows are reached through the App methods. Balloon behaviour on Windows 11 is M20.
 /// </summary>
@@ -28,6 +29,11 @@ internal sealed class TrayIcon : IDisposable
         _host = host ?? throw new ArgumentNullException(nameof(host));
         UiText text = host.Text;
         var menu = new WinForms.ContextMenuStrip();
+        var issues = new WinForms.ToolStripMenuItem { Visible = false };
+        issues.Click += (_, _) => _host.OpenSettings(true);
+        var issuesLine = new WinForms.ToolStripSeparator { Visible = false };
+        menu.Items.Add(issues);
+        menu.Items.Add(issuesLine);
         AddRunning(menu, text.Get(UiKeys.TrayShop), () => _host.OpenShop(0));
         AddRunning(menu, text.Get(UiKeys.TrayDorm), () => _host.OpenShop(3));
         AddRunning(menu, text.Get(UiKeys.TrayRecruit), () => _host.OpenShop(4));
@@ -35,8 +41,14 @@ internal sealed class TrayIcon : IDisposable
         AddRunning(menu, text.Get(UiKeys.TrayAbout), () => _host.OpenSettings(true));
         _toggleBand = AddRunning(menu, text.Get(UiKeys.TrayHideBand), () => _host.ToggleBandHidden());
         menu.Items.Add(new WinForms.ToolStripSeparator());
-        menu.Items.Add(text.Get(UiKeys.TrayExit), null, (_, _) => _host.ExitApp());
-        menu.Opening += (_, _) => _toggleBand.Text = text.Get(_host.IsRunning && _host.Settings.BandHidden ? UiKeys.TrayShowBand : UiKeys.TrayHideBand);
+        menu.Items.Add(text.Get(UiKeys.TrayExit), null, (_, _) => _host.ExitApp(userInitiated: true));
+        menu.Opening += (_, _) =>
+        {
+            string? label = IssueList.TrayLabel(_host.UnresolvedIssues, text);
+            issues.Text = label ?? string.Empty;
+            issues.Visible = issuesLine.Visible = label is not null;
+            _toggleBand.Text = text.Get(_host.IsRunning && _host.Settings.BandHidden ? UiKeys.TrayShowBand : UiKeys.TrayHideBand);
+        };
 
         _icon = new WinForms.NotifyIcon
         {

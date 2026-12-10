@@ -26,7 +26,7 @@
       </StackPanel>
     </TabItem>
     <TabItem x:Name="AboutTab">
-      <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <ScrollViewer x:Name="AboutScroll" VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="12">
           <TextBlock x:Name="IssuesTitle" FontWeight="SemiBold" Margin="0,0,0,4" />
           <TextBlock x:Name="PreInstallText" TextWrapping="Wrap" Margin="0,0,0,6" />

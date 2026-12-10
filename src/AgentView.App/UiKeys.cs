@@ -196,6 +196,15 @@ internal static class UiKeys
     /// <summary>Data override location notice (F20).</summary>
     public const string SettingsDataOverrideNotice = "ui.settings.data_override_notice";
 
+    /// <summary>"문제 {count}건 보기" tray entry.</summary>
+    public const string TrayIssues = "ui.tray.issues";
+
+    /// <summary>Question before exiting with an unsaved state.</summary>
+    public const string ExitSaveFailedConfirm = "ui.exit.save_failed_confirm";
+
+    /// <summary>Exit anyway button.</summary>
+    public const string ExitAnyway = "ui.exit.anyway";
+
     /// <summary>App issue list heading (info tab).</summary>
     public const string IssueListTitle = "ui.issue.list_title";
 

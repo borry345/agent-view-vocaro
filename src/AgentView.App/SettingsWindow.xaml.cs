@@ -71,7 +71,11 @@ public partial class SettingsWindow : Window
     }
 
     /// <summary>Selects tab (0 general, 1 hooks, 2 about).</summary>
-    internal void SelectTab(int index) => Tabs.SelectedIndex = Math.Clamp(index, 0, Tabs.Items.Count - 1);
+    internal void SelectTab(int index)
+    {
+        Tabs.SelectedIndex = Math.Clamp(index, 0, Tabs.Items.Count - 1);
+        AboutScroll.ScrollToTop();
+    }
 
     /// <summary>Shows the hook status line.</summary>
     internal void SetHookStatus(HookStatus status)

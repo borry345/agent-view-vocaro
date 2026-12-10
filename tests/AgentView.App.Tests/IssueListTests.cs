@@ -11,7 +11,7 @@ namespace AgentView.App.Tests;
 /// <summary>F13 app issue list on the info tab (TA13-31, TA13-34): rows, texts and what each action does.</summary>
 public sealed class IssueListTests
 {
-    private static readonly UiText Text = new(GameDataLoader.Load(Path.Combine(Path.GetTempPath(), "agentview-no-override")).Data.Strings);
+    internal static readonly UiText Text = new(GameDataLoader.Load(Path.Combine(Path.GetTempPath(), "agentview-no-override")).Data.Strings);
 
     private static KeyValuePair<string, string> Arg(string name, string value) => new(name, value);
 
