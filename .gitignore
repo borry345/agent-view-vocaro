@@ -8,7 +8,7 @@ obj/
 TestResults/
 publish/
 
-# Python (PM 도구 스크립트 scripts/*.py·.scratch 전용)
+# Python (도구 스크립트·.scratch 전용)
 __pycache__/
 *.py[cod]
 *.egg-info/
