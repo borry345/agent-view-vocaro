@@ -31,6 +31,7 @@ public partial class SettingsWindow : Window
         AboutTab.Header = text.Get(UiKeys.SettingsTabAbout);
         SortLabel.Text = text.Get(UiKeys.SettingsSort);
         AutostartBox.Content = text.Get(UiKeys.SettingsAutostart);
+        DevModeBox.Content = text.Get(UiKeys.SettingsDevMode);
         UninstallButton.Content = text.Get(UiKeys.SettingsUninstall);
         ReinstallButton.Content = text.Get(UiKeys.SettingsReinstall);
         UninstallNotice.Text = text.Get(UiKeys.SettingsUninstallNotice);
@@ -62,6 +63,7 @@ public partial class SettingsWindow : Window
             AutostartBox.IsChecked = actual;
             _loading = false;
         };
+        DevModeBox.Click += (_, _) => Change(s => s.DevMode = DevModeBox.IsChecked == true);
         UninstallButton.Click += (_, _) =>
         {
             InstallResult result = _host.UninstallHooks();
@@ -100,6 +102,7 @@ public partial class SettingsWindow : Window
 
         // F18: the checkbox shows the real registry value read now (falls back to the saved flag when access is disabled).
         AutostartBox.IsChecked = AutoStart.Disabled ? settings.Autostart : AutoStart.IsEnabled();
+        DevModeBox.IsChecked = settings.DevMode;
         _loading = false;
     }
 

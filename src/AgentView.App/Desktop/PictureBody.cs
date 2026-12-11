@@ -18,6 +18,8 @@ internal sealed class PictureBody : ActorBody
         Color.FromRgb(0x4F, 0xB8, 0xB0), Color.FromRgb(0xE0, 0x6C, 0x75), Color.FromRgb(0x8E, 0x7C, 0xC3), Color.FromRgb(0xD9, 0x9A, 0x4E),
     };
 
+    private const double SharedBodyScale = 0.72;
+
     private readonly Grid _surface;
     private readonly TranslateTransform _bob = new();
     private readonly RotateTransform _tilt;
@@ -51,12 +53,18 @@ internal sealed class PictureBody : ActorBody
     // The placeholder disc fills only the lower part of its square.
     internal override double HeadTop => HasPicture ? Layout.Art.Y : Layout.Art.Y + (Layout.Art.Height * 0.45);
 
-    internal static PictureBody Load(string? skinDir, string? charId, bool gray, DesktopConfig cfg)
+    internal static PictureBody Open(string? skinDir, string baseDir, string? charId, bool gray, DesktopConfig cfg)
     {
         ImageSource? picture = null;
         if (skinDir is not null)
         {
             picture = Picture(System.IO.Path.Combine(skinDir, "body.png")) ?? Picture(System.IO.Path.Combine(skinDir, "portrait.png"));
+        }
+
+        if (picture is null && Picture(System.IO.Path.Combine(baseDir, "body.png")) is { } shared)
+        {
+            // The shared body fills its picture; rigs leave room on their canvas.
+            return new PictureBody(cfg with { DisplayHeight = cfg.DisplayHeight * SharedBodyScale }, shared, charId, gray);
         }
 
         return new PictureBody(cfg, picture, charId, gray);

@@ -10,6 +10,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using AgentView.App.Win32;
 using AgentView.Core.Control;
+using AgentView.Core.Game;
 using AgentView.Core.Layout;
 using AgentView.Core.Types;
 using Rect = AgentView.Core.Types.Rect;
@@ -297,6 +298,8 @@ internal sealed class CardBandWindow : Window, IBandActions
 
     public void Reply(string sid, string? aid) => Reply(sid, aid, null);
 
+    public void Assign(string sid, string charId) => _host.RunCommand(new Command(CommandKinds.Assign, charId, sid));
+
     /// <summary>The reply window beside a screen point (a desktop character) or, without one, beside the card.</summary>
     internal void Reply(string sid, string? aid, Point? anchorPx)
     {
@@ -353,7 +356,7 @@ internal sealed class CardBandWindow : Window, IBandActions
             _response = opened;
         }
 
-        _response.Apply(ReplyContent.For(card, _replyAid, _model, _host.Text, _host.Clock.WallMs()), card.Label);
+        _response.Apply(ReplyContent.For(card, _replyAid, _model, _host.Text, _host.Clock.WallMs(), _host.Asks), card.Label);
         if (!_response.IsVisible)
         {
             OpenBeside(_response, card);
@@ -656,7 +659,11 @@ internal sealed class CardBandWindow : Window, IBandActions
         UiText t = _host.Text;
         var menu = new ContextMenu();
         menu.Items.Add(Item(t.Get(UiKeys.TrayShop), () => _host.OpenShop(ShopTab.Furniture)));
-        menu.Items.Add(Item(t.Get(UiKeys.TrayDorm), () => _host.OpenShop(ShopTab.Dorm)));
+        if (_host.DormShown)
+        {
+            menu.Items.Add(Item(t.Get(UiKeys.TrayDorm), () => _host.OpenShop(ShopTab.Dorm)));
+        }
+
         menu.Items.Add(Item(t.Get(UiKeys.TrayRecruit), () => _host.OpenShop(ShopTab.Recruit)));
         menu.Items.Add(Item(t.Get(UiKeys.TraySettings), () => _host.OpenSettings(false)));
         menu.Items.Add(new Separator());

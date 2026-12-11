@@ -416,7 +416,13 @@
         "export_desktop": {
           "type": "boolean"
         },
+        "desktop_size": {
+          "type": "integer"
+        },
         "sound": {
+          "type": "boolean"
+        },
+        "dev_mode": {
           "type": "boolean"
         }
       },

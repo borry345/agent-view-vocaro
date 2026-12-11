@@ -73,6 +73,7 @@ internal sealed class ResponseWindow : Window
         string? body = v.Question
             ?? (v.Kind == "permission" && v.Tool is not null
                 ? _text.Get("ui.response.permission_request").Replace("{tool}", v.Tool, StringComparison.Ordinal)
+                  + (v.Summary is null ? string.Empty : "\n" + v.Summary)
                 : v.Summary);
 
         string key = string.Join("\u001f", head, detail, body, string.Join("\u001e", v.Options),

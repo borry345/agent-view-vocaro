@@ -21,6 +21,8 @@ public sealed class CardBandPresenterTests
 
     private sealed class Spy : IBandActions
     {
+        public void Assign(string sid, string charId) => Calls.Add("assign:" + sid + ":" + charId);
+
         public List<string> Calls { get; } = new();
 
         public void Reply(string sid, string? aid) => Calls.Add("reply:" + sid + ":" + aid);

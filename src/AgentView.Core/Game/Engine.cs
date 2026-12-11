@@ -53,7 +53,7 @@ public sealed class Engine
     /// <summary>Builds the game state over save (the same instance is mutated) and keeps the ingest sources and the save flusher
     /// for catch-up. rng is the only random source (recruit gacha, gift placement, chatter).</summary>
     public Engine(GameData data, SaveModel save, Paths paths, IEventSource events, ITranscriptSource transcripts,
-                  ISaveFlusher flusher, Random rng)
+                  ISaveFlusher flusher, Random rng, IReadOnlyCollection<string>? recruitable = null, bool capByDorm = true)
     {
         _data = data ?? throw new ArgumentNullException(nameof(data));
         _save = save ?? throw new ArgumentNullException(nameof(save));
@@ -63,8 +63,8 @@ public sealed class Engine
         _flusher = flusher ?? throw new ArgumentNullException(nameof(flusher));
         ArgumentNullException.ThrowIfNull(rng);
 
-        var roster = new Roster(data, save);
-        var economy = new Economy(data, save, roster, rng);
+        var roster = new Roster(data, save, recruitable);
+        var economy = new Economy(data, save, roster, rng, capByDorm);
         var characters = new CharacterSim(data, save);
         var chronicle = new Chronicle(data, save, paths.ChroniclePath);
         var sessions = new SessionTracker(data.HookMapping, data.Timing);
@@ -280,6 +280,7 @@ public sealed class Engine
             CommandKinds.Gift => GiftItemCommand(cmd, now),
             CommandKinds.GiftFurniture => GiftFurnitureCommand(cmd, now),
             CommandKinds.Cheer => CheerCommand(cmd, now),
+            CommandKinds.Assign => AssignCommand(cmd, now),
             CommandKinds.Rename => RenameCommand(cmd, now),
             CommandKinds.Favorite => FavoriteCommand(cmd, now),
             CommandKinds.BuyFurniture => BuyFurnitureCommand(cmd, now),
@@ -320,6 +321,10 @@ public sealed class Engine
             ? new TxResult(false, ReasonKeys.GiftNotAllowed, 0)
             : State.Economy.CanGiftFurniture(cmd.TargetId),
         CommandKinds.Cheer => FindCheerUnit(cmd, out _, out _),
+        CommandKinds.Assign => cmd.TargetId is not null && State.Assignments.ContainsKey(cmd.TargetId)
+                               && State.Roster.Assignable().Any(a => a.CharId == cmd.CharId)
+            ? new TxResult(true, null, 0)
+            : Invalid(),
         CommandKinds.Rename => !State.Roster.IsActiveMember(cmd.CharId) || cmd.Text is null
             ? Invalid()
             : State.Characters.CheckRename(cmd.CharId!, cmd.Text),
@@ -390,6 +395,17 @@ public sealed class Engine
     {
         _lastReaction = reaction;
         _lastReactionCharId = charId;
+        return new TxResult(true, null, 0);
+    }
+
+    private TxResult AssignCommand(Command cmd, long now)
+    {
+        foreach (Assignment assignment in State.Assigner.Reassign(cmd.TargetId!, cmd.CharId!, now))
+        {
+            _buckets.Remove(assignment.Sid);
+            State.OnAssigned(assignment, CwdFor(assignment.Sid, null));
+        }
+
         return new TxResult(true, null, 0);
     }
 

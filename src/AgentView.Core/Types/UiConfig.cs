@@ -6,7 +6,7 @@ namespace AgentView.Core.Types;
 public sealed record UiConfig(int SchemaVersion, IReadOnlyList<SortKeyDef> SortKeys, string DefaultSort,
                               IReadOnlyList<int> Scales, int DefaultScale, bool OverlayDefault,
                               IReadOnlyDictionary<string, string?> Bubble, int AnimationFps, UiBandDefaults? Band = null, UiPeek? Peek = null, UiDrag? Drag = null,
-                              bool ShopFurnitureTab = false)
+                              bool ShopFurnitureTab = false, bool ShopDormTab = false)
 {
     /// <summary>Card sizes of the summary bar.</summary>
     public BandLayoutConfig Layout => Band is null

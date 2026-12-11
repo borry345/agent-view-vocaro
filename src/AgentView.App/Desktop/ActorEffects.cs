@@ -7,8 +7,8 @@ using System.Windows.Media.Imaging;
 
 namespace AgentView.App.Desktop;
 
-/// <summary>The effect pictures of assets\effects\: pat hand and bat frames, and the "?" and "!" marks.</summary>
-internal sealed record ActorEffects(IReadOnlyList<ImageSource> Pat, IReadOnlyList<ImageSource> Bonk, ImageSource? Question, ImageSource? Alert)
+/// <summary>The effect pictures of assets\effects\: pat hand and bat frames, the "?" mark and the anger bolt.</summary>
+internal sealed record ActorEffects(IReadOnlyList<ImageSource> Pat, IReadOnlyList<ImageSource> Bonk, ImageSource? Question, ImageSource? Bolt)
 {
     internal static ActorEffects Load(string assetsDir)
     {

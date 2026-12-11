@@ -15,12 +15,16 @@ public enum BodyMode
 /// Where one character's feet are (screen pixels) and what moves them. OnId is the surface it stands on; FloorOnly makes a
 /// fall ignore windows until it lands.
 /// </summary>
-public sealed record BodyState(double X, double Y, BodyMode Mode, long OnId, double VelocityY, bool FacingLeft, double? TargetX, bool FloorOnly);
+public sealed record BodyState(double X, double Y, BodyMode Mode, long OnId, double VelocityY, bool FacingLeft, double? TargetX, bool FloorOnly,
+                               double VelocityX = 0);
 
-/// <summary>Speeds in pixels per second (the App applies the display scale).</summary>
-public sealed record PhysicsConfig(double Gravity, double MaxFall, double WalkSpeed);
+/// <summary>
+/// Speeds in pixels per second (the App applies the display scale). Bounce is the part of the speed kept off a wall or the
+/// ceiling; Height keeps a thrown body's head under the top of the screen.
+/// </summary>
+public sealed record PhysicsConfig(double Gravity, double MaxFall, double WalkSpeed, double Bounce = 0, double Height = 0);
 
-/// <summary>F23: gravity, walking and dragging. Pure: every call returns the next state.</summary>
+/// <summary>F23: gravity, walking, dragging and throwing. Pure: every call returns the next state.</summary>
 public static class BodyPhysics
 {
     public static BodyState Step(BodyState body, IReadOnlyList<Surface> surfaces, DesktopBounds bounds, PhysicsConfig cfg, double dtSec)
@@ -40,13 +44,21 @@ public static class BodyPhysics
     public static BodyState Hold(BodyState body, double x, double y)
     {
         ArgumentNullException.ThrowIfNull(body);
-        return body with { X = x, Y = y, Mode = BodyMode.Held, OnId = 0, VelocityY = 0, TargetX = null, FloorOnly = false };
+        return body with { X = x, Y = y, Mode = BodyMode.Held, OnId = 0, VelocityY = 0, VelocityX = 0, TargetX = null, FloorOnly = false };
     }
 
-    public static BodyState Release(BodyState body)
+    /// <summary>Lets go with the speed of the hand; none just drops it.</summary>
+    public static BodyState Release(BodyState body, double velocityX = 0, double velocityY = 0)
     {
         ArgumentNullException.ThrowIfNull(body);
-        return body with { Mode = BodyMode.Falling, VelocityY = 0, TargetX = null };
+        return body with
+        {
+            Mode = BodyMode.Falling,
+            VelocityX = velocityX,
+            VelocityY = velocityY,
+            TargetX = null,
+            FacingLeft = velocityX == 0 ? body.FacingLeft : velocityX < 0,
+        };
     }
 
     public static BodyState WalkTo(BodyState body, double targetX)
@@ -65,27 +77,41 @@ public static class BodyPhysics
 
     private static BodyState Fall(BodyState body, IReadOnlyList<Surface> surfaces, DesktopBounds bounds, PhysicsConfig cfg, double dtSec)
     {
-        double x = Math.Clamp(body.X, bounds.Left, bounds.Right);
+        double vx = body.VelocityX;
+        double x = body.X + (vx * dtSec);
+        if (x < bounds.Left || x > bounds.Right)
+        {
+            x = Math.Clamp(x, bounds.Left, bounds.Right);
+            vx = -vx * cfg.Bounce;
+        }
+
         double speed = Math.Min(body.VelocityY + (cfg.Gravity * dtSec), cfg.MaxFall);
         double y = body.Y + (speed * dtSec);
+        double ceiling = bounds.Top + cfg.Height;
+        if (speed < 0 && y < ceiling)
+        {
+            y = Math.Min(body.Y, ceiling);
+            speed = -speed * cfg.Bounce;
+        }
+
         Surface? land = null;
         foreach (Surface s in surfaces)
         {
-            if ((!body.FloorOnly || s.OwnerId == 0) && x >= s.Left && x <= s.Right && s.Y >= body.Y - 0.5 && s.Y <= y
+            if (speed >= 0 && (!body.FloorOnly || s.OwnerId == 0) && x >= s.Left && x <= s.Right && s.Y >= body.Y - 0.5 && s.Y <= y
                 && (land is null || s.Y < land.Y))
             {
                 land = s;
             }
         }
 
-        if (land is null && y >= bounds.Bottom)
+        if (land is null && speed >= 0 && y >= bounds.Bottom)
         {
             land = new Surface(bounds.Left, bounds.Right, bounds.Bottom, 0);
         }
 
         return land is null
-            ? body with { X = x, Y = y, VelocityY = speed }
-            : body with { X = x, Y = land.Y, Mode = BodyMode.Standing, OnId = land.OwnerId, VelocityY = 0, TargetX = null, FloorOnly = false };
+            ? body with { X = x, Y = y, VelocityX = vx, VelocityY = speed }
+            : body with { X = x, Y = land.Y, Mode = BodyMode.Standing, OnId = land.OwnerId, VelocityX = 0, VelocityY = 0, TargetX = null, FloorOnly = false };
     }
 
     private static BodyState OnGround(BodyState body, IReadOnlyList<Surface> surfaces, DesktopBounds bounds, PhysicsConfig cfg, double dtSec)

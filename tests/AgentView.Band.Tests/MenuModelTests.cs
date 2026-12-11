@@ -94,7 +94,7 @@ public sealed class MenuModelTests
         var desk = new MenuContext(false, MenuSurface.Desktop, false);
         MenuSpec spec = MenuModel.Build(Real(calling: true), null, desk);
         Assert.Equal(new[] { "session", "actions" }, Groups(spec));
-        Assert.Equal(new[] { "talk", "pet", "bonk" }, Ids(spec, "actions"));
+        Assert.Equal(new[] { "talk", "snack", "pet", "bonk" }, Ids(spec, "actions"));
         Assert.Contains("reply", Ids(spec, "session"));
         MenuTarget temporary = MenuTarget.From(Card("s1", UnitState.Asking, isNull: true) with { Calling = true });
         Assert.Equal(new[] { "session" }, Groups(MenuModel.Build(temporary, null, desk)));

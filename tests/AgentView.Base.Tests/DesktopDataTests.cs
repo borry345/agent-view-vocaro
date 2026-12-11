@@ -18,7 +18,7 @@ public sealed class DesktopDataTests
         Assert.Empty(issues);
         Assert.Equal(30, data.Desktop.FramesPerSec);
         Assert.Equal("floor_work", data.Desktop.Motions["working"]);
-        Assert.Equal(new[] { "stand", "walk", "sit", "sleep" }, data.Desktop.Rest.Select(r => r.Action));
+        Assert.Equal(new[] { "stand", "walk", "sit", "sleep", "stretch", "hum", "hum2", "nod" }, data.Desktop.Rest.Select(r => r.Action));
         Assert.Contains(DataFiles.Desktop, DataFiles.All);
     }
 }

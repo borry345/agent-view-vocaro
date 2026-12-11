@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using AgentView.Core.Desktop;
 using AgentView.Core.Types;
 using Xunit;
@@ -68,5 +69,24 @@ public sealed class DesktopEffectTests
         var cues = new SoundCues();
         See(cues);
         Assert.Equal((false, false), See(cues, null, Session("s9", UnitState.Working)));
+    }
+
+    [Fact]
+    public void Angry_shows_a_burst_of_bolts_all_at_once()
+    {
+        for (long ms = 0; ms < 3000; ms += 100)
+        {
+            Assert.Equal(new[] { 0, 1, 2, 3, 4 }, EffectTimeline.AngerBolts(furious: true, ms));
+        }
+    }
+
+    [Fact]
+    public void Annoyed_shows_one_or_two_bolts_now_and_then()
+    {
+        var seen = Enumerable.Range(0, 100).Select(i => EffectTimeline.AngerBolts(furious: false, i * 60L)).ToList();
+
+        Assert.Equal(new[] { 0, 1, 2 }, seen.Select(s => s.Count).Distinct().OrderBy(n => n));
+        Assert.All(seen, s => Assert.All(s, slot => Assert.InRange(slot, 0, 4)));
+        Assert.True(seen.SelectMany(s => s).Distinct().Count() >= 4);
     }
 }

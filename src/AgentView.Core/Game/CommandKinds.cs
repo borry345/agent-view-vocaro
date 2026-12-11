@@ -9,6 +9,7 @@ namespace AgentView.Core.Game;
 /// <item><term>snack</term><description>CharId; economy.snack_cost is charged only for a Normal or Like reaction.</description></item>
 /// <item><term>gift</term><description>CharId, TargetId = items.json id; the item is consumed only when accepted.</description></item>
 /// <item><term>gift_furniture</term><description>CharId, TargetId = furniture instance iid (bought, stored, no owner).</description></item>
+/// <item><term>assign</term><description>CharId, TargetId = sid of an open session; its holder, if any, gets the old character.</description></item>
 /// <item><term>cheer</term><description>TargetId = R9 unit instance id; the unit must be working, else cheer.not_working.</description></item>
 /// <item><term>rename</term><description>CharId, Text.</description></item>
 /// <item><term>favorite</term><description>CharId (toggle).</description></item>
@@ -40,6 +41,9 @@ public static class CommandKinds
 
     /// <summary>Gift a bought stored furniture TargetId (instance iid) to CharId.</summary>
     public const string GiftFurniture = "gift_furniture";
+
+    /// <summary>Give the session TargetId the character CharId.</summary>
+    public const string Assign = "assign";
 
     /// <summary>Cheer the working unit whose instance id (R9) is TargetId.</summary>
     public const string Cheer = "cheer";

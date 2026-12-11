@@ -30,6 +30,42 @@ public sealed class DesktopPhysicsTests
         Assert.Equal((BodyMode.Standing, 600d, 5L), (b.Mode, b.Y, b.OnId));
     }
 
+    private static readonly PhysicsConfig Bouncy = new(1600, 1200, 60, 0.4, 150);
+
+    private static BodyState Thrown(double x, double y, double vx, double vy) =>
+        BodyPhysics.Release(BodyPhysics.Hold(Falling(x, y), x, y), vx, vy);
+
+    [Fact]
+    public void A_thrown_body_flies_the_way_it_was_thrown_and_lands()
+    {
+        BodyState b = BodyPhysics.Step(Thrown(500, 1000, 600, -900), Floor, Bounds, Bouncy, 1.0 / 30);
+        Assert.True(b.Y < 1000);
+        Assert.True(b.X > 500);
+
+        b = Settle(b, Floor);
+        Assert.Equal((BodyMode.Standing, 1040d, 0d, 0d), (b.Mode, b.Y, b.VelocityX, b.VelocityY));
+        Assert.InRange(b.X, 1000, 1400);
+    }
+
+    [Fact]
+    public void A_thrown_body_bounces_off_the_walls_and_the_ceiling()
+    {
+        BodyState b = BodyPhysics.Step(Thrown(1900, 500, 1500, 0), Floor, Bounds, Bouncy, 1.0 / 30);
+        Assert.Equal((1920d, -600d), (b.X, b.VelocityX));
+
+        b = BodyPhysics.Step(Thrown(500, 170, 0, -1500), Floor, Bounds, Bouncy, 1.0 / 30);
+        Assert.Equal(150, b.Y);
+        Assert.True(b.VelocityY > 0);
+    }
+
+    [Fact]
+    public void A_body_going_up_does_not_land_on_a_window_it_passes()
+    {
+        BodyState b = BodyPhysics.Step(Thrown(300, 610, 0, -900), WithWindow, Bounds, Bouncy, 1.0 / 30);
+        Assert.Equal(BodyMode.Falling, b.Mode);
+        Assert.Equal(600, Settle(b, WithWindow).Y);
+    }
+
     [Fact]
     public void Falls_when_its_window_moves()
     {

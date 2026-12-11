@@ -242,6 +242,7 @@
 
     "ui.shop.money": "♪ {amount}",
     "ui.shop.roster": "명단 {count} / {cap} (숙소 {grade}등급)",
+    "ui.shop.roster_open": "명단 {count}명",
     "ui.shop.this_cost": "이번 충원 {cost}",
     "ui.shop.next_cost": "다음 충원 {cost}",
     "ui.shop.free": "무료",
@@ -270,8 +271,14 @@
 
     "ui.tray.export_desktop": "바탕화면에 내보내기",
     "ui.tray.sound": "효과음",
+    "ui.tray.size": "캐릭터 크기",
     "ui.menu.talk": "말 걸기",
     "ui.menu.bonk": "콩 때리기",
+    "ui.menu.motion": "동작",
+    "ui.menu.swap": "캐릭터 교체",
+    "ui.menu.swap_taken": "{name} (사용 중)",
+    "ui.menu.motion_auto": "원래대로",
+    "ui.settings.dev_mode": "개발자 모드",
     "ui.error.data_default_invalid": "기본 데이터가 손상되어 시작할 수 없습니다. 앱을 다시 설치해 주세요."
   }
 }

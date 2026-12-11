@@ -50,6 +50,8 @@ internal static class CardPreview
 
         public void ShowInDorm(string charId) { }
 
+        public void Assign(string sid, string charId) { }
+
         public void Tuck(string key) { }
 
         public void ToggleTree(string sid) => Toggle?.Invoke(sid);

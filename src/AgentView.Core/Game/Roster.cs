@@ -12,13 +12,15 @@ public sealed class Roster
     private readonly GameData _data;
     private readonly SaveModel _save;
     private readonly HashSet<string> _pool;
+    private readonly HashSet<string>? _recruitable;
 
     /// <summary>Creates the roster view over save.Roster with the pool from characters.json.</summary>
-    public Roster(GameData data, SaveModel save)
+    public Roster(GameData data, SaveModel save, IReadOnlyCollection<string>? recruitable = null)
     {
         _data = data ?? throw new ArgumentNullException(nameof(data));
         _save = save ?? throw new ArgumentNullException(nameof(save));
         _pool = new HashSet<string>(data.Characters.Characters.Select(c => c.Id), StringComparer.Ordinal);
+        _recruitable = recruitable is null ? null : new HashSet<string>(recruitable, StringComparer.Ordinal);
     }
 
     /// <summary>Members in join order; orphans are left out unless includeOrphans is true.</summary>
@@ -61,11 +63,11 @@ public sealed class Roster
         return !_pool.Contains(charId);
     }
 
-    /// <summary>Recruit candidates: pool characters not on the roster, in pool order.</summary>
+    /// <summary>Recruit candidates: pool characters not on the roster, in pool order; only the recruitable ones when given.</summary>
     public IReadOnlyList<string> Candidates()
     {
         var onRoster = new HashSet<string>(_save.Roster.Select(m => m.CharId), StringComparer.Ordinal);
-        return _data.Characters.Characters.Select(c => c.Id).Where(id => !onRoster.Contains(id)).ToList();
+        return _data.Characters.Characters.Select(c => c.Id).Where(id => !onRoster.Contains(id) && _recruitable?.Contains(id) != false).ToList();
     }
 
     /// <summary>Number of non-orphan members (the n of the recruit cost bands and the dorm cap check).</summary>

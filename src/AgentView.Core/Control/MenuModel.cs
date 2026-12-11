@@ -5,7 +5,7 @@ using AgentView.Core.Types;
 namespace AgentView.Core.Control;
 
 /// <summary>
-/// F22 6단계: the unified right-click menu. Band = session / character / tuck; Dorm = session / actions / character; Desktop = session / actions (talk, pet, bonk).
+/// F22 6단계: the unified right-click menu. Band = session / character / tuck; Dorm = session / actions / character; Desktop = session / actions (talk, snack, pet, bonk).
 /// Whether an item is enabled right now beyond these rules (Engine.Preview) is the App's job.
 /// </summary>
 public static class MenuModel
@@ -47,7 +47,7 @@ public static class MenuModel
         else if (real && ctx.Surface == MenuSurface.Desktop)
         {
             // First release: the desktop offers only what is on the screen (user decision 2026-12-11).
-            groups.Add(new MenuGroup("actions", new[] { Item("talk", "ui.menu.talk"), Item("pet", "ui.menu.pet"), Item("bonk", "ui.menu.bonk") }));
+            groups.Add(new MenuGroup("actions", new[] { Item("talk", "ui.menu.talk"), Item("snack", "ui.menu.snack"), Item("pet", "ui.menu.pet"), Item("bonk", "ui.menu.bonk") }));
         }
         else if (real)
         {

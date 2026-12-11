@@ -40,6 +40,29 @@ public sealed class EngineBandTests
     }
 
     [Fact]
+    public void Assign_GivesTheSessionAnotherCharacter_AndSwapsWithItsHolder()
+    {
+        using EngineRig rig = Rig("miku", "rin", "teto");
+        Ev(rig, "UserPromptSubmit", "A", Fx.T0 + Fx.Sec, Cwd);
+        Ev(rig, "UserPromptSubmit", "B", Fx.T0 + (2 * Fx.Sec), Cwd);
+        string? Of(string sid) => rig.Engine.Snapshot().Assignments.Single(a => a.Sid == sid).CharId;
+        string first = Of("A")!;
+        string second = Of("B")!;
+        string free = new[] { "miku", "rin", "teto" }.Single(c => c != first && c != second);
+
+        Assert.True(rig.Engine.Command(new Command("assign", free, "A")).Ok);
+        Assert.Equal((free, second), (Of("A"), Of("B")));
+
+        Assert.True(rig.Engine.Command(new Command("assign", second, "A")).Ok);
+        Assert.Equal((second, free), (Of("A"), Of("B")));
+        Assert.Equal(second, rig.Save.SessionLinks["A"].CharId);
+        Assert.Equal(free, rig.Save.SessionLinks["B"].CharId);
+
+        Assert.False(rig.Engine.Command(new Command("assign", "nobody", "A")).Ok);
+        Assert.False(rig.Engine.Command(new Command("assign", first, "gone")).Ok);
+    }
+
+    [Fact]
     public void NoTurnCompleted_NoEffect()
     {
         using EngineRig rig = Rig();

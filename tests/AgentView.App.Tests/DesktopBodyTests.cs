@@ -38,6 +38,27 @@ public sealed class DesktopBodyTests
         ActorBody.Load(assets, charId, "default", gray, Fx.Defaults.Desktop);
 
     [Fact]
+    public void A_character_without_art_uses_the_base_body() => Sta(() =>
+    {
+        var body = Assert.IsType<PictureBody>(Load(Assets, "rin"));
+        Assert.True(body.HasPicture);
+    });
+
+    [Fact]
+    public void Sitting_and_lying_motions_are_lowered_onto_the_surface() => Sta(() =>
+    {
+        var body = (RigBody)Load(Assets, "miku");
+        double h = Fx.Defaults.Desktop.DisplayHeight;
+
+        body.Play("sit");
+        Assert.Equal(0.11 * h, body.Sunk, 3);
+        body.Play("sleep");
+        Assert.Equal(0.06 * h, body.Sunk, 3);
+        body.Play("walk");
+        Assert.Equal(0, body.Sunk);
+    });
+
+    [Fact]
     public void Foot_is_the_root_pivot_and_hair_has_room()
     {
         ActorLayout l = ActorLayout.For(1024, 1024, 512, 864, 150, 0.35);

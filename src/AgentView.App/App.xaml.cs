@@ -42,6 +42,7 @@ public partial class App : Application, Desktop.IDesktopActions
 
     private readonly SystemClock _clock = new();
     private SingleInstance? _single;
+    private AskListener? _askListener;
     private Paths? _paths;
     private GameData? _data;
     private UiText? _text;
@@ -126,6 +127,8 @@ public partial class App : Application, Desktop.IDesktopActions
 
         _single.ShowRequested += (_, _) => Dispatcher.BeginInvoke(new Action(ShowRequestedByOtherInstance));
         _paths = Paths.Resolve(Environment.GetEnvironmentVariable);
+        _askListener = new AskListener(Core.Control.AskSummaries.PipeName(_paths.LocalAppDataDir),
+            ask => Dispatcher.BeginInvoke(new Action(() => Asks.Put(ask))));
         AppLog.Init(_paths.LogDir, _clock);
         AppLog.Write(LogLevel.Info, LogCategory, "Startup.");
         SessionEnding += (_, _) => ExitApp();
@@ -335,6 +338,21 @@ public partial class App : Application, Desktop.IDesktopActions
     /// <summary>Tray "바탕화면에 내보내기" (F23).</summary>
     internal void ToggleDesktop() => ChangeSettings(s => s.ExportDesktop = !s.ExportDesktop);
 
+    /// <summary>Tray "캐릭터 크기": the characters are made again in the new size.</summary>
+    internal void SetDesktopSize(int percent)
+    {
+        _desktop?.Dispose();
+        _desktop = null;
+        ChangeSettings(s => s.DesktopSize = percent);
+    }
+
+    /// <summary>What each waiting permission request is about (memory only).</summary>
+    internal Core.Control.AskSummaries Asks { get; } = new();
+
+    internal bool DormShown => Data.Ui.ShopDormTab;
+
+    internal IReadOnlyList<int> DesktopSizes => Data.Desktop.SizeOptions;
+
     /// <summary>Tray "효과음".</summary>
     internal void ToggleSound() => ChangeSettings(s => s.Sound = !s.Sound);
 
@@ -531,6 +549,7 @@ public partial class App : Application, Desktop.IDesktopActions
         _tick?.Stop();
         _worker?.Stop();
         _scheduler?.FlushNow();
+        _askListener?.Dispose();
         _desktop?.Dispose();
         _sounds?.Dispose();
         _tray?.Dispose();
@@ -587,8 +606,11 @@ public partial class App : Application, Desktop.IDesktopActions
         bool on = _gateOpen && Settings.ExportDesktop;
         if (on && _desktop is null)
         {
-            _desktop = new Desktop.DesktopStage(Data, Text, _clock, Path.Combine(AppContext.BaseDirectory, "assets"), this,
-                new Desktop.SystemDesktop(), new Random(), AppSounds);
+            _desktop = new Desktop.DesktopStage(Data with { Desktop = Data.Desktop.Sized(Settings.DesktopSize) }, Text, _clock, Path.Combine(AppContext.BaseDirectory, "assets"), this,
+                new Desktop.SystemDesktop(), new Random(), AppSounds)
+            {
+                DevMode = () => Settings.DevMode,
+            };
         }
 
         _desktop?.SetActive(on);
@@ -599,16 +621,22 @@ public partial class App : Application, Desktop.IDesktopActions
 
     void Desktop.IDesktopActions.Pet(string charId) => Interact(CommandKinds.Pet, charId);
 
+    bool Desktop.IDesktopActions.Snack(string charId) =>
+        Interact(CommandKinds.Snack, charId)?.Kind is ReactionKind.Normal or ReactionKind.Like;
+
+    void Desktop.IDesktopActions.Assign(string sid, string charId) => RunCommand(new Command(CommandKinds.Assign, charId, sid));
+
     void Desktop.IDesktopActions.Reply(string sid, string? aid, Point screenPx) => _band?.Reply(sid, aid, screenPx);
 
     void Desktop.IDesktopActions.OpenTerminal(int pid) => _band?.OpenTerminal(pid);
 
-    /// <summary>Runs a talk or pet command and lets the character say the answer (or why not).</summary>
-    private void Interact(string kind, string charId)
+    /// <summary>Runs a talk, snack or pet command and lets the character say the answer (or why not).</summary>
+    private Reaction? Interact(string kind, string charId)
     {
         TxResult result = RunCommand(new Command(kind, charId));
         Reaction? reaction = result.Ok ? Snapshot()?.LastReaction : null;
         _desktop?.Say(charId, reaction is null ? ResultText(result) : Text.Get(reaction.LineKey));
+        return reaction;
     }
 
     /// <summary>Hook status name for display (one literal UiKeys constant per R11 value).</summary>
@@ -682,7 +710,10 @@ public partial class App : Application, Desktop.IDesktopActions
         _scheduler = new SaveScheduler(() => _store!.Save(save), _clock, Data.Timing.Save.DebounceSec * 1_000L,
                                        Math.Max(Data.Timing.Save.DebounceSec, Data.Timing.Save.MaxDelaySec) * 1_000L,
                                        retryMs: Data.Timing.Save.RetrySec * 1_000L);
-        _engine = new Engine(Data, save, paths, _eventReader, _scanner, _scheduler, Random.Shared);
+        _engine = new Engine(Data, save, paths, _eventReader, _scanner, _scheduler, Random.Shared,
+                             CharacterArt.Available(Path.Combine(AppContext.BaseDirectory, "assets"),
+                                                    Data.Characters.Characters.Select(c => c.Id)),
+                             capByDorm: Data.Ui.ShopDormTab);
         _engine.SetHookInstalledAt(save.Hook.InstalledAtMs > 0 ? save.Hook.InstalledAtMs : null);
         long now = onboardingNow ?? _clock.WallMs();
         if (onboardingNow is not null)

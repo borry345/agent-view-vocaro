@@ -48,6 +48,16 @@ public sealed class DesktopStageTests
 
         public void Pet(string charId) => Calls.Add("pet:" + charId);
 
+        public bool SnackAccepted { get; set; } = true;
+
+        public bool Snack(string charId)
+        {
+            Calls.Add("snack:" + charId);
+            return SnackAccepted;
+        }
+
+        public void Assign(string sid, string charId) => Calls.Add("assign:" + sid + ":" + charId);
+
         public void Reply(string sid, string? aid, Point screenPx) => Calls.Add("reply:" + sid);
 
         public void OpenTerminal(int pid) => Calls.Add("terminal:" + pid);
@@ -110,6 +120,54 @@ public sealed class DesktopStageTests
         Assert.Empty(r.Stage.ActorKeys);
     });
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_snack_is_eaten_only_when_it_is_accepted(bool accepted) => Sta(r =>
+    {
+        r.Spy.SnackAccepted = accepted;
+        r.Stage.Apply(Model("miku"));
+        r.Run(0.5);
+        r.Stage.MenuFor("miku")!.Items.OfType<MenuItem>().Single(i => (string)i.Tag == "snack")
+            .RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        r.Run(0.2);
+
+        Assert.Equal(new[] { "snack:miku" }, r.Spy.Calls);
+        Assert.Equal(accepted, r.Stage.MotionOf("miku") == "eat");
+    });
+
+    [Fact]
+    public void Developer_mode_lets_every_motion_be_picked_from_the_menu() => Sta(r =>
+    {
+        r.Stage.Apply(Model("miku"));
+        r.Run(0.5);
+        Assert.DoesNotContain(r.Stage.MenuFor("miku")!.Items.OfType<MenuItem>(), i => (string)i.Tag == "motion");
+
+        r.Stage.DevMode = () => true;
+        MenuItem motions = r.Stage.MenuFor("miku")!.Items.OfType<MenuItem>().Single(i => (string)i.Tag == "motion");
+        List<MenuItem> entries = motions.Items.OfType<MenuItem>().ToList();
+        Assert.Equal(44, entries.Count);
+        entries.Single(i => (string)i.Tag == "play_piano").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        r.Run(3);
+        Assert.Equal("play_piano", r.Stage.MotionOf("miku"));
+
+        r.Stage.DevMode = () => false;
+        r.Run(0.5);
+        Assert.NotEqual("play_piano", r.Stage.MotionOf("miku"));
+    });
+
+    [Fact]
+    public void A_session_character_can_be_swapped_from_its_menu() => Sta(r =>
+    {
+        r.Stage.Apply(Fx.Model(new[] { Fx.R("miku", 1), Fx.R("teto", 2) }, new[] { Fx.S("s1", UnitState.Asking) }, new[] { Fx.A("s1", "miku") }));
+        r.Run(0.5);
+        Assert.DoesNotContain(r.Stage.MenuFor("teto")!.Items.OfType<MenuItem>(), i => (string)i.Tag == "swap");
+
+        MenuItem swap = r.Stage.MenuFor("miku")!.Items.OfType<MenuItem>().Single(i => (string)i.Tag == "swap");
+        swap.Items.OfType<MenuItem>().Single(i => (string)i.Tag == "teto").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Assert.Equal(new[] { "assign:s1:teto" }, r.Spy.Calls);
+    });
+
     [Fact]
     public void A_fullscreen_app_hides_every_window() => Sta(r =>
     {
@@ -157,6 +215,30 @@ public sealed class DesktopStageTests
     });
 
     [Fact]
+    public void Letting_go_while_moving_throws_the_character() => Sta(r =>
+    {
+        r.Stage.Apply(Model("miku"));
+        r.Run(0.5);
+        Point foot = r.Stage.FootOf("miku");
+
+        // Dragged to the middle of the area, then flicked to the right.
+        r.Stage.Press("miku", foot);
+        r.Stage.Move("miku", new Point(-29500, -29400));
+        r.Run(0.3);
+        for (int i = 1; i <= 4; i++)
+        {
+            r.Clock.Now += 20;
+            r.Stage.Move("miku", new Point(-29500 + (i * 20), -29400));
+        }
+
+        r.Stage.Lift("miku", new Point(-29420, -29400));
+        r.Run(3);
+
+        Assert.Equal(foot.Y, r.Stage.FootOf("miku").Y);
+        Assert.True(r.Stage.FootOf("miku").X > -29200);
+    });
+
+    [Fact]
     public void The_menu_has_the_desktop_items_and_runs_them() => Sta(r =>
     {
         r.Stage.Apply(Calling());
@@ -164,7 +246,7 @@ public sealed class DesktopStageTests
         ContextMenu menu = r.Stage.MenuFor("miku")!;
         var items = menu.Items.OfType<MenuItem>().ToDictionary(i => (string)i.Tag);
 
-        Assert.Equal(new[] { "header", "reply", "terminal", "talk", "pet", "bonk" }, items.Keys);
+        Assert.Equal(new[] { "header", "reply", "terminal", "talk", "snack", "pet", "bonk" }, items.Keys);
         Assert.False(items["terminal"].IsEnabled);
         items["pet"].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         items["bonk"].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
@@ -251,6 +333,22 @@ public sealed class DesktopStageTests
     }
 
     [Fact]
+    public void Two_resting_characters_meet_and_highfive() => Sta(r =>
+    {
+        r.Stage.Apply(Model("miku", "teto"));
+        bool met = false;
+        for (int i = 0; i < 600 && !met; i++)
+        {
+            r.Run(0.5);
+            met = r.Stage.MotionOf("miku") == "highfive" && r.Stage.MotionOf("teto") == "highfive";
+        }
+
+        Assert.True(met);
+        Assert.Equal(Fx.Defaults.Desktop.Highfive.Gap * Fx.Defaults.Desktop.DisplayHeight,
+            Math.Abs(r.Stage.FootOf("miku").X - r.Stage.FootOf("teto").X), 0);
+    });
+
+    [Fact]
     public void Reply_card_is_found_among_all_members()
     {
         SessionCard card = new(CardKind.Session, "s1", "miku", false, UnitState.Asking, 0, "b", "l", null, null, true, false, null,
@@ -268,4 +366,34 @@ public sealed class DesktopStageTests
         r.Stage.Move(key, new Point(foot.X + jitter, foot.Y));
         r.Stage.Lift(key, new Point(foot.X + jitter, foot.Y));
     }
+
+    [Fact]
+    public void Anger_after_bonks_puts_bolts_around_the_head() => Sta(r =>
+    {
+        r.Stage.Apply(Model("miku"));
+        r.Run(0.5);
+        int most = 0;
+        for (int i = 0; i < 20 && most == 0; i++)
+        {
+            r.Stage.MenuFor("miku")!.Items.OfType<MenuItem>().Single(m => (string)m.Tag == "bonk")
+                .RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            for (int step = 0; step < 55; step++)
+            {
+                r.Run(0.1);
+                most = Math.Max(most, r.Stage.WindowOf("miku")!.BoltsShown);
+            }
+        }
+
+        Assert.InRange(most, 1, 5);
+    });
+
+    [Fact]
+    public void A_permission_call_has_the_lettered_bubble_not_a_picture() => Sta(r =>
+    {
+        r.Stage.Apply(Fx.Model(new[] { Fx.R("miku", 1) }, new[] { Fx.S("s1", UnitState.Permission) }, new[] { Fx.A("s1", "miku") }));
+        r.Run(1);
+
+        Assert.False(r.Stage.WindowOf("miku")!.MarkShown);
+        Assert.Equal("!", r.Stage.BubbleTextOf("miku"));
+    });
 }

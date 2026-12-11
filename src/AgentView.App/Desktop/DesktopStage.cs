@@ -31,7 +31,6 @@ internal sealed class DesktopStage : IDisposable
     private readonly Sounds _sounds;
     private readonly ActorEffects _effects;
     private readonly Dictionary<string, Actor> _actors = new(StringComparer.Ordinal);
-    private readonly HashSet<string> _calledSids = new(StringComparer.Ordinal);
 
     private BandModel? _model;
     private DispatcherTimer? _timer;
@@ -42,6 +41,8 @@ internal sealed class DesktopStage : IDisposable
     private long _lastMono;
     private long _nextPoll;
     private ChatLine? _heard;
+    private (Actor A, Actor B, double Ax, double Bx)? _pair;
+    private long _nextHighfive;
     private ContextMenu? _menu;
 
     internal DesktopStage(GameData data, UiText text, IClockSource clock, string assetsDir, IDesktopActions actions,
@@ -59,6 +60,9 @@ internal sealed class DesktopStage : IDisposable
     }
 
     internal IReadOnlyList<string> ActorKeys => _actors.Keys.ToList();
+
+    /// <summary>Settings "개발자 모드": the right click menu also lists every motion.</summary>
+    internal Func<bool> DevMode { get; set; } = () => false;
 
     private bool Active => _timer is not null;
 
@@ -95,6 +99,8 @@ internal sealed class DesktopStage : IDisposable
         _actors.Clear();
         _model = null;
         _heard = null;
+        _pair = null;
+        _nextHighfive = 0;
     }
 
     public void Dispose() => SetActive(false);
@@ -118,8 +124,15 @@ internal sealed class DesktopStage : IDisposable
             _actors.Remove(gone);
         }
 
+        var finished = new HashSet<string>(StringComparer.Ordinal);
         foreach (ActorInput input in inputs)
         {
+            if (input.Situation == Situation.Complete && _actors.TryGetValue(input.Key, out Actor? before)
+                && before.Input.Situation != Situation.Complete)
+            {
+                finished.Add(input.Key);
+            }
+
             string skin = model.Roster.FirstOrDefault(r => r.CharId == input.CharId)?.SkinId ?? "default";
             if (_actors.TryGetValue(input.Key, out Actor? actor))
             {
@@ -133,6 +146,15 @@ internal sealed class DesktopStage : IDisposable
             }
 
             _actors[input.Key] = Create(input, skin, actor?.State);
+        }
+
+        // The others applaud a finished job.
+        if (finished.Count > 0)
+        {
+            foreach (Actor other in _actors.Values.Where(a => !finished.Contains(a.Input.Key)))
+            {
+                other.Brain.Clap(_clock.MonoMs());
+            }
         }
 
         Chatter(model);
@@ -160,13 +182,19 @@ internal sealed class DesktopStage : IDisposable
             return;
         }
 
-        var physics = new PhysicsConfig(Cfg.Gravity * _dpr, Cfg.MaxFallSpeed * _dpr, Cfg.WalkSpeed * _dpr);
+        var physics = new PhysicsConfig(Cfg.Gravity * _dpr, Cfg.MaxFallSpeed * _dpr, Cfg.WalkSpeed * _dpr, Cfg.Throw.Bounce,
+            Cfg.DisplayHeight * _dpr);
         List<string> callers = _actors.Values.Where(a => a.Input.Situation >= Situation.Asking).Select(a => a.Input.Key)
             .OrderBy(k => k, StringComparer.Ordinal).ToList();
         foreach (Actor actor in _actors.Values)
         {
             int place = callers.IndexOf(actor.Input.Key);
             double offset = place < 0 ? 0 : (place - ((callers.Count - 1) / 2.0)) * Cfg.CallSpacing * _dpr;
+            if (!DevMode())
+            {
+                actor.Brain.Preview(null);
+            }
+
             BrainStep step = actor.Brain.Tick(actor.Input, actor.State, mono, _bounds, offset);
             actor.State = BodyPhysics.Step(step.Body, _surfaces, _bounds, physics, dt);
             actor.Motion = step.Motion;
@@ -180,16 +208,73 @@ internal sealed class DesktopStage : IDisposable
             ImageSource? mark = actor.Line is not null ? null : step.Bubble switch
             {
                 CallBubble.Question => _effects.Question,
-                CallBubble.Alert => _effects.Alert,
                 _ => null,
             };
             // The picture replaces the lettered bubble; a spoken line replaces both until it fades.
             actor.Window.Bubble.Show(actor.Line, mark is null ? step.Bubble : CallBubble.None);
             actor.Window.ShowMark(mark, Cfg.MarkSize, mono / 1000.0);
             Effect(actor, mono);
+            bool angry = Cfg.Anger.Motions.Contains(step.Motion);
+            actor.Window.ShowBolts(_effects.Bolt,
+                angry ? EffectTimeline.AngerBolts(step.Motion.StartsWith("angry", StringComparison.Ordinal), mono) : Array.Empty<int>(),
+                Cfg.MarkSize, mono / 1000.0);
             actor.Window.Place(actor.State.X, actor.State.Y, _dpr);
         }
+
+        Highfive(mono);
     }
+
+    /// <summary>Now and then two resting characters on the same surface walk up to each other and highfive.</summary>
+    private void Highfive(long mono)
+    {
+        if (_pair is var (a, b, ax, bx))
+        {
+            if (!_actors.ContainsValue(a) || !_actors.ContainsValue(b) || !a.Brain.Meeting || !b.Brain.Meeting)
+            {
+                _pair = null;
+            }
+            else if (Arrived(a, ax) && Arrived(b, bx))
+            {
+                a.Brain.Highfive(bx < ax, mono);
+                b.Brain.Highfive(ax < bx, mono);
+                _pair = null;
+            }
+
+            return;
+        }
+
+        if (_nextHighfive == 0)
+        {
+            _nextHighfive = mono + (_rng.Next(Cfg.Highfive.EverySec[0], Cfg.Highfive.EverySec[1] + 1) * 1000L);
+        }
+
+        if (mono < _nextHighfive)
+        {
+            return;
+        }
+
+        var pairs = _actors.Values.Where(v => v.Brain.Resting && v.State.Mode is BodyMode.Standing or BodyMode.Walking)
+            .GroupBy(v => v.State.OnId).Where(g => g.Count() > 1).ToList();
+        if (pairs.Count == 0)
+        {
+            return;
+        }
+
+        List<Actor> group = pairs[_rng.Next(pairs.Count)].OrderBy(_ => _rng.Next()).ToList();
+        Actor mover = group[0];
+        Actor waiter = group[1];
+        double gap = Cfg.Highfive.Gap * Cfg.DisplayHeight * _dpr;
+        double side = mover.State.X < waiter.State.X ? -1 : 1;
+        double stay = waiter.State.X;
+        double go = Math.Clamp(stay + (side * gap), _bounds.Left, _bounds.Right);
+        mover.Brain.Meet(go);
+        waiter.Brain.Meet(stay);
+        _pair = (mover, waiter, go, stay);
+        _nextHighfive = 0;
+    }
+
+    private static bool Arrived(Actor actor, double x) =>
+        actor.State.Mode == BodyMode.Standing && Math.Abs(actor.State.X - x) <= 1;
 
     /// <summary>Shows a line over a character for the data bubble time.</summary>
     internal void Say(string key, string line)
@@ -208,6 +293,8 @@ internal sealed class DesktopStage : IDisposable
         {
             actor.PressAt = screenPx;
             actor.Dragging = false;
+            actor.Trail.Clear();
+            Track(actor, screenPx);
             actor.Grab = new Vector(actor.State.X - screenPx.X, actor.State.Y - screenPx.Y);
         }
     }
@@ -219,6 +306,7 @@ internal sealed class DesktopStage : IDisposable
             return;
         }
 
+        Track(actor, screenPx);
         actor.Dragging |= DragGesture.Exceeds(new PointD(press.X, press.Y), new PointD(screenPx.X, screenPx.Y),
             (_data.Ui.Drag?.Threshold ?? 6) * _dpr);
         if (actor.Dragging)
@@ -239,7 +327,9 @@ internal sealed class DesktopStage : IDisposable
         if (actor.Dragging)
         {
             actor.Dragging = false;
-            actor.State = BodyPhysics.Release(actor.State);
+            Track(actor, screenPx);
+            Vector v = ThrowSpeed(actor);
+            actor.State = BodyPhysics.Release(actor.State, v.X, v.Y);
             return;
         }
 
@@ -252,6 +342,34 @@ internal sealed class DesktopStage : IDisposable
         {
             _actions.Talk(charId);
         }
+    }
+
+    /// <summary>Remembers where the pointer was over the last moments of a drag.</summary>
+    private void Track(Actor actor, Point screenPx)
+    {
+        long now = _clock.MonoMs();
+        actor.Trail.Add((now, screenPx));
+        actor.Trail.RemoveAll(p => now - p.At > Cfg.Throw.WindowMs);
+    }
+
+    /// <summary>The speed (physical pixels per second) a released character flies off with; zero when the hand was still.</summary>
+    private Vector ThrowSpeed(Actor actor)
+    {
+        (long At, Point Px) first = actor.Trail[0];
+        (long At, Point Px) last = actor.Trail[^1];
+        if (last.At <= first.At)
+        {
+            return default;
+        }
+
+        Vector v = (last.Px - first.Px) * (1000.0 / (last.At - first.At));
+        double speed = v.Length / _dpr;
+        if (speed < Cfg.Throw.MinSpeed)
+        {
+            return default;
+        }
+
+        return v * (Math.Min(speed, Cfg.Throw.MaxSpeed) / speed * Cfg.Throw.Power);
     }
 
     /// <summary>The right click menu of a character, or null when it has nothing to offer.</summary>
@@ -290,7 +408,44 @@ internal sealed class DesktopStage : IDisposable
             }
         }
 
+        if (input.Sid is { } sid && SwapMenu.Build(_model, _text, sid, charId => _actions.Assign(sid, charId)) is { } swap)
+        {
+            menu.Items.Add(new Separator());
+            menu.Items.Add(swap);
+        }
+
+        if (DevMode() && actor.Body.Motions.Count > 0)
+        {
+            var motions = new MenuItem { Header = _text.Get(UiKeys.MenuMotion), Tag = "motion" };
+            motions.Items.Add(MotionEntry(key, null, _text.Get(UiKeys.MenuMotionAuto)));
+            foreach (string motion in actor.Body.Motions)
+            {
+                motions.Items.Add(MotionEntry(key, motion, motion));
+            }
+
+            menu.Items.Add(new Separator());
+            menu.Items.Add(motions);
+        }
+
         return DarkMenu.Apply(menu);
+    }
+
+    private MenuItem MotionEntry(string key, string? motion, string header)
+    {
+        // A TextBlock keeps the underscore of a motion name from becoming an access key.
+        var entry = new MenuItem { Header = new TextBlock { Text = header }, Tag = motion ?? string.Empty };
+        entry.Click += (_, _) =>
+        {
+            if (_actors.TryGetValue(key, out Actor? actor))
+            {
+                actor.Brain.Preview(motion);
+
+                // Picking the motion on screen plays it again from the start.
+                actor.Body.Play(motion ?? "stand");
+                actor.Body.Restart();
+            }
+        };
+        return entry;
     }
 
     internal ActorWindow? WindowOf(string key) => _actors.TryGetValue(key, out Actor? a) ? a.Window : null;
@@ -320,6 +475,15 @@ internal sealed class DesktopStage : IDisposable
                 break;
             case "talk" when input.CharId is { } charId:
                 _actions.Talk(charId);
+                break;
+            case "snack" when input.CharId is { } charId:
+                if (_actions.Snack(charId))
+                {
+                    actor.Doing = null;
+                    actor.Window.ShowEffect(null, Cfg.EffectSize, 0.5, 0.62);
+                    actor.Brain.Eat(_clock.MonoMs());
+                }
+
                 break;
             case "pet" when input.CharId is { } charId:
                 Perform(actor, "pet");
@@ -364,7 +528,7 @@ internal sealed class DesktopStage : IDisposable
         double t = (mono - actor.DoingFrom) / 1000.0;
         double length = (pet ? Cfg.PetMs : Cfg.BonkMs) / 1000.0;
         bool over = t >= length || actor.State.Mode is BodyMode.Held or BodyMode.Falling;
-        int? frame = over ? null : EffectTimeline.Frame(t, Cfg.EffectFps, frames.Count, pet ? 2 : 1);
+        int? frame = over ? null : EffectTimeline.Frame(t, Cfg.EffectFps, frames.Count, pet ? 4 : 1);
         // Anchors: where in the 64x64 picture the head is touched (palm under side, bat's impact star).
         actor.Window.ShowEffect(frame is { } i ? frames[i] : null, Cfg.EffectSize, pet ? 0.5 : 0.61, pet ? 0.62 : 0.55);
         if (over)
@@ -394,7 +558,7 @@ internal sealed class DesktopStage : IDisposable
         var window = new ActorWindow(body);
         state ??= new BodyState(_bounds.Left + (_rng.NextDouble() * (_bounds.Right - _bounds.Left)), _bounds.Bottom, BodyMode.Standing, 0, 0,
             _rng.Next(2) == 0, null, false);
-        var actor = new Actor(input, skin, new ActorBrain(Cfg, _rng, _calledSids), state, window, body);
+        var actor = new Actor(input, skin, new ActorBrain(Cfg, _rng), state, window, body);
         string key = input.Key;
         window.Pressed += p => Press(key, p);
         window.Moved += p => Move(key, p);
@@ -531,5 +695,7 @@ internal sealed class DesktopStage : IDisposable
         public Vector Grab { get; set; }
 
         public bool Dragging { get; set; }
+
+        public List<(long At, Point Px)> Trail { get; } = new();
     }
 }

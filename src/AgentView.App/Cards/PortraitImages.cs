@@ -7,17 +7,13 @@ using System.Windows.Media.Imaging;
 namespace AgentView.App.Cards;
 
 /// <summary>
-/// Card, peek and shop portraits. A character's own assets/characters/&lt;id&gt;/&lt;skin&gt;/portrait.png wins; until it exists the
-/// cards use the temporary review images of the sibling asset-sample folder (not copied into the repository or the
-/// distribution), and without that folder the callers keep the color disc.
+/// Card, peek and shop portraits. A character's own assets/characters/&lt;id&gt;/&lt;skin&gt;/portrait.png wins; without one the
+/// shared assets/characters/base portrait is shown, and without that the callers keep the color disc.
 /// </summary>
 internal static class PortraitImages
 {
-    private static readonly string[] Files = { "G41_S.png", "Galil_S.png" };
     // Brushes are frozen, so any UI thread (tests run several) may share them; the dictionary must allow that.
     private static readonly ConcurrentDictionary<string, Brush?> Cache = new(StringComparer.Ordinal);
-    private static string? _dir;
-    private static bool _searched;
 
     /// <summary>The character's own portrait (assets/characters/&lt;id&gt;/&lt;skin&gt;/portrait.png under baseDir), or null.</summary>
     internal static Brush? Real(string baseDir, string? charId, string skinId, bool gray)
@@ -31,23 +27,12 @@ internal static class PortraitImages
         return File.Exists(path) ? Cached(path, gray) : null;
     }
 
-    internal static Brush? For(string? charId, bool gray, string skinId = "default")
-    {
-        Brush? real = Real(AppContext.BaseDirectory, charId, skinId, gray);
-        if (real is not null)
-        {
-            return real;
-        }
+    internal static Brush? For(string? charId, bool gray, string skinId = "default") =>
+        Of(AppContext.BaseDirectory, charId, skinId, gray);
 
-        int hash = 0;
-        foreach (char c in charId ?? string.Empty)
-        {
-            hash = unchecked((hash * 31) + c);
-        }
-
-        string? dir = Directory();
-        return dir is null ? null : Cached(Path.Combine(dir, Files[(int)((uint)hash % Files.Length)]), gray);
-    }
+    /// <summary>The character's portrait under baseDir, else the base one, or null.</summary>
+    internal static Brush? Of(string baseDir, string? charId, string skinId, bool gray) =>
+        Real(baseDir, charId, skinId, gray) ?? Real(baseDir, "base", "default", gray);
 
     private static Brush? Cached(string path, bool gray)
     {
@@ -81,29 +66,5 @@ internal static class PortraitImages
         {
             return null;
         }
-    }
-
-    private static string? Directory()
-    {
-        if (_searched)
-        {
-            return _dir;
-        }
-
-        _searched = true;
-        string? d = AppContext.BaseDirectory;
-        for (int i = 0; i < 10 && d is not null; i++)
-        {
-            string candidate = Path.Combine(d, "asset-sample", "gfl1-sd-sample");
-            if (System.IO.Directory.Exists(candidate))
-            {
-                _dir = candidate;
-                break;
-            }
-
-            d = Path.GetDirectoryName(d);
-        }
-
-        return _dir;
     }
 }

@@ -8,7 +8,7 @@ namespace AgentView.App.Cards;
 /// <summary>F22: gathers what the response window shows for one card from the snapshot. The rules are in ResponseModel.</summary>
 internal static class ReplyContent
 {
-    internal static ResponseView For(SessionCard card, string? aid, BandModel model, UiText text, long nowMs)
+    internal static ResponseView For(SessionCard card, string? aid, BandModel model, UiText text, long nowMs, AskSummaries? summaries = null)
     {
         SessionView? session = model.Sessions.FirstOrDefault(s => s.Sid == card.Sid);
         UnitStateView? unit = session?.Units.FirstOrDefault(u => u.Aid == aid);
@@ -18,7 +18,17 @@ internal static class ReplyContent
             ? text.Get("null.name")
             : model.Characters?.FirstOrDefault(c => c.CharId == card.CharId)?.DisplayName ?? card.Label;
         // L2 (allow / deny / option buttons) does not exist in this release; the token total is not collected per session.
-        var inputs = new ResponseInputs(name, 0, ask, null, unit?.PendingTool ?? unit?.CurrentTool, false, aid is null ? null : unit);
+        string? summary = unit is { State: UnitState.Permission }
+            ? summaries?.For(card.Sid ?? string.Empty, aid, unit.PendingTool, unit.StateSinceTs)
+            : null;
+        // The hook's copy arrives while the session waits; the transcript gets the question only after the answer.
+        if (unit is { State: UnitState.Asking }
+            && summaries?.QuestionsFor(card.Sid ?? string.Empty, aid, unit.StateSinceTs) is { } asked)
+        {
+            ask = new AskContent(card.Sid ?? string.Empty, aid, string.Empty, asked);
+        }
+
+        var inputs = new ResponseInputs(name, 0, ask, null, unit?.PendingTool ?? unit?.CurrentTool, false, aid is null ? null : unit, summary);
         return ResponseModel.Build(MenuTarget.From(card), aid, inputs, nowMs);
     }
 }

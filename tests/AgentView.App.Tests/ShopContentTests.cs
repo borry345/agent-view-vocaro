@@ -65,8 +65,8 @@ public sealed class ShopContentTests
 
     private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
 
-    private static ShopContent Shop(List<Command> sent, Func<Command, TxResult>? preview = null, bool furnitureTab = false) =>
-        new(Fx.Defaults with { Ui = Fx.Defaults.Ui with { ShopFurnitureTab = furnitureTab } }, new UiText(Fx.Defaults.Strings), preview ?? (_ => new TxResult(true, null, 0)),
+    private static ShopContent Shop(List<Command> sent, Func<Command, TxResult>? preview = null, bool furnitureTab = false, bool dormTab = true) =>
+        new(Fx.Defaults with { Ui = Fx.Defaults.Ui with { ShopFurnitureTab = furnitureTab, ShopDormTab = dormTab } }, new UiText(Fx.Defaults.Strings), preview ?? (_ => new TxResult(true, null, 0)),
             c =>
             {
                 sent.Add(c);
@@ -117,6 +117,19 @@ public sealed class ShopContentTests
         Assert.Contains("1,500", Texts(shop));
         Click(Find(shop, "to_dorm")!);
         Assert.NotNull(Find(shop, "upgrade"));
+    });
+
+    [Fact]
+    public void Without_the_dorm_there_is_no_tab_and_no_member_limit() => Sta(() =>
+    {
+        ShopContent shop = Shop(new List<Command>(), dormTab: false);
+        shop.Update(Model(2, "rin"));
+
+        Assert.Null(Find(shop, "tab:" + ShopTab.Dorm));
+        Assert.NotNull(Find(shop, "candidate:rin"));
+        Assert.Contains("명단 2명", Texts(shop));
+        shop.Select(ShopTab.Dorm);
+        Assert.Null(Find(shop, "upgrade"));
     });
 
     [Fact]

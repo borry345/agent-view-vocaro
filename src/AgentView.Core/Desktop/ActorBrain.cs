@@ -20,7 +20,6 @@ public sealed class ActorBrain
 {
     private readonly DesktopConfig _cfg;
     private readonly Random _rng;
-    private readonly ISet<string> _called;
     private bool _held;
     private long _landedUntil;
     private string? _timedKey;
@@ -28,8 +27,9 @@ public sealed class ActorBrain
     private string? _socialKey;
     private bool _socialLeft;
     private long _socialUntil;
-    private string? _wavingSid;
     private long _waveUntil;
+    private string? _callSid;
+    private long? _arrivedAt;
     private bool _completing;
     private long _completeUntil;
     private string? _restAction;
@@ -37,20 +37,93 @@ public sealed class ActorBrain
     private long _nextMove;
     private double? _home;
     private bool _wentOut;
+    private double? _meetX;
+    private int _bonks;
+    private long _lastBonk;
+    private string? _anger;
+    private long _angerUntil;
+    private DesktopTransition? _pose;
+    private string _between = string.Empty;
+    private long _betweenUntil;
+    private double? _pendingX;
+    private string _completeMotion = string.Empty;
+    private long _clapFrom;
+    private long _clapUntil;
+    private bool _clapSitting;
+    private string? _preview;
+    private string _thanks = string.Empty;
+    private long _thanksUntil;
 
-    public ActorBrain(DesktopConfig cfg, Random rng, ISet<string> calledSids)
+    public ActorBrain(DesktopConfig cfg, Random rng)
     {
         _cfg = cfg ?? throw new ArgumentNullException(nameof(cfg));
         _rng = rng ?? throw new ArgumentNullException(nameof(rng));
-        _called = calledSids ?? throw new ArgumentNullException(nameof(calledSids));
     }
 
     /// <summary>Idle with nothing on: it may greet or chat with a neighbour.</summary>
     public bool Resting { get; private set; }
 
-    public void Pet(long monoMs) => Timed("pet", monoMs + _cfg.PetMs);
+    /// <summary>On the way to (or waiting for) a highfive.</summary>
+    public bool Meeting => _meetX is not null;
 
-    public void Bonk(long monoMs) => Timed("bonk", monoMs + _cfg.BonkMs);
+    public void Pet(long monoMs)
+    {
+        _anger = null;
+        Timed("pet", monoMs + _cfg.PetMs);
+    }
+
+    /// <summary>Developer mode: play this motion where it stands until null or the next call.</summary>
+    public void Preview(string? motion) => _preview = motion;
+
+    public void Eat(long monoMs)
+    {
+        _anger = null;
+        Timed("snack", monoMs + _cfg.EatMs);
+
+        // A pleased motion follows the snack.
+        _thanks = _cfg.Thanks[_rng.Next(_cfg.Thanks.Count)];
+        _thanksUntil = monoMs + _cfg.EatMs + _cfg.ThanksMs;
+    }
+
+    /// <summary>Applauds from where it is: only a resting character that is standing or sitting.</summary>
+    public void Clap(long monoMs)
+    {
+        bool sitting = _pose is not null && _pose.Motions.Contains(Motion("sit"));
+        if (Resting && (_pose is null || sitting))
+        {
+            _clapSitting = sitting;
+            _clapFrom = monoMs;
+            _clapUntil = monoMs + _cfg.ClapMs;
+        }
+    }
+
+    public void Bonk(long monoMs)
+    {
+        DesktopAnger anger = _cfg.Anger;
+        _bonks = _bonks > 0 && monoMs - _lastBonk <= anger.ResetSec * 1000L ? _bonks + 1 : 1;
+        _lastBonk = monoMs;
+        Timed("bonk", monoMs + _cfg.BonkMs);
+        _anger = _bonks >= anger.After && _rng.NextDouble() < anger.Chance ? anger.Motions[_rng.Next(anger.Motions.Count)] : null;
+        _angerUntil = monoMs + _cfg.BonkMs + anger.Ms;
+    }
+
+    /// <summary>Walk to x and wait there for the other one; anything but resting calls it off.</summary>
+    public void Meet(double x)
+    {
+        if (Resting)
+        {
+            _meetX = x;
+        }
+    }
+
+    public void Highfive(bool faceLeft, long monoMs)
+    {
+        _meetX = null;
+        _restAction = null;
+        _socialKey = _cfg.Motions["highfive"];
+        _socialLeft = faceLeft;
+        _socialUntil = monoMs + _cfg.Highfive.Ms;
+    }
 
     public void Social(string motion, bool faceLeft, long monoMs)
     {
@@ -74,6 +147,11 @@ public sealed class ActorBrain
             _ => CallBubble.None,
         };
         Resting = false;
+        if (input.Situation is not (Situation.Asking or Situation.Permission))
+        {
+            _callSid = null;
+        }
+
         if (input.Situation != Situation.Complete)
         {
             _completing = false;
@@ -85,12 +163,33 @@ public sealed class ActorBrain
             _nextMove = 0;
         }
 
+        if (input.Situation is not (Situation.Rest or Situation.Complete))
+        {
+            _meetX = null;
+        }
+
         if (body.Mode is BodyMode.Held or BodyMode.Falling)
         {
+            Interrupt();
+            _meetX = null;
             _held |= body.Mode == BodyMode.Held;
             _restAction = null;
             _home = null;
             return new BrainStep(Motion("carried"), body, bubble);
+        }
+
+        if (_preview is not null)
+        {
+            // A waiting session matters more than looking at motions.
+            if (bubble != CallBubble.None)
+            {
+                _preview = null;
+            }
+            else
+            {
+                Interrupt();
+                return new BrainStep(_preview, Stop(body), bubble);
+            }
         }
 
         if (_held)
@@ -101,21 +200,78 @@ public sealed class ActorBrain
 
         if (_timedKey is not null && monoMs < _timedUntil)
         {
+            Interrupt();
             return new BrainStep(Motion(_timedKey), Stop(body), bubble);
+        }
+
+        if (_anger is not null && monoMs < _angerUntil)
+        {
+            Interrupt();
+            return new BrainStep(_anger, Stop(body), bubble);
         }
 
         if (monoMs < _landedUntil)
         {
+            Interrupt();
             return new BrainStep(Motion("landed"), Stop(body), bubble);
         }
 
-        return input.Situation switch
+        if (monoMs < _betweenUntil)
+        {
+            return new BrainStep(_between, Stop(body), bubble);
+        }
+
+        if (_pendingX is double x)
+        {
+            _pendingX = null;
+            body = BodyPhysics.WalkTo(body, x);
+        }
+
+        BrainStep step = monoMs < _thanksUntil && bubble == CallBubble.None
+            ? new BrainStep(Motion(_thanks), Stop(body), bubble)
+            : input.Situation switch
         {
             Situation.Asking or Situation.Permission => Call(input, body, monoMs, bounds, callOffsetX, bubble),
             Situation.Working => Work(body, monoMs),
             Situation.Complete => Finish(body, monoMs, bounds),
             _ => Rest(body, monoMs, bounds),
         };
+        return ChangePose(step, monoMs);
+    }
+
+    /// <summary>Plays the way down or up before a motion of another posture; a walk asked for meanwhile starts afterwards.</summary>
+    private BrainStep ChangePose(BrainStep step, long monoMs)
+    {
+        DesktopTransition? next = _cfg.Transitions.Values.FirstOrDefault(t => t.Motions.Contains(step.Motion));
+        if (next == _pose)
+        {
+            return step;
+        }
+
+        DesktopTransition used = _pose ?? next!;
+        _between = _pose is null ? used.Enter : used.Exit;
+        _pose = _pose is null ? next : null;
+        _betweenUntil = monoMs + used.Ms;
+        _pendingX = step.Body.Mode == BodyMode.Walking ? step.Body.TargetX : null;
+
+        // What is timed starts once the character is in place.
+        if (_callSid is not null && _arrivedAt is null)
+        {
+            _waveUntil += used.Ms;
+        }
+
+        _completeUntil += used.Ms;
+        _clapUntil += used.Ms;
+        return step with { Motion = _between, Body = Stop(step.Body) };
+    }
+
+    /// <summary>A direct reaction starts at once, from any posture.</summary>
+    private void Interrupt()
+    {
+        _pose = null;
+        _betweenUntil = 0;
+        _pendingX = null;
+        _clapUntil = 0;
     }
 
     private static BodyState Stop(BodyState body) =>
@@ -125,47 +281,51 @@ public sealed class ActorBrain
 
     private void Timed(string key, long until)
     {
+        _meetX = null;
         _timedKey = key;
         _timedUntil = until;
         _socialUntil = 0;
     }
 
-    /// <summary>First call of a session: walk to the bottom centre and wave once; after that, repeat where it stands.</summary>
+    /// <summary>
+    /// Each call: wave once where it stands, walk to the bottom centre, show the call, and after a long wait ask for attention.
+    /// Once it has arrived it stays where it is (also where the master drops it) until the call is answered.
+    /// </summary>
     private BrainStep Call(ActorInput input, BodyState body, long monoMs, DesktopBounds bounds, double offset, CallBubble bubble)
     {
         _restAction = null;
-        string key = input.Situation == Situation.Asking ? "asking" : "permission";
         string sid = input.Sid ?? input.Key;
-        if (_called.Contains(sid))
+        if (_callSid != sid)
         {
-            return new BrainStep(Motion(key), Stop(body), bubble);
+            _callSid = sid;
+            _arrivedAt = null;
+            _waveUntil = monoMs + _cfg.WaveMs;
         }
 
-        if (_wavingSid == sid)
+        if (monoMs < _waveUntil)
         {
-            if (monoMs < _waveUntil)
+            return new BrainStep(Motion("wave"), Stop(body), bubble);
+        }
+
+        if (_arrivedAt is null)
+        {
+            if (body.OnId != 0)
             {
-                return new BrainStep(Motion("wave"), Stop(body), bubble);
+                return new BrainStep(Motion("carried"), BodyPhysics.DropToFloor(body), bubble);
             }
 
-            _called.Add(sid);
-            return new BrainStep(Motion(key), Stop(body), bubble);
+            double target = Math.Clamp(((bounds.Left + bounds.Right) / 2) + offset, bounds.Left, bounds.Right);
+            if (Math.Abs(body.X - target) > 0.5)
+            {
+                return new BrainStep(Motion("walk"), BodyPhysics.WalkTo(body, target), bubble);
+            }
+
+            _arrivedAt = monoMs;
         }
 
-        if (body.OnId != 0)
-        {
-            return new BrainStep(Motion("carried"), BodyPhysics.DropToFloor(body), bubble);
-        }
-
-        double target = Math.Clamp(((bounds.Left + bounds.Right) / 2) + offset, bounds.Left, bounds.Right);
-        if (Math.Abs(body.X - target) > 0.5)
-        {
-            return new BrainStep(Motion("walk"), BodyPhysics.WalkTo(body, target), bubble);
-        }
-
-        _wavingSid = sid;
-        _waveUntil = monoMs + _cfg.WaveMs;
-        return new BrainStep(Motion("wave"), Stop(body), bubble);
+        string key = input.Situation == Situation.Asking ? "asking" : "permission";
+        string waiting = monoMs - _arrivedAt.Value < _cfg.AttentionAfterMs ? key : "attention";
+        return new BrainStep(Motion(waiting), Stop(body), bubble);
     }
 
     private BrainStep Work(BodyState body, long monoMs)
@@ -212,20 +372,35 @@ public sealed class ActorBrain
         {
             _completing = true;
             _completeUntil = monoMs + _cfg.CompleteMs;
+            _completeMotion = _cfg.Completes[_rng.Next(_cfg.Completes.Count)];
         }
 
         return monoMs < _completeUntil
-            ? new BrainStep(Motion("complete"), Stop(body), CallBubble.None)
+            ? new BrainStep(_completeMotion, Stop(body), CallBubble.None)
             : Rest(body, monoMs, bounds);
     }
 
     private BrainStep Rest(BodyState body, long monoMs, DesktopBounds bounds)
     {
         Resting = true;
+        if (monoMs < _clapUntil)
+        {
+            string clap = (_clapSitting ? "sit_" : string.Empty) + (monoMs - _clapFrom < _cfg.ClapInitMs ? "clap_init" : "clap");
+            return new BrainStep(Motion(clap), Stop(body), CallBubble.None);
+        }
+
         if (_socialKey is not null && monoMs < _socialUntil)
         {
             _restAction = null;
             return new BrainStep(_socialKey, Stop(body) with { FacingLeft = _socialLeft }, CallBubble.None);
+        }
+
+        if (_meetX is double meet)
+        {
+            _restAction = null;
+            return Math.Abs(body.X - meet) > 0.5
+                ? new BrainStep(Motion("walk"), BodyPhysics.WalkTo(body, meet), CallBubble.None)
+                : new BrainStep(Motion("stand"), Stop(body), CallBubble.None);
         }
 
         // A walk that reached its end (or an edge) is over; the next idle action is picked right away.
@@ -249,8 +424,10 @@ public sealed class ActorBrain
 
     private DesktopRestAction Pick()
     {
-        int roll = _rng.Next(_cfg.Rest.Sum(r => r.Weight));
-        foreach (DesktopRestAction r in _cfg.Rest)
+        List<DesktopRestAction> open = _cfg.Rest
+            .Where(r => r.While is null || (_pose is not null && _pose == _cfg.Transitions[r.While])).ToList();
+        int roll = _rng.Next(open.Sum(r => r.Weight));
+        foreach (DesktopRestAction r in open)
         {
             roll -= r.Weight;
             if (roll < 0)
@@ -259,7 +436,7 @@ public sealed class ActorBrain
             }
         }
 
-        return _cfg.Rest[0];
+        return open[0];
     }
 
     private long Between(IReadOnlyList<int> sec) => _rng.Next(sec[0], sec[1] + 1) * 1000L;

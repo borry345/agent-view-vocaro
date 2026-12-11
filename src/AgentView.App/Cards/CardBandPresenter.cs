@@ -20,6 +20,9 @@ internal interface IBandActions
 
     void ShowInDorm(string charId);
 
+    /// <summary>Gives the session another character.</summary>
+    void Assign(string sid, string charId);
+
     void Tuck(string key);
 
     void ToggleTree(string sid);
@@ -174,6 +177,12 @@ internal static class CardBandPresenter
                 entry.Click += (_, _) => Run(item.Id, card, actions);
                 menu.Items.Add(entry);
             }
+        }
+
+        if (card.Sid is { } sid && SwapMenu.Build(model, text, sid, charId => actions.Assign(sid, charId)) is { } swap)
+        {
+            menu.Items.Add(new Separator());
+            menu.Items.Add(swap);
         }
 
         // F22: Enter runs the first live item ("reply" while calling), so it starts focused.

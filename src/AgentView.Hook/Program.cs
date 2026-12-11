@@ -7,7 +7,9 @@ namespace AgentView.Hook;
 
 /// <summary>
 /// Hook writer entry (TECH_SPEC 5.1, R10, R12). Always exits 0 with no stdout and swallows every exception so a Claude Code
-/// session is never blocked. Only R10 fields are copied from stdin; tool_input, reason, paths and the rest are dropped.
+/// session is never blocked. Only R10 fields are copied to the event file; tool_input, reason, paths and the rest are dropped.
+/// For a permission request one summary line of tool_input (R22), or the words of a question, goes to the app over a pipe
+/// and nowhere else.
 /// </summary>
 internal static class Program
 {
@@ -49,6 +51,32 @@ internal static class Program
         Directory.CreateDirectory(dir);
         string file = "events-" + now.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ".jsonl";
         AppendWriter.Append(Path.Combine(dir, file), line);
+
+        // After the event line, so a slow or missing app costs the event nothing.
+        if (record.Ev == "PermissionRequest" && AskOf(record, input) is { } ask)
+        {
+            AskPipe.Send(Path.GetDirectoryName(dir)!, ask);
+        }
+    }
+
+    private static AskRecord? AskOf(HookRecord record, byte[] input)
+    {
+        if (record.Tool is null || input.Length == 0)
+        {
+            return null;
+        }
+
+        using JsonDocument doc = JsonDocument.Parse(input);
+        if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("tool_input", out JsonElement toolInput))
+        {
+            return null;
+        }
+
+        string? summary = InputSummary.Make(record.Tool, toolInput);
+        AskedQuestion[]? questions = InputSummary.Questions(record.Tool, toolInput);
+        return summary is null && questions is null
+            ? null
+            : new AskRecord(record.Sid, record.Aid, record.Tool, record.Ts, summary, questions);
     }
 
     /// <summary>SessionEnd has a 1.5 s budget in Claude Code, so it appends without a process snapshot (F1).</summary>

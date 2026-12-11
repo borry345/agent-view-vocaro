@@ -7,6 +7,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using AgentView.App.Cards;
+using AgentView.Core.Control;
 using AgentView.Core.Types;
 using AgentView.Data;
 using Xunit;
@@ -22,6 +23,8 @@ public sealed class ReplyAndMenuTests
 
     private sealed class Spy : IBandActions
     {
+        public void Assign(string sid, string charId) => Calls.Add("assign:" + sid + ":" + charId);
+
         public List<string> Calls { get; } = new();
 
         public void Reply(string sid, string? aid) => Calls.Add("reply:" + sid + ":" + aid);
@@ -191,6 +194,38 @@ public sealed class ReplyAndMenuTests
         Assert.True(window.ShowInTaskbar);
         Assert.False(window.Topmost);
         Assert.Equal("agentview — agentview", window.Title);
+    });
+
+    [Fact]
+    public void ReplyWindow_PermissionShowsWhatIsAskedFor_WithoutAllowOrDeny() => Sta((data, text) =>
+    {
+        var model = Model(Session(UnitState.Permission));
+        SessionCard card = Build(model, data, text, new Spy()).Cards.Visible.Single();
+        var asks = new AskSummaries();
+        asks.Put(new AskSummary(card.Sid!, null, "Bash", long.MaxValue, "git push origin main"));
+
+        ResponseView v = ReplyContent.For(card, null, model, text, Now, asks);
+        var window = new ResponseWindow(text, 4242, _ => { });
+        window.Apply(v, "agentview");
+
+        string shown = string.Join("|", Walk((DependencyObject)window.Content).OfType<TextBlock>().Select(t => t.Text));
+        Assert.Contains("허락 요청: Bash\ngit push origin main", shown, StringComparison.Ordinal);
+        Assert.Equal(new[] { "terminal" }, v.Buttons.Select(b => b.Id));
+    });
+
+    [Fact]
+    public void ReplyWindow_ShowsTheQuestionTheHookSent_BeforeTheTranscriptHasIt() => Sta((data, text) =>
+    {
+        var model = Model(Session(UnitState.Asking));
+        SessionCard card = Build(model, data, text, new Spy()).Cards.Visible.Single();
+        var asks = new AskSummaries();
+        asks.Put(new AskSummary(card.Sid!, null, "AskUserQuestion", long.MaxValue, null,
+            new[] { new AskQuestion("어느 폴더부터?", new[] { "src", "tests" }) }));
+
+        ResponseView v = ReplyContent.For(card, null, model, text, Now, asks);
+
+        Assert.Equal("어느 폴더부터?", v.Question);
+        Assert.Equal(new[] { "src", "tests" }, v.Options);
     });
 
     [Theory]

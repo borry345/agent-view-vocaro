@@ -17,7 +17,7 @@ public sealed class EffectAssetTests
 
         Assert.Equal((7, 14), (fx.Pat.Count, fx.Bonk.Count));
         Assert.NotNull(fx.Question);
-        Assert.NotNull(fx.Alert);
+        Assert.NotNull(fx.Bolt);
     });
 
     [Fact]

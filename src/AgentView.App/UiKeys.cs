@@ -43,8 +43,26 @@ internal static class UiKeys
     /// <summary>"바탕화면에 내보내기".</summary>
     public const string TrayExportDesktop = "ui.tray.export_desktop";
 
+    /// <summary>Desktop menu: motions (developer mode).</summary>
+    public const string MenuMotion = "ui.menu.motion";
+
+    /// <summary>Back to the character's own motions.</summary>
+    public const string MenuMotionAuto = "ui.menu.motion_auto";
+
+    /// <summary>"개발자 모드".</summary>
+    public const string SettingsDevMode = "ui.settings.dev_mode";
+
+    /// <summary>Session menu: another character.</summary>
+    public const string MenuSwap = "ui.menu.swap";
+
+    /// <summary>A character another session holds ({name}).</summary>
+    public const string MenuSwapTaken = "ui.menu.swap_taken";
+
     /// <summary>"효과음".</summary>
     public const string TraySound = "ui.tray.sound";
+
+    /// <summary>"캐릭터 크기".</summary>
+    public const string TraySize = "ui.tray.size";
 
     /// <summary>Exit.</summary>
     public const string TrayExit = "ui.tray.exit";

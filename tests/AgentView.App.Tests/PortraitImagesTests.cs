@@ -15,4 +15,13 @@ public sealed class PortraitImagesTests
 
         Assert.NotNull(PortraitImages.Real(Fx.RepoRoot(), "miku", "default", false));
     }
+
+    [Fact]
+    public void A_character_without_a_portrait_shows_the_base_one()
+    {
+        Assert.NotNull(PortraitImages.Of(Fx.RepoRoot(), "rin", "default", false));
+        Assert.NotNull(PortraitImages.Of(Fx.RepoRoot(), null, "default", true));
+        Assert.Same(PortraitImages.Of(Fx.RepoRoot(), "len", "default", false), PortraitImages.Of(Fx.RepoRoot(), "rin", "default", false));
+        Assert.NotSame(PortraitImages.Of(Fx.RepoRoot(), "miku", "default", false), PortraitImages.Of(Fx.RepoRoot(), "rin", "default", false));
+    }
 }

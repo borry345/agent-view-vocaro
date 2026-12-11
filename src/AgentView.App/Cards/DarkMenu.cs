@@ -47,6 +47,36 @@ internal static class DarkMenu
               </Setter.Value>
             </Setter>
           </Style>
+          <Style x:Key="Sub" TargetType="MenuItem">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="Foreground" Value="#E6E9EE"/>
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                  <Grid>
+                    <Border x:Name="row" Background="Transparent" Padding="14,4">
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="▸" Margin="12,0,0,0"/>
+                        <ContentPresenter ContentSource="Header"/>
+                      </DockPanel>
+                    </Border>
+                    <Popup IsOpen="{TemplateBinding IsSubmenuOpen}" Placement="Right" AllowsTransparency="True" Focusable="False">
+                      <Border Background="#252B34" BorderBrush="#4A5463" BorderThickness="1" CornerRadius="6" Padding="0,4" MinWidth="170">
+                        <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto" CanContentScroll="True">
+                          <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                        </ScrollViewer>
+                      </Border>
+                    </Popup>
+                  </Grid>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsHighlighted" Value="True">
+                      <Setter TargetName="row" Property="Background" Value="#34404F"/>
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
           <Style x:Key="Header" TargetType="MenuItem">
             <Setter Property="OverridesDefaultStyle" Value="True"/>
             <Setter Property="Foreground" Value="#8A93A0"/>
@@ -91,7 +121,12 @@ internal static class DarkMenu
             switch (entry)
             {
                 case MenuItem item:
-                    item.Style = Get(item.Tag is "header" ? "Header" : "Item");
+                    item.Style = Get(item.Tag is "header" ? "Header" : item.HasItems ? "Sub" : "Item");
+                    foreach (object child in item.Items)
+                    {
+                        ((MenuItem)child).Style = Get("Item");
+                    }
+
                     break;
                 case Separator line:
                     line.Style = Get("Line");

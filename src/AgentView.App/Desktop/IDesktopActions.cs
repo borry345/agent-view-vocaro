@@ -11,9 +11,14 @@ internal interface IDesktopActions
 
     void Pet(string charId);
 
+    /// <summary>Gives the basic snack; true when it was eaten.</summary>
+    bool Snack(string charId);
+
     void Reply(string sid, string? aid, Point screenPx);
 
     void OpenTerminal(int pid);
+
+    void Assign(string sid, string charId);
 }
 
 /// <summary>The screen the characters live on, in physical pixels (a fake in tests).</summary>

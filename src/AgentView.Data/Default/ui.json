@@ -10,6 +10,7 @@
   "default_scale": 3,
   "overlay_default": true,
   "shop_furniture_tab": false,
+  "shop_dorm_tab": false,
   "band": {
     "bar_scope_default": "sessions_only",
     "label_source_default": "title",

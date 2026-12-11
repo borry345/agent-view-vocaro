@@ -34,6 +34,16 @@ public sealed class RosterTests
     }
 
     [Fact]
+    public void Candidates_KeepOnlyRecruitableCharacters_MembersStay()
+    {
+        SaveModel save = Fx.Save(0, "miku", "rin");
+        var roster = new Roster(Fx.Data, save, new[] { "miku", "teto", "adachi_rei" });
+
+        Assert.Equal(new[] { "teto", "adachi_rei" }, roster.Candidates());
+        Assert.Equal(new[] { "miku", "rin" }, roster.Members().Select(m => m.CharId));
+    }
+
+    [Fact]
     public void Add_AppendsWithNextJoinSeqAndDefaultSkin_RejectsDuplicateAndUnknown()
     {
         SaveModel save = Fx.Save(0, "miku");

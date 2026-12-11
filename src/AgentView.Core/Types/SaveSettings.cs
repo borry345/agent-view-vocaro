@@ -40,4 +40,10 @@ public sealed class SaveSettings
 
     /// <summary>Effect and notification sounds.</summary>
     public bool Sound { get; set; } = true;
+
+    /// <summary>Desktop character size in percent (tray "캐릭터 크기").</summary>
+    public int DesktopSize { get; set; } = 100;
+
+    /// <summary>Settings "개발자 모드": extra tools such as picking a character's motion.</summary>
+    public bool DevMode { get; set; }
 }

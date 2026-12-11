@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using AgentView.Core.Types;
 using ChibiRig;
@@ -16,9 +18,15 @@ internal sealed class RigBody : ActorBody
     private readonly Surface _surface;
     private readonly double _headTop;
     private string _motion = string.Empty;
+    private readonly DesktopConfig _cfg;
+    private double _sinkFrom;
+    private double _sinkTo;
+    private double _sinkSec;
+    private double _sinkAge;
 
     internal RigBody(ChibiCharacter character, DesktopConfig cfg)
     {
+        _cfg = cfg;
         Layout = ActorLayout.For(character.CanvasWidth, character.CanvasHeight, character.Bones[0].PivotX, character.Bones[0].PivotY,
             cfg.DisplayHeight, cfg.MarginRatio);
         _player = new ChibiPlayer(character, Common);
@@ -44,8 +52,19 @@ internal sealed class RigBody : ActorBody
         }
 
         _motion = name;
+        // Sitting and lying motions keep the body above the floor line; they are lowered onto the surface.
+        // A motion between two postures lowers or raises it while it plays; the others are set at once.
+        DesktopTransition? between = _cfg.Transitions.Values.FirstOrDefault(t => t.Enter == name || t.Exit == name);
+        _sinkTo = SinkOf(between?.Enter == name ? between.Motions[0] : name);
+        // Getting up starts from the posture itself, also when it was not on screen before.
+        _sinkFrom = between?.Exit == name ? SinkOf(between.Motions[0]) : Sunk;
+        _sinkSec = between is null ? 0 : between.Ms / 1000.0;
+        _sinkAge = 0;
+        Sunk = between is null ? _sinkTo : _sinkFrom;
         Restart();
     }
+
+    internal override IReadOnlyList<string> Motions => _player.Character.Animations.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList();
 
     internal override void Restart()
     {
@@ -62,12 +81,18 @@ internal sealed class RigBody : ActorBody
     internal override void Advance(double dtSec, bool faceLeft)
     {
         _player.Update(dtSec);
+        _sinkAge += dtSec;
+        Sunk = _sinkAge >= _sinkSec ? _sinkTo : _sinkFrom + ((_sinkTo - _sinkFrom) * _sinkAge / _sinkSec);
         // The art faces right.
         _player.FacingRight = faceLeft;
         _surface.InvalidateVisual();
     }
 
-    private SKRect Dest => new((float)Layout.Art.Left, (float)Layout.Art.Top, (float)Layout.Art.Right, (float)Layout.Art.Bottom);
+    internal double Sunk { get; private set; }
+
+    private double SinkOf(string motion) => _cfg.Sink.TryGetValue(motion, out double part) ? part * _cfg.DisplayHeight : 0;
+
+    private SKRect Dest => new((float)Layout.Art.Left, (float)(Layout.Art.Top + Sunk), (float)Layout.Art.Right, (float)(Layout.Art.Bottom + Sunk));
 
     private double MeasureHeadTop()
     {

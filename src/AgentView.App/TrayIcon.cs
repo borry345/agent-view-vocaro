@@ -38,13 +38,27 @@ internal sealed class TrayIcon : IDisposable
         menu.Items.Add(issues);
         menu.Items.Add(issuesLine);
         AddRunning(menu, text.Get(UiKeys.TrayShop), () => _host.OpenShop(ShopTab.Recruit));
-        AddRunning(menu, text.Get(UiKeys.TrayDorm), () => _host.OpenShop(ShopTab.Dorm));
+        if (host.DormShown)
+        {
+            AddRunning(menu, text.Get(UiKeys.TrayDorm), () => _host.OpenShop(ShopTab.Dorm));
+        }
+
         AddRunning(menu, text.Get(UiKeys.TrayRecruit), () => _host.OpenShop(ShopTab.Recruit));
         AddRunning(menu, text.Get(UiKeys.TraySettings), () => _host.OpenSettings(false));
         AddRunning(menu, text.Get(UiKeys.TrayAbout), () => _host.OpenSettings(true));
         _toggleBand = AddRunning(menu, text.Get(UiKeys.TrayHideBand), () => _host.ToggleBandHidden());
         _desktop = AddRunning(menu, text.Get(UiKeys.TrayExportDesktop), () => _host.ToggleDesktop());
         _sound = AddRunning(menu, text.Get(UiKeys.TraySound), () => _host.ToggleSound());
+        var size = new WinForms.ToolStripMenuItem(text.Get(UiKeys.TraySize));
+        foreach (int percent in host.DesktopSizes)
+        {
+            var option = new WinForms.ToolStripMenuItem(percent + "%") { Tag = percent };
+            option.Click += (_, _) => _host.SetDesktopSize(percent);
+            size.DropDownItems.Add(option);
+        }
+
+        menu.Items.Add(size);
+        _runningItems.Add(size);
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add(text.Get(UiKeys.TrayExit), null, (_, _) => _host.ExitApp(userInitiated: true));
         menu.Opening += (_, _) =>
@@ -55,6 +69,10 @@ internal sealed class TrayIcon : IDisposable
             _toggleBand.Text = text.Get(_host.IsRunning && _host.Settings.BandHidden ? UiKeys.TrayShowBand : UiKeys.TrayHideBand);
             _desktop.Checked = _host.IsRunning && _host.Settings.ExportDesktop;
             _sound.Checked = _host.IsRunning && _host.Settings.Sound;
+            foreach (WinForms.ToolStripMenuItem option in size.DropDownItems)
+            {
+                option.Checked = _host.IsRunning && (int)option.Tag! == _host.Settings.DesktopSize;
+            }
         };
 
         _icon = new WinForms.NotifyIcon

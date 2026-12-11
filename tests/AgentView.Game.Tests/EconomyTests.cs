@@ -392,4 +392,13 @@ public sealed class EconomyTests
         Assert.Equal("tx.insufficient_funds", economy.PaySnack().ReasonKey);
         Assert.Equal(10, save.Economy.Balance);
     }
+
+    [Fact]
+    public void Recruit_IgnoresTheDormLimit_WhenTheDormIsOff()
+    {
+        SaveModel save = Fx.Save(1_000_000, "miku", "rin");
+        var economy = new Economy(Fx.Data, save, new Roster(Fx.Data, save), new Random(1), capByDorm: false);
+
+        Assert.True(economy.CanRecruit("len").Ok);
+    }
 }

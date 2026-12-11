@@ -29,11 +29,13 @@ public sealed class Economy
     private readonly SaveModel _save;
     private readonly Roster _roster;
     private readonly Random _rng;
+    private readonly bool _capByDorm;
     private long _lastNow;
 
     /// <summary>Creates the economy over the save; rng is the injected source for recruit gacha and gift placement.</summary>
-    public Economy(GameData data, SaveModel save, Roster roster, Random rng)
+    public Economy(GameData data, SaveModel save, Roster roster, Random rng, bool capByDorm = true)
     {
+        _capByDorm = capByDorm;
         _data = data ?? throw new ArgumentNullException(nameof(data));
         _save = save ?? throw new ArgumentNullException(nameof(save));
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
@@ -159,7 +161,7 @@ public sealed class Economy
         }
 
         int active = _roster.ActiveCount();
-        if (active >= CurrentGrade().CharCap)
+        if (_capByDorm && active >= CurrentGrade().CharCap)
         {
             return Fail(ReasonKeys.RecruitRosterFull, 0);
         }

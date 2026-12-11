@@ -146,6 +146,53 @@ public sealed class Assigner
         return result;
     }
 
+    /// <summary>The user picks the character of an open session. A session already holding it takes the old one (a swap).
+    /// Each changed session gets a new assign_seq and cut_at_ms = ts; the result is empty when nothing changes.</summary>
+    public IReadOnlyList<Assignment> Reassign(string sid, string charId, long ts)
+    {
+        ArgumentNullException.ThrowIfNull(sid);
+        ArgumentNullException.ThrowIfNull(charId);
+        if (!_slots.TryGetValue(sid, out Slot? slot) || !slot.IsOpen)
+        {
+            throw new InvalidOperationException($"Session '{sid}' is not open; only an open session can be reassigned.");
+        }
+
+        if (slot.CharId == charId)
+        {
+            return Array.Empty<Assignment>();
+        }
+
+        string? old = slot.CharId;
+        var changed = new List<Slot> { slot };
+        if (_holderOf.TryGetValue(charId, out string? holder))
+        {
+            Slot other = _slots[holder];
+            other.CharId = old;
+            changed.Add(other);
+        }
+
+        if (old != null)
+        {
+            _holderOf.Remove(old);
+        }
+
+        slot.CharId = charId;
+        foreach (Slot s in changed)
+        {
+            s.AssignSeq = NextSeq(s.Sid);
+            s.AssignedAtMs = ts;
+            s.CutAtMs = ts;
+            s.NullSinceMs = s.CharId == null ? ts : null;
+            if (s.CharId != null)
+            {
+                _holderOf[s.CharId] = s.Sid;
+            }
+        }
+
+        AssertInvariant();
+        return changed.Select(s => s.ToAssignment()).ToList();
+    }
+
     /// <summary>R5 payout target: a real character serves sid AND (cut_at_ms is null OR ts >= cut_at_ms). For a closed session the
     /// last assignment still answers for messages up to the close time (late reads of the final turn). Baseline and dedupe windows
     /// are checked elsewhere.</summary>

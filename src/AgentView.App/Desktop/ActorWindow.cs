@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -25,6 +27,7 @@ internal sealed class ActorWindow : Window
     private readonly ActorBody _body;
     private readonly Image _mark = new() { Stretch = Stretch.Uniform, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
     private readonly Image _effect = new() { IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+    private readonly Image[] _bolts = new Image[5];
     private (int X, int Y) _at = (int.MinValue, int.MinValue);
     private bool _pressed;
     private bool _allowClose;
@@ -56,12 +59,20 @@ internal sealed class ActorWindow : Window
         RenderOptions.SetBitmapScalingMode(_effect, BitmapScalingMode.NearestNeighbor);
         _stage.Children.Add(_effect);
         _stage.Children.Add(_mark);
+        for (int i = 0; i < _bolts.Length; i++)
+        {
+            _bolts[i] = new Image { Stretch = Stretch.Uniform, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+            _stage.Children.Add(_bolts[i]);
+        }
+
         Content = _stage;
     }
 
     internal bool MarkShown => _mark.Visibility == Visibility.Visible;
 
     internal bool EffectShown => _effect.Visibility == Visibility.Visible;
+
+    internal int BoltsShown => _bolts.Count(b => b.Visibility == Visibility.Visible);
 
     /// <summary>Top of the head in window coordinates.</summary>
     private Point Head => new(_body.Layout.FootX, BubbleRoom + _body.HeadTop);
@@ -98,6 +109,40 @@ internal sealed class ActorWindow : Window
         Canvas.SetLeft(_effect, Head.X - (anchorX * size));
         Canvas.SetTop(_effect, Head.Y - (anchorY * size));
         _effect.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>Lightning bolts bursting outwards around the head, in the given places (0 left .. 4 right).</summary>
+    internal void ShowBolts(ImageSource? picture, IReadOnlyList<int> places, double markSize, double tSec)
+    {
+        double radius = (_body.Layout.FootY - _body.HeadTop) * 0.3;
+        var centre = new Point(Head.X, Head.Y + radius);
+        double size = markSize * 0.75;
+        for (int i = 0; i < _bolts.Length; i++)
+        {
+            Image bolt = _bolts[i];
+            if (picture is null || !places.Contains(i))
+            {
+                bolt.Visibility = Visibility.Collapsed;
+                continue;
+            }
+
+            // Degrees from straight up. The picture points up right (35 degrees), mirrored on the left side.
+            double angle = (i - 2) * 45;
+            bool left = angle < 0;
+            double pulse = 1 + (0.12 * Math.Sin((tSec * Math.PI * 6) + (i * 2)));
+            bolt.Source = picture;
+            bolt.Width = size;
+            bolt.Height = size;
+            bolt.RenderTransformOrigin = new Point(0.5, 0.5);
+            bolt.RenderTransform = new TransformGroup
+            {
+                Children = { new ScaleTransform(left ? -pulse : pulse, pulse), new RotateTransform(left ? angle + 35 : angle - 35) },
+            };
+            double reach = radius + (size * 0.6);
+            Canvas.SetLeft(bolt, centre.X + (Math.Sin(angle * Math.PI / 180) * reach) - (size / 2));
+            Canvas.SetTop(bolt, centre.Y - (Math.Cos(angle * Math.PI / 180) * reach) - (size / 2));
+            bolt.Visibility = Visibility.Visible;
+        }
     }
 
     internal event Action<Point>? Pressed;

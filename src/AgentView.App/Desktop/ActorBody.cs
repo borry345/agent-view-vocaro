@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Windows;
 using AgentView.Core.Logging;
@@ -9,7 +10,7 @@ namespace AgentView.App.Desktop;
 
 /// <summary>
 /// What one desktop character looks like. The files of assets/characters/&lt;id&gt;/&lt;skin&gt;/ are tried in order: rig\ (chibi-rig),
-/// body.png, portrait.png, then a placeholder. The folder is user content, so nothing in it may take the app down.
+/// body.png, portrait.png, then the shared characters\base body, then a placeholder. The folder is user content, so nothing in it may take the app down.
 /// </summary>
 internal abstract class ActorBody
 {
@@ -19,6 +20,9 @@ internal abstract class ActorBody
 
     /// <summary>Y of the top of the head in the window (DIP); effects and marks sit above it.</summary>
     internal virtual double HeadTop => Layout.Art.Y;
+
+    /// <summary>The motions the files offer (developer mode lists them); a picture has none.</summary>
+    internal virtual IReadOnlyList<string> Motions => Array.Empty<string>();
 
     /// <summary>Switches to a motion; the same motion keeps playing.</summary>
     internal abstract void Play(string motion);
@@ -45,6 +49,6 @@ internal abstract class ActorBody
             }
         }
 
-        return PictureBody.Load(dir, charId, gray, cfg);
+        return PictureBody.Open(dir, Path.Combine(assetsDir, "characters", "base", "default"), charId, gray, cfg);
     }
 }

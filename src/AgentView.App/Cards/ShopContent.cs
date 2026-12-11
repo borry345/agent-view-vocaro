@@ -83,10 +83,13 @@ internal sealed class ShopContent
 
     internal void Select(ShopTab tab)
     {
-        // Furniture has nowhere to go until the dorm window exists, so its tab is off by data (F23 design).
-        _tab = tab == ShopTab.Furniture && !_data.Ui.ShopFurnitureTab ? ShopTab.Recruit : tab;
+        _tab = Shown(tab) ? tab : ShopTab.Recruit;
         Rebuild();
     }
+
+    // Furniture has nowhere to go and the dorm sets no limit until the dorm window exists, so both tabs are off by data.
+    private bool Shown(ShopTab tab) =>
+        (tab != ShopTab.Furniture || _data.Ui.ShopFurnitureTab) && (tab != ShopTab.Dorm || _data.Ui.ShopDormTab);
 
     /// <summary>Called on the 1 s refresh; rebuilds only when something the shop shows has changed.</summary>
     internal void Update(BandModel model)
@@ -119,7 +122,7 @@ internal sealed class ShopContent
                      (ShopTab.Snack, UiKeys.ShopTabItems), (ShopTab.Furniture, UiKeys.ShopTabFurniture),
                  })
         {
-            if (tab == ShopTab.Furniture && !_data.Ui.ShopFurnitureTab)
+            if (!Shown(tab))
             {
                 continue;
             }
@@ -169,9 +172,11 @@ internal sealed class ShopContent
         int roster = model.Roster.Count(r => !r.IsOrphan);
         int cap = BandScene.GradeOf(_data, model.DormGrade).CharCap;
         long cost = RecruitCost(roster + 1);
-        bool full = roster >= cap;
+        bool full = _data.Ui.ShopDormTab && roster >= cap;
 
-        string count = _text.Format("ui.shop.roster", ("count", Number(roster)), ("cap", Number(cap)), ("grade", Number(model.DormGrade)));
+        string count = _data.Ui.ShopDormTab
+            ? _text.Format("ui.shop.roster", ("count", Number(roster)), ("cap", Number(cap)), ("grade", Number(model.DormGrade)))
+            : _text.Format("ui.shop.roster_open", ("count", Number(roster)));
         string price = _text.Format(full ? "ui.shop.next_cost" : "ui.shop.this_cost",
                                     ("cost", cost == 0 ? _text.Get("ui.shop.free") : Money(cost)));
         _body.Children.Add(Split(Label(count, CardBandStyle.Dim), Label(price, CardBandStyle.Dim), 12));
