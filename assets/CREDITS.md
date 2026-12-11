@@ -12,4 +12,4 @@
 | effects/question_mark.png, effects/lightning.png | 사용자가 GPT 이미지 생성으로 만듦 | 이름만 바꿈 |
 | sounds/Message Sent.mp3, sounds/Message Receive.mp3 | Froey_, freesound.org/s/760370 (Sent)·760369 (Receive), CC0 (2026-12-11 페이지 확인) | 없음 |
 
-각 캐릭터 가이드라인의 AI 생성물 취급은 확인 전이다(ART_SPEC §9-2). 배포 전에 확인한다.
+각 캐릭터 가이드라인의 AI 생성물 취급은 사용자가 확인했다(2026-12-11): 비영리·무상 배포면 괜찮다.
