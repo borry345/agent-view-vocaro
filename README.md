@@ -75,5 +75,6 @@ Claude Code 훅을 설치하면 세션마다 캐릭터가 붙어, 일하는 중�
 | 기능별 수용 기준 (F 번호) | `docs/spec/` |
 | 코드 구조, 파일 형식, 측정값, 주석의 번호(R, TA) | `docs/tech/` |
 | 임의로 정한 결정 | `docs/open_decisions.md` |
+| 지금 상태와 이어서 할 일 | `docs/HANDOFF.md` |
 | 남은 일 | `docs/backlog.md` |
 | 한참 뒤에 다룰 예전 기획 (지금은 읽지 않음) | `docs/archive/` |
