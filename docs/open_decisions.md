@@ -17,7 +17,6 @@
 | D3 | 카드 치수·색·퇴근 카드 투명도 0.45는 목업 값을 코드(`CardBandStyle`)에 둠 | 명세는 데이터 소유. 데이터 계획에서 `ui.json band.*`로 이전 | |
 | D4 | 임시 초상(색 원)과 임시 배지 그림 | 에셋 없음 | |
 | D10 | `ui.json`의 `band` 기본값 키를 선택 항목으로 추가, `schema_version`은 1 유지 | 데이터 계획에서 v2로 | |
-| D11 | 세이브 v3에 `l2_enabled`를 넣지 않음 | 명세에서 기본값 미정(P5) | |
 | D13 | `ui.json`의 옛 키(`scales`·`default_scale`·`overlay_default`)와 `schema_version` 1은 띠 UI 작업까지 유지. 훅 매핑 v2·새 문구·초상 경로 규칙은 쓰는 단계에서 추가. `sync_timeout_sec`은 결정 모드 때 | 현행 띠 코드가 아직 사용 | |
 | D14 | `EventRecordParser.Parse`는 그대로 두고 sid까지 돌려주는 `ParseDetailed`를 따로 추가 | 기존 호출부 유지(명세는 `Parse`의 반환형 변경) | |
 | D18 | 세션을 여는 용도로 `SessionStart`를 쓰던 통합 테스트는 `UserPromptSubmit`으로 교체, 설치 기록 없는 "읽을 수 없는 설정"의 기대값은 미설치로 변경 | 명세(F1 `meta_only`, R49)가 바뀐 동작을 정함 | |
@@ -28,7 +27,6 @@
 ## 남은 결함·빈틈
 
 - 손으로 고친 세이브의 새 설정 값이 잘못되면 세이브 전체가 손상 처리됨(`band_pos`·`label_source`만 관용).
-- `settings.dorm_window`를 아직 쓰지 않음. 숙소 창 작업에서 없으면 기본값으로 읽어야 함.
 - 옛 버전 백업에서 복구하면 `save.v<N>.bak.json`이 남지 않음(기존 동작).
 - 테스트 빈틈: v2 로드 때의 `save.v2.bak.json`, 기본 `ui.json` `band` 읽기.
 - 미확인: Windows 확대 배율 125%·150% 화면, 트레이 정상 종료 때의 즉시 저장.
@@ -48,10 +46,6 @@
 - `dotnet publish`(AOT)가 이 PC에서 성공했다. `agentview-hook.exe` 2.5MB, 테스트 프로필에서 `PostToolUse` 30회: 첫 실행 96ms, 중앙값 30ms. 방식은 1안(NativeAOT)을 유지한다.
 - `publish.ps1`은 이 PC의 PowerShell 실행 정책 때문에 바로 실행되지 않았다. 정책을 우회하지 않고 훅 게시 명령만 직접 실행했다. 앱 게시(단일 파일)는 이번에 확인하지 않았다.
 - `host_pid`는 창이 없는 백그라운드 셸에서 돌려 null이었다(조상 사슬 8개는 기록됨). 실제 터미널(Windows Terminal·VS Code·conhost)에서의 값과 터미널 앞으로 가져오기는 미확인(M25).
-
-## D40. `session_links.cwd_key`가 없으면 세이브 전체가 거부되던 문제 (F14, 2026-12-10)
-
-- 실제 프로필의 세이브가 손상 판정을 받고 새로 시작됐다. 스키마상 선택 항목인 `cwd_key`가 없는 링크를 읽으면 `null`로 저장되고, 다음 시작에 스키마가 거부했다. 읽을 때 `""`로 채운다. 처음에 키 없이 저장한 경로(이전 빌드로 추정)는 확인하지 못했다.
 
 ## D42. 상점 창 새 디자인과 보관함 배치 삭제 (F5·F6·F7, 2026-12-10)
 
