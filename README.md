@@ -76,3 +76,4 @@ Claude Code 훅을 설치하면 세션마다 캐릭터가 붙어, 일하는 중�
 | 설계 (TA 번호) | `docs/tech/` |
 | 임의로 정한 결정 | `docs/open_decisions.md` |
 | 남은 일 | `docs/backlog.md` |
+| 한참 뒤에 다룰 예전 기획 (지금은 읽지 않음) | `docs/archive/` |

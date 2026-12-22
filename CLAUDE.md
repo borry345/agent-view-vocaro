@@ -5,6 +5,7 @@
 ## 명세
 - 우선순위: `docs/design/GAME_DESIGN.md` §0 결정 > `docs/spec/`(범위·수용 기준) > `docs/tech/`(설계). `docs/design/GLOSSARY.md`는 이름, `docs/design/ART_SPEC.md`는 에셋의 기준이다.
 - `docs/tech/`는 단계별 서술이 겹친다. 늦은 단계가 이긴다(`docs/tech/README.md` 읽기 규칙).
+- `docs/archive/`는 한참 뒤 판에서 다룰 예전 기획이다. 작업할 때 읽지 않는다.
 - 임의로 정한 것과 문서끼리 어긋나는 것은 `docs/open_decisions.md`에 적고 진행한다(사용자가 나중에 한 번에 본다). 되돌리기 어렵거나 진행이 막히는 것만 바로 묻는다.
 
 ## 화면 기준

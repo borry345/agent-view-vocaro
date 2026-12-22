@@ -12,7 +12,7 @@ PM 지시서 `.scratch/pm/techspec_revision_3.md` 기준. SPEC 범위·F/R/TA �
 6회차 2026-11-09 — 구현(I1~I5·team-lead·tester 1·2파, 코드 기준 커밋 773a2c4)에서 확인된 사실과 PM 결정(RUN_LOG 2026-11-09 ①~㊷) 반영. PM 지시서
 `.scratch/pm/dispatch_techspec_r6.md`, 후보 `.scratch/pm/techspec_revision_6_candidates.md`(#1~#42)·`.scratch/pm/techspec_r6_addendum.md`(#43~#44) 기준.
 바뀐 곳은 `(6회차 #n)` 꼬리표(n = 후보 번호). 시그니처는 실제 소스(`src/**`)를 Grep으로 대조해 코드 쪽을 기준으로 적었다(6회차).
-7회차 2026-11-11 — **1단계(에이전트 뷰 축 · 실측 · 소유권)**. PM 지시서 `.scratch/pm/dispatch_techspec_r7.md`, 후보 `docs/reference/techspec_revision_7_candidates.md`(#1~#12),
+7회차 2026-11-11 — **1단계(에이전트 뷰 축 · 실측 · 소유권)**. PM 지시서 `.scratch/pm/dispatch_techspec_r7.md`, 후보 7회차 후보 메모(삭제, 내용은 6.2에 반영)(#1~#12),
 SPEC 10회차·GAME_DESIGN v1.2(§0 R1~R12)·ART_SPEC v0.4(§0 D1~D6) 기준. 꼬리표: 후보 기원 `(7회차 #n)`, SPEC 9·10회차 기원 `(7회차 SPEC Fn)`,
 ART_SPEC 기원 `(7회차 ART §x)`·`(7회차 ART Dn)`, GAME_DESIGN 결정 기원 `(7회차 Rn)`. 폐기되는 TA는 번호를 남기고 `(7회차 폐기 — …)`로 표시했다.
 2단계(숙소 창 · 룰 팩 · 리그/에셋 계약)에서 닫는 자리는 본문에 "(2단계에서 확정)"으로 적었다. 코드 기준은 커밋 773a2c4(이후 코드 무변경)다.

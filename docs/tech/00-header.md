@@ -1,4 +1,4 @@
-입력: `SPEC.md`(6회차 확정, F1~F20, 부록 "TECH_SPEC 위임 목록"), `PLANNING.md`(0절, A5·A8·A11·A12,
+입력: `SPEC.md`(6회차 확정, F1~F20, 부록 "TECH_SPEC 위임 목록"), `docs/archive/PLANNING.md`(0절, A5·A8·A11·A12,
 B2·B6·B7, C1, G1~G11, H절), PM 입력 메모(2026-11-07), 트랜스크립트 구조 요약(`jsonl_schema.json`),
 실제 트랜스크립트의 필드명 Grep, PokePet 정적 덤프(`pokepet_dump.json`), 크레딧 초안(`credits_draft.md`),
 `RUN_LOG.md` 2026-11-07 훅 조사 요약. 이 문서는 SPEC의 범위를 넓히거나 줄이지 않는다. 기능 범위가
