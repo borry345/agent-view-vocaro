@@ -1,7 +1,7 @@
-# Claude Code 훅 공식 문서 확인 기록 (PM, 2026-11-12)
+# Claude Code 훅 공식 문서 확인 기록 (2026-11-12)
 
 출처: https://code.claude.com/docs/en/hooks (docs.claude.com/en/docs/claude-code/hooks 에서 301 리다이렉트). 사용자 허락(2026-11-12) 아래 공식 문서만 읽음.
-목적: TECH_SPEC 6.2 **M24**(동기 훅 결정 형식·timeout·AskUserQuestion 경로)와 R13이 추가한 질문(SessionEnd reason, SubagentStart의 종류 이름)을 "미검증"에서 "확인됨"으로.
+목적: 측정 항목 **M24**(동기 훅 결정 형식·timeout·AskUserQuestion 경로)와 SessionEnd reason, SubagentStart의 종류 이름을 "미검증"에서 "확인됨"으로. 아래에서 L2는 응답 창에서 허용·거부를 돌려주는 기능, L2b는 질문에 답을 돌려주는 기능이고 둘 다 아직 코드가 없다(`planned.md`). "R13-숫자"는 `docs/design/GAME_DESIGN.md` §0의 결정 번호다.
 이 문서는 한 시점의 스냅샷이다. 문서가 바뀌면 날짜를 바꿔 새 파일을 쌓는다.
 
 ## 1. M24 — PermissionRequest 동기 훅 (L2)
@@ -60,16 +60,3 @@
 ## 7. 공통 출력 필드
 
 `continue`(false면 처리 중단), `stopReason`, `suppressOutput`(효과 없음), `systemMessage`(사용자에게 경고), `terminalSequence`. `async: true` 훅은 timeout을 강제하지 않으며 결과를 막거나 바꿀 수 없다. 비동기가 아닌 훅은 프로세스 종료 뒤 최대 10초까지 출력 읽기를 마친다.
-
-## 8. 문서에 반영할 곳(요약)
-
-| 발견 | 반영 |
-|---|---|
-| L2 결정 JSON·무결정 폴백·timeout 동작 확인 | TECH 6.2 M24 "형식 확인됨(2026-11-12)", 남은 항목 = 지연 실측. GAME_DESIGN §2b L2 "M24 조건부" → "형식 확인, 지연 실측 대기" |
-| L2b `answers` 경로 확인 | 같은 곳. SPEC F1 (c)·F22 L2b 문구 "경로 있음" |
-| SessionEnd reason 5종·1.5초 | SPEC F1 매핑표(reason 불문 유지), TECH 훅 exe 설계(SessionEnd 1.5초) |
-| 내부 에이전트의 빈 `agent_type` | SPEC F1 n호기 생성 조건, TECH 필터 |
-| `agent_type` 존재 | SPEC F15 허용 메타 추가, R13-45 행 라벨 |
-| Stop `background_tasks` | SPEC F1 하위 대기 플래그 원천, 턴 완료 판정 보완 |
-| Stop은 인터럽트에 안 옴 / StopFailure | SPEC F1 보완(인터럽트 턴), 오류 X 원천 후보 |
-| `session_title`(SessionStart) | GLOSSARY §9-23 세션명 원천 후보 |

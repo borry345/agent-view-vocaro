@@ -1,12 +1,12 @@
-# GLOSSARY.md — agentview 용어·식별자 표 (v0.8, 2026-11-17, PM 소유)
+# GLOSSARY.md — agentview 용어·식별자 표 (v0.8, 2026-11-17)
 
 같은 대상을 문서마다 다르게 부르면 기획과 다르게 구현된다(사용자 지적, GAME_DESIGN R13-42). 이 표가 **정식 명칭**을 정하고,
-GAME_DESIGN·SPEC·TECH_SPEC·ART_SPEC·코드·데이터 파일은 여기 있는 이름만 쓴다. 새 개념이 생기면 **먼저 이 표에 행을 추가**한 뒤 다른 문서에 쓴다.
+GAME_DESIGN·ART_SPEC·`docs/spec/`·`docs/tech/`·코드·데이터 파일은 여기 있는 이름만 쓴다. 새 개념이 생기면 **먼저 이 표에 행을 추가**한 뒤 다른 문서에 쓴다.
 
 규칙
 - **한글 표기**는 문서 본문용, **영문 명칭**은 UI 업계 관례(Avatar·Badge·Tooltip·Label·Card·Ring 등)를 따른다.
-- **식별자**는 데이터 파일·JSON 키·훅 메타는 `snake_case`, C# 형식·멤버는 `PascalCase`(CODING_GUIDE). 표에는 데이터 키를 적고 C# 이름은 TECH_SPEC이 대응시킨다.
-- 상태·플래그 식별자는 TECH_SPEC `UnitState`·배지 표와 같아야 한다(어긋나면 이 표를 고치지 말고 TECH를 고친다 — 식별자의 원천은 이 표).
+- **식별자**는 데이터 파일·JSON 키·훅 메타는 `snake_case`, C# 형식·멤버는 `PascalCase`. 표에는 데이터 키를 적는다.
+- 상태·플래그 식별자는 코드의 `UnitState`·배지 표(`badges.json`)와 같아야 한다(어긋나면 이 표를 고치지 말고 코드를 고친다 — 식별자의 원천은 이 표).
 - 임시 이름(사용자 메모·대화에서 쓴 말)은 "임시·구 명칭" 열에 남겨 검색이 되게 한다.
 
 ## 1. 표시 모드와 창
@@ -86,7 +86,7 @@ GAME_DESIGN·SPEC·TECH_SPEC·ART_SPEC·코드·데이터 파일은 여기 있�
 | 호출 중(파생 값) | Calling | `calling` | `asking` 또는 `permission`. 플래그가 아니라 상태에서 계산되는 값 | 호출 강조 |
 | 머문 시간(파생 값) | Dwell Time | `dwell_time` | 현재 상태에 들어간 뒤 경과 시간. 플래그가 아니라 계산되는 값 | 툴팁·응답 창에 표시 |
 | 턴 마감 | Turn Close | `turn_close` | 턴이 끝나는 모든 경우(정상 종료, API 오류 종료, 사용자 중단). 하위 트리를 비우는 시점(R13-62). `turn_completed`는 이 중 정상 종료에만 난다 | 턴 종료 |
-| 턴 완료 사건 | Turn Completed | `turn_completed` | 정상 턴 종료(Stop 훅, 또는 훅 없는 폴백 경로의 턴 끝)로 일하는 중 → 콧노래 중이 될 때 1회(F1 9회차). **API 오류 종료(StopFailure)와 사용자 중단으로 끝난 턴은 콧노래 중으로 가되 이 사건을 내지 않는다**(SPEC 14회차, TECH P27) | 완수 연출의 트리거 |
+| 턴 완료 사건 | Turn Completed | `turn_completed` | 정상 턴 종료(Stop 훅, 또는 훅 없는 폴백 경로의 턴 끝)로 일하는 중 → 콧노래 중이 될 때 1회(F1). **API 오류 종료(StopFailure)와 사용자 중단으로 끝난 턴은 콧노래 중으로 가되 이 사건을 내지 않는다**(SPEC, TECH P27) | 완수 연출의 트리거 |
 
 ## 4. 세션·캐릭터
 
@@ -126,5 +126,5 @@ GAME_DESIGN·SPEC·TECH_SPEC·ART_SPEC·코드·데이터 파일은 여기 있�
 
 ## 열림
 
-- ~~상태 식별자 6종 대조~~ → 닫힘(TECH 7회차 3단계: 코드 `UnitState` 6값과 1:1 일치 확인). `exit_cause`·`subagent_wait`·`error`는 신설.
+- ~~상태 식별자 6종 대조~~ → 닫힘(TECH: 코드 `UnitState` 6값과 1:1 일치 확인). `exit_cause`·`subagent_wait`·`error`는 신설.
 - ~~`session_name`~~ → 닫힘(R13-48): 원천 `session_title`, 없으면 `sid` 앞 8자. 플레이어 작명 기능은 1차 없음.
