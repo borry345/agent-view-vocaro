@@ -30,6 +30,7 @@ Claude Code 연동
 | F23 | `F23-desktop-mode.md` | 바탕화면 모드 | 구현됨. 주 모니터만 |
 | F4 | `F04-characters.md` | 캐릭터 | 구현됨 |
 | F10 | `F10-abstract-talk.md` | 캐릭터끼리 잡담 | 구현됨(바탕화면에서만) |
+| F25 | `F25-llm-talk.md` | 캐릭터끼리 LLM 대화 | 코드 없음. API 키를 등록해야 켜진다 |
 | F9 | `F09-affection.md` | 애정과 지목 행동 | 규칙 구현됨. 화면은 말 걸기·간식·쓰다듬기만 |
 | F8 | `F08-mood.md` | 기분(심심함 척도) | 구현됨 |
 
