@@ -94,7 +94,7 @@ internal static class TestSupport
     public static string Iso(long ms) =>
         DateTimeOffset.FromUnixTimeMilliseconds(ms).UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
 
-    /// <summary>Synthetic assistant record shaped after docs/reference/transcript_jsonl_schema.json.</summary>
+    /// <summary>Synthetic assistant record shaped after docs/tech/transcript_jsonl_schema.json.</summary>
     public static string Assistant(string sid, string msgId, long ts, long input = 10, long output = 20, long cacheCreate = 0,
                                    long cacheRead = 0, string stopReason = "tool_use", string? askId = null, string cwd = "C:/work/demo",
                                    string? entrypoint = "cli", string? agentId = null)

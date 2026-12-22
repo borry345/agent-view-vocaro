@@ -127,7 +127,7 @@ public sealed class DefaultDataTests
     [Fact]
     public void Credits_TextIsCopiedVerbatimFromDraft()
     {
-        string draft = File.ReadAllText(Path.Combine(TestSupport.RepoRoot(), "docs", "reference", "credits_draft.md"), Encoding.UTF8)
+        string draft = File.ReadAllText(Path.Combine(TestSupport.RepoRoot(), "docs", "design", "credits_draft.md"), Encoding.UTF8)
             .Replace("\r\n", "\n", StringComparison.Ordinal);
         var draftLines = draft.Split('\n').ToHashSet(StringComparer.Ordinal);
 

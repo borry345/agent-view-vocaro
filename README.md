@@ -38,6 +38,9 @@ Claude Code 세션이 일하는 모습을 바탕화면의 가로 띠(기숙사 �
 ## 개발 실행
 
 - 요구: .NET 8 SDK. 빌드: `dotnet build AgentView.sln`
+- 테스트: `dotnet test AgentView.sln --no-build`. 통합 테스트는 `src/AgentView.Hook`의 Debug 빌드를 쓰므로, Release로 돌릴 때도 Debug 빌드를 먼저 한 번 합니다.
+- 앱이 실행 중이면 Debug 빌드가 파일 잠금으로 실패합니다. 트레이에서 종료하거나 `-c Release`로 빌드합니다.
+- 실행: `src\AgentView.App\bin\Debug\net8.0-windows\agentview.exe`
 - 리그 캐릭터 라이브러리(chibi-rig)는 `packages/`의 파일을 씁니다(`nuget.config`).
 - 바탕화면 캐릭터는 트레이 "바탕화면에 내보내기"로 켜고, 소리는 "효과음"으로 끕니다. 속도·크기는 `desktop.json`입니다.
 - 빌드하면 훅 exe가 앱 폴더의 `hook\`에 복사됩니다. 다른 위치의 훅을 쓰려면 환경 변수 `AGENTVIEW_HOOK_DIR`를 지정합니다(그 폴더의 `agentview-hook.exe`를 훅 명령에 씀).
@@ -48,3 +51,26 @@ Claude Code 세션이 일하는 모습을 바탕화면의 가로 띠(기숙사 �
   열고 로그에 `Debug open: opened <이름>.` 또는 예외를 남깁니다(Release 빌드에는 들어가지 않음, 훅 설치는 하지 않음).
 - 배포 폴더 만들기: `powershell -NoProfile -File publish.ps1` → `publish\agentview\`
   (`agentview.exe` + 옆 DLL + `assets\` + `data-reference\` + `hook\agentview-hook.exe`).
+- 릴리즈: `publish\agentview\`를 `.pdb` 빼고 압축해 GitHub Releases에 올립니다.
+
+## 고칠 곳
+
+| 바꿀 것 | 위치 |
+|---|---|
+| 캐릭터 동작 순서·쉬는 동작·호출 | `src/AgentView.Core/Desktop/ActorBrain.cs` |
+| 던지기·낙하·착지 | `src/AgentView.Core/Desktop/BodyPhysics.cs` |
+| 수치(크기·속도·동작 시간·던지기) | `src/AgentView.Data/Default/desktop.json` (+ `Schemas/desktop.schema.json`) |
+| 바탕화면 캐릭터·우클릭 메뉴 | `src/AgentView.App/Desktop/DesktopStage.cs` |
+| 하단 띠·세션 메뉴·응답 창 | `src/AgentView.App/Cards/` |
+| 캐릭터 그림·리그 | `assets/characters/<id>/default/` |
+
+## 문서
+
+| 무엇 | 위치 |
+|---|---|
+| 작업 규칙, 검증 정책 | `CLAUDE.md`, `docs/verification_policy.md` |
+| 기획, 용어, 에셋 기준 | `docs/design/` |
+| 기능별 수용 기준 (F 번호) | `docs/spec/` |
+| 설계 (TA 번호) | `docs/tech/` |
+| 임의로 정한 결정 | `docs/open_decisions.md` |
+| 남은 일 | `docs/backlog.md` |

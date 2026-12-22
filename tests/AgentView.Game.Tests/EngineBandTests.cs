@@ -5,7 +5,7 @@ using Xunit;
 
 namespace AgentView.Game.Tests;
 
-/// <summary>Plan 6 (tech/5.2 Engine rows, 5.4): what Engine.Snapshot fills for the card band — Effects, OnLeave, ExitCause,
+/// <summary>Plan 6 (docs/tech/5.2 Engine rows, 5.4): what Engine.Snapshot fills for the card band — Effects, OnLeave, ExitCause,
 /// AskContents, SessionTokens, HookSilence — and the ingest paths that feed them (F13·F15·F22, R42·R44·R46).</summary>
 public sealed class EngineBandTests
 {

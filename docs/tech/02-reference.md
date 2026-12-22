@@ -17,13 +17,13 @@
 | S7 | `scratchpad/techspec_input.md` | Read | 범위, 확정 기술 방향, 훅 필드 목록 |
 | S8 | `scratchpad/credits_draft.md` | Read | 크레딧·비공식 고지 문구(권리자 5그룹) |
 | S9 | `SPEC.md` 1~689행(5회차), 6회차 변경 행(86~94, 167~172, 190, 390, 399, 467, 474~494, 503~528, 555, 566~579, 628~646) 재열람, `PLANNING.md` 1~64·91~120행 | Read/Grep | 범위·수용 기준·위임 목록 |
-| S10 | `GAME_DESIGN.md` v1.2 전체(§0 R1~R12, §0b, §2·§2b, §3~§8, §9) | Read | 표시 모드 3종, 제어 표면 L0~L3, 응답 창, 우클릭 메뉴, 세션 칸 정렬, 알림 상한, 상태 동일성, 완수 연출(7회차 R2~R9) |
+| S10 | `docs/design/GAME_DESIGN.md` v1.2 전체(§0 R1~R12, §0b, §2·§2b, §3~§8, §9) | Read | 표시 모드 3종, 제어 표면 L0~L3, 응답 창, 우클릭 메뉴, 세션 칸 정렬, 알림 상한, 상태 동일성, 완수 연출(7회차 R2~R9) |
 | S11 | `SPEC.md` 10회차 — 머리 단락·용어, §2 상태 열, F1·F13~F17·F20~F24, 부록 위임 목록(9회차 추가 위임), §4 미확정 1~5 | Read | 1단계 수용 기준(7회차 SPEC F1·F13·F14·F15·F16·F22) |
-| S12 | `ART_SPEC.md` v0.4 — §0 D1~D6, §1, §2, §3, §5, §6, §7, §9, §10 | Read | 리그 캔버스·발 앵커·방향, 포즈표, 띠 배율 0.5·높이 96, 렌더 1안·2안, 위임 목록(7회차 ART D3·D5) |
+| S12 | `docs/design/ART_SPEC.md` v0.4 — §0 D1~D6, §1, §2, §3, §5, §6, §7, §9, §10 | Read | 리그 캔버스·발 앵커·방향, 포즈표, 띠 배율 0.5·높이 96, 렌더 1안·2안, 위임 목록(7회차 ART D3·D5) |
 | S13 | `docs/reference/techspec_revision_7_candidates.md` #1~#12, `RUN_LOG.md` 2026-11-09 결정 ㊹·㊺·M15 항목, 2026-11-10 R1~R11 항목, 2026-11-11 항목 4건 | Read | 실측 결과·M 항목 신설 근거(7회차 #1~#12) |
 | S14 | `src/**`(아래 2.6 표의 파일), `src/AgentView.Data/Default/{ui,poses,hook_mapping,furniture}.json`, `tests/**`의 TA 번호 참조 | Read/Grep | 현행 시그니처·상수·테스트가 참조하는 TA 번호(7회차 SPEC F13) |
-| S15 | `docs/reference/hooks_official_2026-11-12.md` §1~§8(PM이 공식 문서에서 옮긴 사실 — 이 문서는 웹을 보지 않았다) | Read 전체 | L2 결정 JSON·무결정 폴백·timeout, L2b `answers` 경로, SessionEnd reason 5종·1.5초, SubagentStart `agent_type`·내부 에이전트 빈 `agent_type`, Stop `background_tasks`·인터럽트 미발화·StopFailure, SessionStart `session_title`(7회차-3 훅 확인) |
-| S16 | `GLOSSARY.md` v0.2, `GAME_DESIGN.md` v1.3 §0 R13-37~49·§2 표·§2b·§6·§7b·§9-20~24, `SPEC.md` 12회차(용어·F1·F2·F8·F13~F16·F20~F22·F24·부록·§4), `ART_SPEC.md` §3a·§5·§6·§7·§9-14·§9-15, `RUN_LOG.md` 2026-11-12 8항목 | Read | 세션 카드·하위 트리·세 층·앱 이상·풍선 폐지의 요구와 이름(7회차-3 SPEC F13) |
+| S15 | `docs/tech/hooks_official_2026-11-12.md` §1~§8(PM이 공식 문서에서 옮긴 사실 — 이 문서는 웹을 보지 않았다) | Read 전체 | L2 결정 JSON·무결정 폴백·timeout, L2b `answers` 경로, SessionEnd reason 5종·1.5초, SubagentStart `agent_type`·내부 에이전트 빈 `agent_type`, Stop `background_tasks`·인터럽트 미발화·StopFailure, SessionStart `session_title`(7회차-3 훅 확인) |
+| S16 | `docs/design/GLOSSARY.md` v0.2, `docs/design/GAME_DESIGN.md` v1.3 §0 R13-37~49·§2 표·§2b·§6·§7b·§9-20~24, `SPEC.md` 12회차(용어·F1·F2·F8·F13~F16·F20~F22·F24·부록·§4), `docs/design/ART_SPEC.md` §3a·§5·§6·§7·§9-14·§9-15, `RUN_LOG.md` 2026-11-12 8항목 | Read | 세션 카드·하위 트리·세 층·앱 이상·풍선 폐지의 요구와 이름(7회차-3 SPEC F13) |
 | S17 | `src/AgentView.App/{TrayIcon,TrayNotices,App.xaml,SettingsWindow.xaml}.cs`·`SettingsWindow.xaml`, `src/AgentView.Core/Types/{UnitState,BandModel,SaveSettings,DataIssue,LoadStatus,HookEvent,ChangeKind}.cs`, `src/AgentView.Core/Sessions/SessionTracker.cs:280~380`, `src/AgentView.Hook/{Program,HookRecord}.cs`, `src/AgentView.Installer/HookInstaller.cs:48~60`, `src/AgentView.Save/SaveScheduler.cs:27~96` | Read/Grep | 3단계 2.6 추가 행·6.1 C22~C28의 근거(7회차-3 SPEC F13) |
 
 ### 2.2 트랜스크립트 JSONL 구조 (근거 S1·S2·S3)
