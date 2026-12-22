@@ -41,7 +41,6 @@ Claude Code 연동
 | F5 | `F05-recruit.md` | 충원 | 구현됨. 인원 상한은 꺼 둠 |
 | F6 | `F06-dorm.md` | 숙소 | 엔진만. 화면은 가려 둠 |
 | F7 | `F07-decorate.md` | 꾸미기 | 간식만 화면 있음. 격자 배치 없음 |
-| F11 | `F11-chronicle.md` | 연대기 | 기록 구현됨. 자막 화면 없음 |
 | F12 | `F12-skill-xp.md` | 숙련 경험치 | 계산·저장만 |
 | F21 | `F21-dorm-window.md` | 숙소 창 | 코드 없음 |
 
@@ -55,3 +54,5 @@ Claude Code 연동
 | F17 | `F17-idle-perf.md` | 유휴 성능 | 읽기 방식 구현됨. CPU는 재지 않음 |
 | F18 | `F18-app-offline.md` | 앱 꺼짐 처리 | 구현됨 |
 | F19 | `F19-time.md` | 시간 흐름 | 구현됨 |
+
+연대기(F11)는 한참 뒤에 다룰 아이디어라 `docs/archive/F11-chronicle.md`로 옮겼다. 기록하는 코드는 남아 있고 `chronicle.jsonl`에 계속 쓴다. 다른 명세의 "(F11)"은 그 파일을 가리킨다.
