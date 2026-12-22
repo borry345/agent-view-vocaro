@@ -18,7 +18,7 @@
 
 ### F23 구현 (2026-12-11, 첫 릴리즈 — 위 초안과 다르면 이 절이 이긴다)
 
-- 설계: `docs/spec/F23-desktop-mode.md "동작 상세"`. 숙소 연출과 가구는 숙소 창 때 만든다.
+- 설계: `docs/spec/F23-desktop-mode.md`. 숙소 연출과 가구는 숙소 창 때 만든다.
 - `Core/Desktop`: `SurfaceMap`(표면), `BodyPhysics`(중력·걷기·끌기), `ActorRoster`(띠 카드 → 나오는 캐릭터), `ActorBrain`(동작), `EffectTimeline`·`SoundCues`.
 - `App/Desktop`: `DesktopStage`(타이머·창·조작), `ActorWindow`, `RigBody`(chibi-rig 0.2.0)·`PictureBody`, `SpeechBubble`, `ActorEffects`. `App/Sounds.cs`, `App/Win32/WindowTops.cs`.
 - 설정값: `Default/desktop.json`. 세이브: `settings.export_desktop`(처음 끔), `settings.sound`(처음 켬).
