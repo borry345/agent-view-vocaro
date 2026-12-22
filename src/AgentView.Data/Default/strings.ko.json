@@ -165,6 +165,7 @@
     "ui.menu.snack": "간식",
     "ui.menu.rename": "개명",
     "ui.menu.favorite": "즐겨찾기",
+    "ui.menu.unfavorite": "즐겨찾기 해제",
     "ui.menu.pet": "쓰다듬기",
     "ui.menu.gift": "선물",
     "ui.menu.cheer": "응원",

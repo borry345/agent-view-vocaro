@@ -617,12 +617,36 @@ public partial class App : Application, Desktop.IDesktopActions
         _desktop?.Apply(model);
     }
 
-    void Desktop.IDesktopActions.Talk(string charId) => Interact(CommandKinds.Talk, charId);
+    void Desktop.IDesktopActions.Talk(string charId) => Interact(new Command(CommandKinds.Talk, charId), charId);
 
-    void Desktop.IDesktopActions.Pet(string charId) => Interact(CommandKinds.Pet, charId);
+    void Desktop.IDesktopActions.Pet(string charId) => Interact(new Command(CommandKinds.Pet, charId), charId);
 
     bool Desktop.IDesktopActions.Snack(string charId) =>
-        Interact(CommandKinds.Snack, charId)?.Kind is ReactionKind.Normal or ReactionKind.Like;
+        Interact(new Command(CommandKinds.Snack, charId), charId)?.Kind is ReactionKind.Normal or ReactionKind.Like;
+
+    bool Desktop.IDesktopActions.Gift(string charId, string itemId) =>
+        Interact(new Command(CommandKinds.Gift, charId, itemId), charId)?.Kind is ReactionKind.Normal or ReactionKind.Like;
+
+    bool Desktop.IDesktopActions.Cheer(string sid) =>
+        Snapshot() is { } model && Core.Desktop.DesktopCommands.Cheer(model, sid) is { } cheer
+        && model.Assignments.First(a => a.Sid == sid).CharId is { } charId
+        && Interact(cheer, charId)?.Kind is ReactionKind.Normal;
+
+    void Desktop.IDesktopActions.Favorite(string charId) => RunCommand(new Command(CommandKinds.Favorite, charId));
+
+    void Desktop.IDesktopActions.Rename(string charId)
+    {
+        string current = Snapshot()?.Characters?.FirstOrDefault(c => c.CharId == charId)?.DisplayName ?? charId;
+        string? name = RenameDialog.Ask(Text, current, typed =>
+        {
+            TxResult check = Preview(new Command(CommandKinds.Rename, charId, Text: typed));
+            return check.Ok ? null : ResultText(check);
+        });
+        if (name is not null)
+        {
+            RunCommand(new Command(CommandKinds.Rename, charId, Text: name));
+        }
+    }
 
     void Desktop.IDesktopActions.Assign(string sid, string charId) => RunCommand(new Command(CommandKinds.Assign, charId, sid));
 
@@ -630,10 +654,10 @@ public partial class App : Application, Desktop.IDesktopActions
 
     void Desktop.IDesktopActions.OpenTerminal(int pid) => _band?.OpenTerminal(pid);
 
-    /// <summary>Runs a talk, snack or pet command and lets the character say the answer (or why not).</summary>
-    private Reaction? Interact(string kind, string charId)
+    /// <summary>Runs an interaction command and lets the character say the answer (or why not).</summary>
+    private Reaction? Interact(Command command, string charId)
     {
-        TxResult result = RunCommand(new Command(kind, charId));
+        TxResult result = RunCommand(command);
         Reaction? reaction = result.Ok ? Snapshot()?.LastReaction : null;
         _desktop?.Say(charId, reaction is null ? ResultText(result) : Text.Get(reaction.LineKey));
         return reaction;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -384,8 +385,9 @@ internal sealed class DesktopStage : IDisposable
         CharacterView? ch = _model.Characters?.FirstOrDefault(c => c.CharId == input.CharId);
         bool calling = input.Situation >= Situation.Asking;
         var target = new MenuTarget(input.Sid is null ? CardKind.Idle : CardKind.Session, input.Sid, input.CharId, input.CharId is null,
-            null, calling, false, input.HostPid, null, 0, input.CallAid);
-        MenuSpec spec = MenuModel.Build(target, ch, new MenuContext(false, MenuSurface.Desktop, false));
+            input.Situation == Situation.Working ? UnitState.Working : null, calling, false, input.HostPid, null, 0, input.CallAid);
+        bool favorite = input.CharId is not null && _model.FavoriteOrder.Contains(input.CharId);
+        MenuSpec spec = MenuModel.Build(target, ch, new MenuContext(false, MenuSurface.Desktop, false, favorite));
         if (spec.Groups.Count == 0)
         {
             return null;
@@ -403,7 +405,15 @@ internal sealed class DesktopStage : IDisposable
             {
                 string header = item.Id == "header" ? ch?.DisplayName ?? input.CharId ?? _text.Get("null.name") : _text.Get(item.LabelKey);
                 var entry = new MenuItem { Header = header, Tag = item.Id, IsEnabled = item.Enabled && item.Selectable };
-                entry.Click += (_, _) => Run(item.Id, key, entry);
+                if (item.Id == "gift")
+                {
+                    AddGifts(entry, key);
+                }
+                else
+                {
+                    entry.Click += (_, _) => Run(item.Id, key);
+                }
+
                 menu.Items.Add(entry);
             }
         }
@@ -428,6 +438,44 @@ internal sealed class DesktopStage : IDisposable
         }
 
         return DarkMenu.Apply(menu);
+    }
+
+    /// <summary>The snacks in stock under "선물"; furniture waits for the dorm window (F9).</summary>
+    private void AddGifts(MenuItem gift, string key)
+    {
+        foreach (ItemDef def in _data.Items.Items)
+        {
+            if (_model?.Items is { } stock && stock.TryGetValue(def.Id, out long count) && count > 0)
+            {
+                var entry = new MenuItem
+                {
+                    Header = _text.Format(UiKeys.MenuGiftItem, ("name", _text.Get(def.NameKey)), ("count", count.ToString(CultureInfo.InvariantCulture))),
+                    Tag = def.Id,
+                };
+                entry.Click += (_, _) => Gift(key, def.Id);
+                gift.Items.Add(entry);
+            }
+        }
+
+        if (gift.Items.Count == 0)
+        {
+            gift.Items.Add(new MenuItem { Header = _text.Get(UiKeys.MenuGiftNone), IsEnabled = false });
+        }
+    }
+
+    private void Gift(string key, string itemId)
+    {
+        if (_actors.TryGetValue(key, out Actor? actor) && actor.Input.CharId is { } charId && _actions.Gift(charId, itemId))
+        {
+            Eat(actor);
+        }
+    }
+
+    private void Eat(Actor actor)
+    {
+        actor.Doing = null;
+        actor.Window.ShowEffect(null, Cfg.EffectSize, 0.5, 0.62);
+        actor.Brain.Eat(_clock.MonoMs());
     }
 
     private MenuItem MotionEntry(string key, string? motion, string header)
@@ -456,7 +504,7 @@ internal sealed class DesktopStage : IDisposable
 
     internal string? BubbleTextOf(string key) => _actors.TryGetValue(key, out Actor? a) ? a.Window.Bubble.Text : null;
 
-    private void Run(string id, string key, MenuItem entry)
+    private void Run(string id, string key)
     {
         if (!_actors.TryGetValue(key, out Actor? actor))
         {
@@ -479,11 +527,22 @@ internal sealed class DesktopStage : IDisposable
             case "snack" when input.CharId is { } charId:
                 if (_actions.Snack(charId))
                 {
-                    actor.Doing = null;
-                    actor.Window.ShowEffect(null, Cfg.EffectSize, 0.5, 0.62);
-                    actor.Brain.Eat(_clock.MonoMs());
+                    Eat(actor);
                 }
 
+                break;
+            case "cheer" when input.Sid is { } sid:
+                if (_actions.Cheer(sid))
+                {
+                    actor.Brain.Cheer(_clock.MonoMs());
+                }
+
+                break;
+            case "favorite" when input.CharId is { } charId:
+                _actions.Favorite(charId);
+                break;
+            case "rename" when input.CharId is { } charId:
+                _actions.Rename(charId);
                 break;
             case "pet" when input.CharId is { } charId:
                 Perform(actor, "pet");

@@ -5,7 +5,7 @@ using AgentView.Core.Types;
 namespace AgentView.Core.Control;
 
 /// <summary>
-/// F22 6단계: the unified right-click menu. Band = session / character / tuck; Dorm = session / actions / character; Desktop = session / actions (talk, snack, pet, bonk).
+/// F22 6단계: the unified right-click menu. Band = session / character / tuck; Dorm = session / actions / character; Desktop = session / actions (talk, snack, pet, gift, cheer, bonk) / character (favorite, rename).
 /// Whether an item is enabled right now beyond these rules (Engine.Preview) is the App's job.
 /// </summary>
 public static class MenuModel
@@ -46,8 +46,16 @@ public static class MenuModel
         }
         else if (real && ctx.Surface == MenuSurface.Desktop)
         {
-            // First release: the desktop offers only what is on the screen (user decision 2026-12-11).
-            groups.Add(new MenuGroup("actions", new[] { Item("talk", "ui.menu.talk"), Item("snack", "ui.menu.snack"), Item("pet", "ui.menu.pet"), Item("bonk", "ui.menu.bonk") }));
+            groups.Add(new MenuGroup("actions", new[]
+            {
+                Item("talk", "ui.menu.talk"),
+                Item("snack", "ui.menu.snack"),
+                Item("pet", "ui.menu.pet"),
+                Item("gift", "ui.menu.gift"),
+                Item("cheer", "ui.menu.cheer", target.State == UnitState.Working),
+                Item("bonk", "ui.menu.bonk"),
+            }));
+            groups.Add(new MenuGroup("character", new[] { Favorite(ctx), Item("rename", "ui.menu.rename") }));
         }
         else if (real)
         {
@@ -62,7 +70,7 @@ public static class MenuModel
             groups.Add(new MenuGroup("character", new[]
             {
                 Item("affection", ch?.AffectionMax == true ? "ui.menu.affection_max" : "ui.menu.affection", true, false),
-                Item("favorite", "ui.menu.favorite"),
+                Favorite(ctx),
                 Item("on_leave", ctx.OnLeave ? "ui.menu.return_from_leave" : "ui.menu.on_leave"),
             }));
         }
@@ -71,6 +79,8 @@ public static class MenuModel
     }
 
     private static MenuItem Item(string id, string key, bool enabled = true, bool selectable = true) => new(id, key, enabled, selectable);
+
+    private static MenuItem Favorite(MenuContext ctx) => Item("favorite", ctx.Favorite ? "ui.menu.unfavorite" : "ui.menu.favorite");
 
     private static string? DefaultOf(IReadOnlyList<MenuGroup> groups, bool calling)
     {

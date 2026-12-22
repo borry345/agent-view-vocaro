@@ -56,6 +56,26 @@ public sealed class DesktopStageTests
             return SnackAccepted;
         }
 
+        public bool GiftAccepted { get; set; } = true;
+
+        public bool Gift(string charId, string itemId)
+        {
+            Calls.Add("gift:" + charId + ":" + itemId);
+            return GiftAccepted;
+        }
+
+        public bool CheerValid { get; set; } = true;
+
+        public bool Cheer(string sid)
+        {
+            Calls.Add("cheer:" + sid);
+            return CheerValid;
+        }
+
+        public void Favorite(string charId) => Calls.Add("favorite:" + charId);
+
+        public void Rename(string charId) => Calls.Add("rename:" + charId);
+
         public void Assign(string sid, string charId) => Calls.Add("assign:" + sid + ":" + charId);
 
         public void Reply(string sid, string? aid, Point screenPx) => Calls.Add("reply:" + sid);
@@ -246,13 +266,79 @@ public sealed class DesktopStageTests
         ContextMenu menu = r.Stage.MenuFor("miku")!;
         var items = menu.Items.OfType<MenuItem>().ToDictionary(i => (string)i.Tag);
 
-        Assert.Equal(new[] { "header", "reply", "terminal", "talk", "snack", "pet", "bonk" }, items.Keys);
+        Assert.Equal(new[] { "header", "reply", "terminal", "talk", "snack", "pet", "gift", "cheer", "bonk", "favorite", "rename" }, items.Keys);
+        Assert.False(items["cheer"].IsEnabled);
         Assert.False(items["terminal"].IsEnabled);
         items["pet"].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         items["bonk"].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         Assert.Equal(new[] { "pet:miku" }, r.Spy.Calls);
         r.Run(0.1);
         Assert.Equal("bonk", r.Stage.MotionOf("miku"));
+    });
+
+    private static MenuItem Entry(Rig r, string id) =>
+        r.Stage.MenuFor("miku")!.Items.OfType<MenuItem>().Single(i => (string)i.Tag == id);
+
+    private static void Click(MenuItem item) => item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+    [Fact]
+    public void The_gift_menu_lists_the_snacks_in_stock_or_says_there_are_none() => Sta(r =>
+    {
+        r.Stage.Apply(Model("miku"));
+        r.Run(0.5);
+        MenuItem none = Entry(r, "gift").Items.OfType<MenuItem>().Single();
+        Assert.False(none.IsEnabled);
+        Assert.Equal("선물할 물건이 없어요.", none.Header);
+
+        r.Stage.Apply(Model("miku") with { Items = new Dictionary<string, long> { ["negi"] = 2, ["karaage"] = 0 } });
+        MenuItem negi = Entry(r, "gift").Items.OfType<MenuItem>().Single();
+        Assert.Equal("파 (2)", negi.Header);
+        Assert.Equal("negi", negi.Tag);
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_gift_is_eaten_only_when_it_is_accepted(bool accepted) => Sta(r =>
+    {
+        r.Spy.GiftAccepted = accepted;
+        r.Stage.Apply(Model("miku") with { Items = new Dictionary<string, long> { ["negi"] = 1 } });
+        r.Run(0.5);
+        Click(Entry(r, "gift").Items.OfType<MenuItem>().Single());
+        r.Run(0.2);
+
+        Assert.Equal(new[] { "gift:miku:negi" }, r.Spy.Calls);
+        Assert.Equal(accepted, r.Stage.MotionOf("miku") == "eat");
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_working_character_answers_a_cheer_only_when_it_counts(bool valid) => Sta(r =>
+    {
+        r.Spy.CheerValid = valid;
+        r.Stage.Apply(Fx.Model(new[] { Fx.R("miku", 1) }, new[] { Fx.S("s1", UnitState.Working) }, new[] { Fx.A("s1", "miku") }));
+        r.Run(3);
+        Assert.True(Entry(r, "cheer").IsEnabled);
+        Click(Entry(r, "cheer"));
+        r.Run(0.2);
+
+        Assert.Equal(new[] { "cheer:s1" }, r.Spy.Calls);
+        Assert.Equal(valid, r.Stage.MotionOf("miku") == "cheer");
+    });
+
+    [Fact]
+    public void Favorite_and_rename_are_passed_on_and_a_favorite_offers_to_be_removed() => Sta(r =>
+    {
+        r.Stage.Apply(Model("miku"));
+        r.Run(0.5);
+        Assert.Equal("즐겨찾기", Entry(r, "favorite").Header);
+        Click(Entry(r, "favorite"));
+        Click(Entry(r, "rename"));
+        Assert.Equal(new[] { "favorite:miku", "rename:miku" }, r.Spy.Calls);
+
+        r.Stage.Apply(Fx.Model(new[] { Fx.R("miku", 1) }, favorites: new[] { "miku" }));
+        Assert.Equal("즐겨찾기 해제", Entry(r, "favorite").Header);
     });
 
     [Fact]

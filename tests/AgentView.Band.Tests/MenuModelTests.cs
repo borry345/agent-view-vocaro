@@ -89,13 +89,18 @@ public sealed class MenuModelTests
     }
 
     [Fact]
-    public void Desktop_menu_has_only_the_first_release_items()
+    public void Desktop_menu_has_the_actions_and_the_character_items()
     {
         var desk = new MenuContext(false, MenuSurface.Desktop, false);
-        MenuSpec spec = MenuModel.Build(Real(calling: true), null, desk);
-        Assert.Equal(new[] { "session", "actions" }, Groups(spec));
-        Assert.Equal(new[] { "talk", "snack", "pet", "bonk" }, Ids(spec, "actions"));
+        MenuSpec spec = MenuModel.Build(Real(calling: true, state: UnitState.Asking), null, desk);
+        Assert.Equal(new[] { "session", "actions", "character" }, Groups(spec));
+        Assert.Equal(new[] { "talk", "snack", "pet", "gift", "cheer", "bonk" }, Ids(spec, "actions"));
+        Assert.Equal(new[] { "favorite", "rename" }, Ids(spec, "character"));
         Assert.Contains("reply", Ids(spec, "session"));
+        Assert.False(Item(spec, "cheer").Enabled);
+        Assert.True(Item(MenuModel.Build(Real(), null, desk), "cheer").Enabled);
+        Assert.Equal("ui.menu.favorite", Item(spec, "favorite").LabelKey);
+        Assert.Equal("ui.menu.unfavorite", Item(MenuModel.Build(Real(), null, desk with { Favorite = true }), "favorite").LabelKey);
         MenuTarget temporary = MenuTarget.From(Card("s1", UnitState.Asking, isNull: true) with { Calling = true });
         Assert.Equal(new[] { "session" }, Groups(MenuModel.Build(temporary, null, desk)));
     }

@@ -20,6 +20,15 @@ public sealed class DesktopRosterTests
     }
 
     [Fact]
+    public void A_cheer_from_the_desktop_goes_to_the_main_unit_of_the_session()
+    {
+        BandModel model = Model() with { Assignments = new[] { new Assignment("s1", "mikku", 0, 3, null) } };
+        Command? cheer = DesktopCommands.Cheer(model, "s1");
+        Assert.Equal((AgentView.Core.Game.CommandKinds.Cheer, "s1#m3"), (cheer!.Kind, cheer.TargetId));
+        Assert.Null(DesktopCommands.Cheer(model, "s2"));
+    }
+
+    [Fact]
     public void Permission_wins_over_working_for_one_character()
     {
         ActorInput a = Assert.Single(ActorRoster.From(new[] { Card("s1", UnitState.Working), Card("s2", UnitState.Permission) with { HostPid = 7 } }));

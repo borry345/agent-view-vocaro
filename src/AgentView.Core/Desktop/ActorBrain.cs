@@ -85,6 +85,9 @@ public sealed class ActorBrain
         _thanksUntil = monoMs + _cfg.EatMs + _cfg.ThanksMs;
     }
 
+    /// <summary>Answers a cheer from the master where it works.</summary>
+    public void Cheer(long monoMs) => Timed("cheered", monoMs + _cfg.CheerMs);
+
     /// <summary>Applauds from where it is: only a resting character that is standing or sitting.</summary>
     public void Clap(long monoMs)
     {

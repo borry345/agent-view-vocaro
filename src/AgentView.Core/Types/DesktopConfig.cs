@@ -12,7 +12,7 @@ public sealed record DesktopConfig(
     IReadOnlyDictionary<string, string> Motions, IReadOnlyList<DesktopRestAction> Rest, IReadOnlyList<int> SizeOptions,
     IReadOnlyDictionary<string, double> Sink, DesktopAnger Anger, DesktopHighfive Highfive,
     int EatMs, int ClapMs, int ClapInitMs, IReadOnlyList<string> Completes, IReadOnlyDictionary<string, DesktopTransition> Transitions,
-    IReadOnlyList<string> Thanks, int ThanksMs, DesktopThrow Throw)
+    IReadOnlyList<string> Thanks, int ThanksMs, DesktopThrow Throw, int CheerMs)
 {
     /// <summary>The values for a character size in percent (tray "캐릭터 크기"): everything measured against the body.</summary>
     public DesktopConfig Sized(int percent)

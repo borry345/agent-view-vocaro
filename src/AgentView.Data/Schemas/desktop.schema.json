@@ -73,6 +73,7 @@
       "minimum": 1
     },
     "eat_ms": { "type": "integer", "minimum": 1 },
+    "cheer_ms": { "type": "integer", "minimum": 1 },
     "clap_ms": { "type": "integer", "minimum": 1 },
     "clap_init_ms": { "type": "integer", "minimum": 1 },
     "completes": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z0-9_]+$" } },
@@ -243,6 +244,10 @@
           "type": "string",
           "pattern": "^[a-z0-9_]+$"
         },
+        "cheered": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
         "clap_init": {
           "type": "string",
           "pattern": "^[a-z0-9_]+$"
@@ -287,6 +292,7 @@
         "hum2",
         "nod",
         "snack",
+        "cheered",
         "clap_init",
         "clap",
         "sit_clap_init",
@@ -354,6 +360,7 @@
     "attention_after_ms",
     "pet_ms",
     "eat_ms",
+    "cheer_ms",
     "clap_ms",
     "clap_init_ms",
     "thanks",

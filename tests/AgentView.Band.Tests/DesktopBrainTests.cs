@@ -232,6 +232,16 @@ public sealed class DesktopBrainTests
         Assert.Equal("floor_work", Run(brain, In(Situation.Working), 2)[^1].Motion);
     }
 
+    [Fact]
+    public void A_cheer_is_answered_for_its_time_and_then_work_goes_on()
+    {
+        ActorBrain brain = Brain();
+        Run(brain, In(Situation.Working), 3);
+        brain.Cheer(_now);
+        Assert.Equal("cheer", Run(brain, In(Situation.Working), 1)[^1].Motion);
+        Assert.Equal("floor_work", Run(brain, In(Situation.Working), 3)[^1].Motion);
+    }
+
     private static ActorBrain Only(string action) =>
         new(Cfg with { Rest = new[] { new DesktopRestAction(action, 1, new[] { 60, 60 }) } }, new Random(1));
 
