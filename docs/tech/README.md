@@ -7,6 +7,7 @@
 | `README.md` | 프로젝트 구성, 시작 순서, 스레드, 데이터 흐름 |
 | `hook-contract.md` | 훅이 쓰는 이벤트 줄, 응답 창용 파이프, `settings.json` 설치 형식 |
 | `transcript.md` | Claude Code 트랜스크립트에서 읽는 것과 읽은 위치 |
+| `desktop-behavior.md` | 바탕화면 캐릭터가 동작을 고르는 구조, 새 동작을 넣을 때 고칠 곳 |
 | `save-format.md` | `save.json`의 구성과 버전 올리기 |
 | `measurements.md` | 실제로 잰 값 |
 | `planned.md` | 아직 코드가 없는 기능(숙소 창, 가구 격자, 룰 팩)의 설계 |

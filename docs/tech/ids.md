@@ -51,7 +51,7 @@
 | R56 | 띠 끌기 방향과 집어넣기 | `Core/Layout/BandStow` |
 | R57 | 빼꼼 알림 대상과 주기 | `Core/Layout/PeekModel` |
 
-`GAME_DESIGN.md`의 "R13-숫자"(사용자 결정 묶음)는 위의 R13과 다른 것이다.
+코드 주석의 "R13-46", "R13-63"은 위의 R13이 아니라 예전 `GAME_DESIGN.md`의 결정 번호다. R13-46은 "운영체제 알림을 쓰지 않는다"(GAME_DESIGN §4), R13-63은 "세션 카드가 없는 세션의 토큰은 재화가 되지 않는다"(F1, F3)이다.
 
 ## TA: 테스트로 확인하는 항목
 
@@ -162,4 +162,3 @@
 
 - "plan 1 / 2 / 3"은 투명 창에서 빈 곳의 클릭을 아래 창으로 보내는 세 방법이다: 1 알파 0 픽셀이 그대로 통과, 2 `WM_NCHITTEST`에서 `HTTRANSPARENT`, 3 `WS_EX_TRANSPARENT`를 켰다 끄기.
 - "TECH_SPEC 2.2"는 `transcript.md`의 "읽는 것" 표, "TECH 5.1~5c"는 `README.md`와 `hook-contract.md`, "TECH 6.2"는 `measurements.md`에 해당한다.
-- `docs/design/ART_SPEC.md`의 "D1" 등은 그 문서 안의 결정 번호다.

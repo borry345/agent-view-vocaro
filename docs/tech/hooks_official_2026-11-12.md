@@ -1,7 +1,7 @@
 # Claude Code 훅 공식 문서 확인 기록 (2026-11-12)
 
 출처: https://code.claude.com/docs/en/hooks (docs.claude.com/en/docs/claude-code/hooks 에서 301 리다이렉트). 사용자 허락(2026-11-12) 아래 공식 문서만 읽음.
-목적: 측정 항목 **M24**(동기 훅 결정 형식·timeout·AskUserQuestion 경로)와 SessionEnd reason, SubagentStart의 종류 이름을 "미검증"에서 "확인됨"으로. 아래에서 L2는 응답 창에서 허용·거부를 돌려주는 기능, L2b는 질문에 답을 돌려주는 기능이고 둘 다 아직 코드가 없다(`planned.md`). "R13-숫자"는 `docs/design/GAME_DESIGN.md` §0의 결정 번호다.
+목적: 측정 항목 **M24**(동기 훅 결정 형식·timeout·AskUserQuestion 경로)와 SessionEnd reason, SubagentStart의 종류 이름을 "미검증"에서 "확인됨"으로. 아래에서 L2는 응답 창에서 허용·거부를 돌려주는 기능, L2b는 질문에 답을 돌려주는 기능이고 둘 다 아직 코드가 없다(`planned.md`). "R13-숫자"와 "GAME_DESIGN §2b"는 이 기록을 쓸 때의 `docs/design/GAME_DESIGN.md`를 가리키고, 지금 그 문서에는 없다.
 이 문서는 한 시점의 스냅샷이다. 문서가 바뀌면 날짜를 바꿔 새 파일을 쌓는다.
 
 ## 1. M24 — PermissionRequest 동기 훅 (L2)

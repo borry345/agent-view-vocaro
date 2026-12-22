@@ -1,6 +1,6 @@
 ### F24. 룰 팩 텍스트 엔진
 
-상태: 코드 없음. 지금 대사는 `dialogue.json`(반응 대사, F9), `chatter.json`(잡담, F10), `chronicle.json`(연대기 문장 틀, F11)에서 오고, 그 밖의 문구는 `strings.ko.json`에서 온다. 아래는 만들 때의 설계다.
+상태: 코드 없음. 지금 대사는 `dialogue.json`(반응 대사, F9), `chatter.json`(잡담, F10), `chronicle.json`(연대기 문장 틀, F11)에서 오고, 그 밖의 문구는 `strings.ko.json`에서 온다. 아래는 만들 때의 설계다. 문장 대사를 손으로 쓰지 않기로 해서(`docs/design/GAME_DESIGN.md` §5) 이 설계의 쓰임은 다시 정해야 한다(`docs/open_decisions.md`).
 
 요구: 대사·자막·서술처럼 자주 늘리고 고치는 글을 "룰 팩" 데이터로 관리한다. 상황에 맞는 문장을 고르고, 같은 문장이 되풀이되지 않게 한다. 데이터 안에 코드는 없다.
 
