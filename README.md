@@ -73,7 +73,7 @@ Claude Code 훅을 설치하면 세션마다 캐릭터가 붙어, 일하는 중�
 | 작업 규칙, 검증 정책 | `CLAUDE.md`, `docs/verification_policy.md` |
 | 기획, 용어, 에셋 기준 | `docs/design/` |
 | 기능별 수용 기준 (F 번호) | `docs/spec/` |
-| 설계 (TA 번호) | `docs/tech/` |
+| 코드 구조, 파일 형식, 측정값, 주석의 번호(R, TA) | `docs/tech/` |
 | 임의로 정한 결정 | `docs/open_decisions.md` |
 | 남은 일 | `docs/backlog.md` |
 | 한참 뒤에 다룰 예전 기획 (지금은 읽지 않음) | `docs/archive/` |

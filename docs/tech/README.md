@@ -1,88 +1,157 @@
-# TECH_SPEC.md — agentview (1차 MVP 기술 설계)
+# 코드 구조
 
-개정: 1회차 2026-11-07 작성. 2회차 2026-11-09 — plan-review 2회차 지시(K1~K10, L1~L8, N1~N23, O) 반영,
-SPEC 6회차(699줄) 기준으로 맞춤. 2회차에서 바뀐 곳은 본문에 `(2회차 Kn/Ln/Nn)` 꼬리표를 달았다.
-3회차 2026-11-09 — 2차 좁힌 검토(#1~#14)와 사용자 결정 #9(컷 단위 = 메시지) 반영. SPEC 7회차 새 문구(지시서 기준)에 맞춤.
-바뀐 곳은 `(3회차 #n)` 꼬리표.
-4회차 2026-11-09 — 사용자 결정(구현 세션)으로 기술 스택을 Python 3.12/PySide6에서 **C# 12 / .NET 8 LTS / WPF**로 전환.
-PM 지시서 `.scratch/pm/techspec_revision_3.md` 기준. SPEC 범위·F/R/TA 번호·수치는 그대로 두고 언어 종속 서술만 치환했다.
-바뀐 곳은 `(4회차: 스택 전환)` 또는 `(4회차 #n)` 꼬리표. 이전 회차 꼬리표의 본문 중 Python 고유어는 4회차에서 C# 대응어로 바뀌었을 수 있다.
-5회차 2026-11-09 — 4회차 독립 검토 반영(수정 3·확인 8·정보 6·PM 결정 3). PM 지시서 `.scratch/pm/techspec_revision_5.md` 기준.
-바뀐 곳은 `(5회차 #n)` 꼬리표(n = 지시서 항목 번호, PM 결정은 `E`·`M18`, 개발 환경은 `SDK`, 표현 정정은 `D⑥`).
-6회차 2026-11-09 — 구현(I1~I5·team-lead·tester 1·2파, 코드 기준 커밋 773a2c4)에서 확인된 사실과 PM 결정(RUN_LOG 2026-11-09 ①~㊷) 반영. PM 지시서
-`.scratch/pm/dispatch_techspec_r6.md`, 후보 `.scratch/pm/techspec_revision_6_candidates.md`(#1~#42)·`.scratch/pm/techspec_r6_addendum.md`(#43~#44) 기준.
-바뀐 곳은 `(6회차 #n)` 꼬리표(n = 후보 번호). 시그니처는 실제 소스(`src/**`)를 Grep으로 대조해 코드 쪽을 기준으로 적었다(6회차).
-7회차 2026-11-11 — **1단계(에이전트 뷰 축 · 실측 · 소유권)**. PM 지시서 `.scratch/pm/dispatch_techspec_r7.md`, 후보 7회차 후보 메모(삭제, 내용은 6.2에 반영)(#1~#12),
-SPEC 10회차·GAME_DESIGN v1.2(§0 R1~R12)·ART_SPEC v0.4(§0 D1~D6) 기준. 꼬리표: 후보 기원 `(7회차 #n)`, SPEC 9·10회차 기원 `(7회차 SPEC Fn)`,
-ART_SPEC 기원 `(7회차 ART §x)`·`(7회차 ART Dn)`, GAME_DESIGN 결정 기원 `(7회차 Rn)`. 폐기되는 TA는 번호를 남기고 `(7회차 폐기 — …)`로 표시했다.
-2단계(숙소 창 · 룰 팩 · 리그/에셋 계약)에서 닫는 자리는 본문에 "(2단계에서 확정)"으로 적었다. 코드 기준은 커밋 773a2c4(이후 코드 무변경)다.
-7회차 2단계 2026-11-11 — 숙소 창(F6·F7·F21 재작성), 리그 플레이어·출처 선택·시트·플레이스홀더·lint·개발 도구, 룰 팩(F24), F20 데이터 목록, [1.5차] F23 설계, 5.2·5.3·5a·5c 2단계분,
-위임 목록 답 요약 전 항목, SPEC §4 미확정에 대한 입장(6.5), 그리고 1단계 6.4 중 PM 결정 P2·P3·P6·P8·P9·P10·P11 확정 반영(꼬리표 `(7회차 PM Pn)`). 1단계 본문에 남은 "(2단계에서 확정)"
-표시는 기록으로 두며, 그 내용의 원천은 2단계가 쓴 절(F6·F7·F21·F24·F20·5a R24~R26·R29~R36·5c-7b)이다.
-7회차 3단계 2026-11-12 — **요약 띠 = 세션 카드(R13-37~49)·공식 훅 문서 확인(M24 형식)·SPEC 11·12회차·PM/사용자 결정 P1~P20 정리**. PM 지시서 `.scratch/pm/dispatch_techspec_r7_s3.md`,
-근거 `docs/design/GLOSSARY.md` v0.2·GAME_DESIGN v1.3 §0 R13(37~49, §0-49 PM 보충)·`docs/tech/hooks_official_2026-11-12.md`·SPEC 12회차(1,148행)·ART_SPEC v0.4 후속(§3a·§5·§6·§7·§9-14·§9-15)·RUN_LOG 2026-11-12.
-꼬리표 4종: GAME_DESIGN 결정 기원 `(7회차-3 R13-nn)`, 공식 문서 기원 `(7회차-3 훅 확인)`, SPEC 기원 `(7회차-3 SPEC Fn)`, PM·사용자 결정 기원 `(7회차-3 Pn)`. 이름·식별자는 GLOSSARY v0.2만 쓰고
-C# 이름은 F13 "명칭 대응표"가 대응시킨다. 폐기는 대체 문장이 있으면 지우고, 없으면 `[7회차-3 폐기 — 근거, 대체 = …]` 머리로 남긴다. 주의: 이 문서의 5a **R13**(데이터 교차 검증)은 GAME_DESIGN의
-**R13**(사용자 결정 묶음)과 다른 것이다 — GAME_DESIGN 쪽은 항상 `R13-nn` 꼴로 적는다. 코드 기준은 여전히 커밋 773a2c4(이후 코드 무변경 — 2.6 대조는 3단계에 다시 Grep으로 확인).
-7회차 4단계 2026-11-16 — **지속 조상 규칙(R13-50)·대기 중 소멸 즉시 정상 퇴근(R13-51)·`hook_silent`와 세 단계 확인(R13-52)·P22·P23·P26 확정(R13-53)·SPEC 13회차 정리 3건**. PM 지시서 `.scratch/pm/dispatch_techspec_r7_s4.md`,
-근거 GAME_DESIGN §0 R13-46~53·SPEC 13회차(1,164행)·`docs/design/GLOSSARY.md` v0.3·RUN_LOG 2026-11-16. 꼬리표 3종: GAME_DESIGN 결정 기원 `(7회차-4 R13-nn)`, SPEC 기원 `(7회차-4 SPEC Fn)`, PM·사용자 결정 기원 `(7회차-4 Pn)`.
-폐기는 대체 문장이 있으면 지우고, 없으면 `[7회차-4 폐기 — 근거, 대체 = …]` 머리로 남긴다. 3단계의 깊이 규칙(`--agent-depth`)은 이 단계에서 지속 조상 규칙으로 대체됐다. 코드 기준은 여전히 커밋 773a2c4(4단계에 Grep으로 다시 확인 — 2.6 4단계 표).
-4단계 후속 2026-11-16 — GAME_DESIGN §0-54·55, GLOSSARY v0.4(`install_check`·`activity_match`), ART §6 "`rig.json` 형식 확정 보충" 반영: P27·P28·P30 확정, P29 제안과 다르게 확정(띠 1회성 안내 + 정보 탭 한 줄), P31 보류, F21 루트 본 규칙, M27 ① 문구, C31·C32·C35 "SPEC 14회차 해소 예정"(7회차-4 R13-54).
-7회차 5단계 2026-11-17 — **plan-review 1라운드 반영: ① 첫 구현 묶음(요약 띠 = 세션 카드) 닫기·구현자별 읽을 파일 표**. PM 지시서 `.scratch/pm/dispatch_techspec_r7_s5.md`, 근거 `docs/design/GLOSSARY.md` v0.5·GAME_DESIGN §0-56~62(§0-62 2026-11-17 보충 포함)·검토 B 선별(`.scratch/pm/plan_review_r1_B_triage.md` T1~T12·b1~b15·정보)·검토 A·SPEC 15회차. 꼬리표 3종: `(7회차-5 R13-nn)`(GAME_DESIGN 결정 — §0-62 보충 포함), `(7회차-5 검토 <ID>)`(검토 지적 — 문구 정리는 `검토 정보`), `(7회차-5 SPEC Fn)`. 새 공유 규칙 R47~R51(5a), 새 확인 C36~C41(6.1), 새 PM 결정 요청 P32~P36(6.4), ① 묶음·읽을 파일 표 = 5c-7d. 5단계 후속(같은 날): P32 확정(사용자 R13-63 — 카드 없는 세션 토큰 미반영, 경계 = 첫 훅 이벤트 ts)·P33 확정(PM, 제안과 다름 — 휴직 전 세션 퇴근 보너스 지급)·P34·P35 확정(PM, 제안대로 — P35 전제는 코드로 확인, C41), GLOSSARY v0.6 이름 대응(`hook_not_installed`·`hook_broken`·`hint`·`call_target`·`chronicle_caption`·`turn_close`), 띠 지목 행동 반응 표시의 SPEC 공백을 P36으로 요청. 후속 2: P36 확정(사용자 R13-64 — 카드 옆 반응 표시 `reaction_popup`, 5a R51, ① 대사 자리 = `dialogue.json`이 고른 `LineKey`를 그대로 보이는 플레이스홀더 — 후속 3). 폐기는 취소선 또는 `[7회차-5 폐기 — …]`. 코드 기준은 커밋 773a2c4(2.6 5단계 표에 Grep·Read로 다시 확인).
-7회차 6단계 2026-11-17 — **UI 목업 결정 R13-65~70 반영: 세로 띠·띠 메뉴 축소(반응 표시 R13-64·P36·R51 폐기)·정면 뷰 숙소 창·가구 뒤집기·뒷벽 벽 격자·끌어서 옮기기·[1.5차] 바탕화면 고정 2가지, ① 묶음 재확인(다른 묶음 의존 0)·읽을 파일 표 6단계 갱신**. PM 지시서 `.scratch/pm/dispatch_techspec_r7_s6.md`, 근거 GAME_DESIGN §0-64~70·`docs/design/GLOSSARY.md` v0.7·ART_SPEC v0.5(§0 D7·§2·§3a·§3c·§4a·§4d·§6·§7·§10)·SPEC 16회차. 꼬리표 3종: `(7회차-6 R13-nn)`(GAME_DESIGN 결정), `(7회차-6 ART v0.5)`, `(7회차-6 SPEC Fn)`. 새 공유 규칙 R52~R55(5a — R34 폐기 → R54, R51 폐기, R29·R30 개정), 새 확인 C42~C44(6.1), 새 실측 M29·M30(6.2), 새 PM 결정 요청 P37~P39(6.4, 본문은 [기본값]), 6단계 열림(ART §9-16·§9-17). 폐기는 `[7회차-6 폐기 — …]` 또는 취소선. 코드 기준은 커밋 773a2c4(2.6 6단계 표에 Grep·Read로 확인). 6단계 후속(같은 날, PM 지시): P37 확정(사용자 R13-71 — 제안과 다르게 아래 변 고정·기본 오른쪽 아래), P38·P39 확정(PM, 제안대로), 사용자 결정 R13-72 **띠 집어넣기**(오른쪽 가장자리 전용·손잡이·끌기 축 판정 — 5a R56)·R13-73 **빼꼼 알림**(5a R57, 주기 기본 15초)을 ①에 포함, `DragGesture`·`drag.threshold`를 ①로 앞당김, 세이브 v3에 `band_stowed`·`band_pos.bottom`, 새 실측 M31·M29 ⑤⑥, 새 PM 결정 요청 P40·P41(후속 2: 둘 다 PM이 제안대로 확정 — 집어넣기와 트레이 숨김은 서로를 바꾸지 않음, 옛 가로 띠 위치는 버리고 오른쪽 아래에서 시작)(7회차-6 R13-72), C44 닫힘(ART §2d 정리), GLOSSARY v0.8 `rename` 명칭 대응. 후속 3(2차 검토 반영 — 수정 필요 0건, 확인 권장·정보만): `BandSide`·위 변 고정 잔여 문장 정리(5.4·F13·5c), `band.snap_distance`·`SnapDistance` 폐기(오른쪽 가장자리 전용이라 쓰임 없음), TA13-20 "높이", F12 퇴근 정산에 플러그 뽑힘·대기 중 소멸 참조, 빼꼼 알림 전체 화면 건너뜀을 P42로 등록·확정(PM), 5c I4 읽기 범위에 F01 "세션 발견" 경계(7회차-6 검토). 꼬리표는 같은 `(7회차-6 R13-nn)`.
-읽기 규칙(5단계에 명시 — 7회차-5 검토 정보): 본문의 **"[M24 조건부]"**는 3단계 이후 **"형식 확인됨(공식 문서 S15, 2026-11-12) — 지연·파이프·NativeAOT 실측(M24)만 대기"**로 읽는다(F22 머리와 같음). 한 파일 안에서 단계 블록이 다르면 **늦은 단계(6 → 5 → 4 → 3 → 2 → 1)가 이긴다**(6단계 추가 — 7회차-6 R13-65).
+지금 코드가 어떻게 나뉘어 있고 어떤 순서로 도는지 적는다. 기능의 동작은 `docs/spec/`에 있다. 여기에는 코드만 읽어서는 한눈에 보이지 않는 것(전체 흐름, 스레드, 순서, 파일 형식, 그렇게 한 이유)을 둔다. 클래스 하나의 세부는 그 소스의 주석을 본다.
 
+| 문서 | 내용 |
+|---|---|
+| `README.md` | 프로젝트 구성, 시작 순서, 스레드, 데이터 흐름 |
+| `hook-contract.md` | 훅이 쓰는 이벤트 줄, 응답 창용 파이프, `settings.json` 설치 형식 |
+| `transcript.md` | Claude Code 트랜스크립트에서 읽는 것과 읽은 위치 |
+| `save-format.md` | `save.json`의 구성과 버전 올리기 |
+| `measurements.md` | 실제로 잰 값 |
+| `planned.md` | 아직 코드가 없는 기능(숙소 창, 가구 격자, 룰 팩)의 설계 |
+| `ids.md` | 코드 주석이 인용하는 번호(R, TA 등)의 뜻 |
+| `hooks_official_2026-11-12.md` | Claude Code 훅 공식 문서를 확인한 기록 |
+| `transcript_jsonl_schema.json` | 트랜스크립트 한 줄의 스키마 |
 
----
+## 프로젝트
 
-## 색인 (분할 2026-11-16 — PM 스크립트 생성, 이후 관리는 이 폴더의 소유 에이전트)
+```
+AgentView.Hook       훅 exe. 다른 프로젝트를 참조하지 않는다.
+AgentView.Core       규칙 전부. UI와 파일 형식 라이브러리를 참조하지 않는다.
+AgentView.Data    →  Core            데이터 파일 읽기와 검증
+AgentView.Ingest  →  Core            훅 이벤트 파일과 트랜스크립트 읽기
+AgentView.Save    →  Core, Data      save.json 읽기·쓰기
+AgentView.Installer → Core, Save     settings.json에 훅 넣기·빼기·점검
+AgentView.App     →  위 전부         WPF 창, 트레이, 조립
+```
 
-이 폴더가 종전 `TECH_SPEC.md`(7회차 4단계 후속, 3,262행)다. 다른 문서의 "TECH_SPEC"·"TECH F13"·"5a R42"·"6.4 P21"·"M27"·"C31" 표기는 이 폴더의 해당 파일을 뜻한다. 분할 전 행 번호 참조는 아래 "분할 전 행" 열로 파일을 찾는다. ID(F·TA·R·M·C·P·5.x)는 바뀌지 않았다. 공통으로 읽을 것: 이 README의 머리, `00-header.md`, `01-overview.md`, `5a-shared-rules.md`, `5c-ownership-contracts.md`(구현자별 읽을 파일 표는 tech-spec-writer가 채운다 — 7회차 5단계에 5c-7d로 채움. 구현자 공통 필수는 그 절이 정한다).
+- 대상은 .NET 8이다. `App`만 `net8.0-windows`(WPF)이고 나머지는 `net8.0`이라 WPF를 참조할 수 없다.
+- 실행 파일 이름은 `agentview.exe`, 훅은 `agentview-hook.exe`다.
+- 외부 라이브러리는 둘이다: `JsonSchema.Net`(`Data/SchemaValidator`만 부른다), `ChibiRig.Wpf`(바탕화면 캐릭터 리그, `packages/`의 파일을 쓴다).
 
-| 절·ID | 파일 | 분할 전 행 | 행 수 | KB | TA |
-|---|---|---|---|---|---|
-| 머리·개정 이력 | `README.md` | 1~31 | 31 | 5 | — |
-| 입력·표기 | `00-header.md` | 32~43 | 12 | 1 | — |
-| §1 개요 | `01-overview.md` | 44~112 | 69 | 9 | — |
-| §2.1~2.5 참고 자료 분석 | `02-reference.md` | 113~282 | 170 | 22 | — |
-| §2.6 현행 코드 대조 | `02.6-code-baseline.md` | 283~348 | 66 | 15 | — |
-| §3 기능 목록 | `03-feature-list.md` | 349~382 | 34 | 3 | — |
-| §4 머리 | `04-00-intro.md` | 383~387 | 5 | 0 | — |
-| F1 | `04-F01-session-detect.md` | 388~633 | 246 | 47 | 39 |
-| F2 | `04-F02-mapping.md` | 634~710 | 77 | 11 | 9 |
-| F3 | `04-F03-tokens-currency.md` | 711~820 | 110 | 13 | 11 |
-| F4 | `04-F04-characters.md` | 821~836 | 16 | 1 | 2 |
-| F5 | `04-F05-recruit.md` | 837~860 | 24 | 2 | 3 |
-| F6 | `04-F06-dorm.md` | 861~905 | 45 | 5 | 8 |
-| F7 | `04-F07-decorate.md` | 906~965 | 60 | 10 | 14 |
-| F8 | `04-F08-mood.md` | 966~998 | 33 | 3 | 5 |
-| F9 | `04-F09-affection.md` | 999~1033 | 35 | 3 | 5 |
-| F10 | `04-F10-abstract-talk.md` | 1034~1047 | 14 | 1 | 3 |
-| F11 | `04-F11-chronicle.md` | 1048~1077 | 30 | 3 | 5 |
-| F12 | `04-F12-skill-xp.md` | 1078~1118 | 41 | 5 | 5 |
-| F13 | `04-F13-summary-bar.md` | 1119~1408 | 290 | 56 | 59 |
-| F14 | `04-F14-save.md` | 1409~1510 | 102 | 15 | 12 |
-| F15 | `04-F15-privacy.md` | 1511~1581 | 71 | 12 | 9 |
-| F16 | `04-F16-onboarding-hooks.md` | 1582~1796 | 215 | 36 | 19 |
-| F17 | `04-F17-idle-perf.md` | 1797~1846 | 50 | 7 | 4 |
-| F18 | `04-F18-app-offline.md` | 1847~1929 | 83 | 12 | 6 |
-| F19 | `04-F19-time.md` | 1930~1952 | 23 | 3 | 3 |
-| F20 | `04-F20-data.md` | 1953~2067 | 115 | 16 | 8 |
-| F21 | `04-F21-dorm-window.md` | 2068~2198 | 131 | 24 | 26 |
-| F22 | `04-F22-control-surface.md` | 2199~2301 | 103 | 17 | 15 |
-| F23 | `04-F23-desktop-mode.md` | 2302~2318 | 17 | 3 | — |
-| F24 | `04-F24-rule-pack.md` | 2319~2363 | 45 | 8 | 5 |
-| 위임 목록 답 요약 | `04-90-delegation-answers.md` | 2364~2431 | 68 | 11 | — |
-| §5 머리 | `5.0-intro.md` | 2432~2442 | 11 | 1 | — |
-| §5.1 훅·수집 | `5.1-hook-ingest.md` | 2443~2541 | 99 | 24 | — |
-| §5.2 코어 | `5.2-core.md` | 2542~2593 | 52 | 26 | — |
-| §5.3 데이터·세이브 | `5.3-data-save.md` | 2594~2618 | 25 | 6 | — |
-| §5.4 연결 관계 | `5.4-wiring.md` | 2619~2661 | 43 | 5 | — |
-| §5a 공유 규칙 표(R1~) | `5a-shared-rules.md` | 2662~2773 | 112 | 35 | — |
-| §5b 외부 설정 점검표 | `5b-external-settings.md` | 2774~2821 | 48 | 7 | — |
-| §5c 소유권 맵·계약(5c-7·7b·7c 포함) | `5c-ownership-contracts.md` | 2822~3052 | 231 | 37 | — |
-| §6 머리 · 6.1 확인됨(C1~) | `06.1-confirmed.md` | 3053~3134 | 82 | 16 | — |
-| §6.2 실측 필요(M1~) | `06.2-measurements.md` | 3135~3183 | 49 | 39 | — |
-| §6.3 · 6.4 PM 결정(P1~) · 6.5 | `06.3-open-and-pm-decisions.md` | 3184~3262 | 79 | 22 | — |
+### Core의 폴더
 
-합계: 파일 43개, TA 210개(분할 시점) → 233개(7회차 5단계·후속 2 뒤) → **259개**(7회차 6단계 뒤: 신규 26 — F6 +1·F7 +4·F13 +6·F14 +1·F21 +12·F22 +2. 같은 단계에 8개를 폐기 표기(TA6-7·TA7-6·TA7-9·TA13-41~43·TA21-2·TA21-4) — 번호는 남기므로 개수에 포함. "행 수"·"KB" 열은 분할 시점 값, TA 열만 갱신) → **275개**(6단계 후속 뒤: 신규 16 — F13 +15(TA13-50~64)·F14 +1(TA14-12), 폐기 표기 2(TA13-45·TA13-47) — 번호는 남김). 이 폴더의 파일을 위 표 순서로 이어 붙이면 분할 전 단일 파일과 바이트가 같다(색인 절 제외).
+| 폴더 | 내용 |
+|---|---|
+| `Sessions` | 세션 상태 기계(`SessionTracker`), 훅 무응답 판정(`HookSilenceMonitor`) |
+| `Assign` | 세션↔캐릭터 배정(`Assigner`) |
+| `Game` | 조립자 `Engine`, 재화(`Economy`), 기분·애정·경험치(`CharacterSim`), 잡담(`Chatter`), 연대기(`Chronicle`) |
+| `Catchup` | 꺼져 있던 동안 따라잡기(`CatchupRunner`) |
+| `Layout` | 요약 띠의 카드 만들기와 배치(`SessionCards`, `CardOrder`, `BandStack` 등). 화면 없이 계산만 한다 |
+| `Control` | 우클릭 메뉴와 응답 창의 내용(`MenuModel`, `ResponseModel`) |
+| `Desktop` | 바탕화면 캐릭터의 행동과 물리(`ActorBrain`, `BodyPhysics`, `SurfaceMap`) |
+| `Issues` | 문제 목록 장부(`AppIssueBook`) |
+| `Time` | 시계 규칙(`Clocks`). OS 시각은 `SystemClock`만 읽는다 |
+| `Io` | 경로 규칙(`Paths`) |
+| `Types` | 데이터 파일·세이브·화면 모델의 레코드 |
+| `Contracts` | Core가 바깥에 요구하는 인터페이스(`IEventSource`, `ITranscriptSource`, `ISaveFlusher`) |
+
+### App의 폴더
+
+| 폴더 | 내용 |
+|---|---|
+| (루트) | `App`(조립), 트레이, 설정·온보딩·설치 안내·상점 창, 소리 |
+| `Cards` | 요약 띠 창과 카드 그리기, 응답 창, 빼꼼 알림, 상점 내용 |
+| `Desktop` | 바탕화면 캐릭터 창(`ActorWindow`), 무대(`DesktopStage`), 리그·그림 몸 |
+| `Win32` | 창 목록, 전체 화면 감지, 모니터 배율 |
+
+`BandRenderer`, `BandScene`, `BandMetrics`, `SpriteSheets`, `Core/Layout/BodyLayout`은 예전 가로 띠(방 그림)의 코드다. 지금은 온보딩 첫 쪽의 방 미리보기가 쓴다.
+
+## 디스크의 파일
+
+| 위치 | 내용 |
+|---|---|
+| `%USERPROFILE%\.claude\settings.json` | Claude Code 설정. 훅 항목을 넣는다 |
+| `%USERPROFILE%\.claude\projects\` | Claude Code 트랜스크립트. 읽기만 한다 |
+| `%APPDATA%\agentview\save.json` | 세이브(백업 `save.bak.json`) |
+| `%APPDATA%\agentview\data\` | 사용자가 덮어쓴 데이터 파일 |
+| `%APPDATA%\agentview\chronicle.jsonl` | 연대기 |
+| `%LOCALAPPDATA%\agentview\events\` | 훅이 쓰는 이벤트 파일(`events-YYYY-MM-DD.jsonl`) |
+| `%LOCALAPPDATA%\agentview\logs\` | 앱 로그 |
+
+경로는 `Core/Io/Paths`가 환경 변수 `APPDATA`, `LOCALAPPDATA`, `USERPROFILE`에서 만든다. 세 변수를 시험용 폴더로 바꾸면 실제 프로필을 건드리지 않는다(`README.md` "개발 실행"). `.claude` 폴더 위치를 바꾸는 `CLAUDE_CONFIG_DIR`은 지원하지 않는다.
+
+## 데이터 흐름
+
+```
+Claude Code ──훅 실행──▶ agentview-hook.exe ──한 줄 추가──▶ events-날짜.jsonl ─┐
+     │                         └──허락 요청 요약──▶ 파이프 ──▶ App(응답 창)     │
+     └──────────────▶ 트랜스크립트(.jsonl) ───────────────────────────────────┤
+                                                                              ▼
+                                              IngestWorker(읽기 스레드) ──IngestBatch──▶ Engine(UI 스레드)
+                                                                                          │
+                                         save.json ◀── SaveScheduler ◀── 변경 표시 ────────┤
+                                                                                          ▼
+                                                              Snapshot() ──▶ 요약 띠, 바탕화면 캐릭터, 트레이
+```
+
+- 한 묶음을 적용하는 순서는 훅 이벤트(시각순) → 배정 → 트랜스크립트 신호 → 토큰이다. 읽은 위치는 같은 호출 안에서 세이브로 옮긴다(`transcript.md`).
+- 훅은 세션에 무슨 일이 있었는지(이벤트 이름, 세션 ID, 도구 이름 등)만 이벤트 파일에 쓴다. 상태는 여기서 판정한다(F1).
+- 트랜스크립트에서는 토큰 사용량과 활동 시각을 읽는다. 재화와 경험치가 여기서 나온다(F3, F12).
+- 화면은 `Engine.Snapshot()`이 주는 모델만 그리고, 조작은 `Engine.Command()`로만 보낸다. 버튼을 누를 수 있는지는 `Engine.Preview()`가 답한다. 게임 규칙은 Core에만 있다.
+
+## 시작 순서
+
+`App.OnStartup`이 이 순서로 조립한다.
+
+1. 단일 인스턴스 확인. 이미 실행 중이면 그쪽에 "보이기"를 보내고 끝난다.
+2. 경로, 시계, 로그.
+3. 데이터 파일 읽기와 검증(F20).
+4. 세이브 읽기(F14). 새 시작이면 온보딩(F16).
+5. 훅 점검(자가 시험 뒤 상태 확인). 정상이 아니면 설치 안내 창을 띄우고 아래 단계 중 읽기는 멈춘 채로 둔다.
+6. 읽기 원천(`EventReader`, `TranscriptScanner`)과 `SaveScheduler`를 만들고 `Engine`을 만든다.
+7. 따라잡기(`Engine.Startup`, F18).
+8. `IngestWorker`를 시작하고 UI 쪽 소비 루프를 돌린다. 읽기 스레드는 따라잡기가 끝난 뒤에 만든다.
+9. 요약 띠를 띄우고 1초 타이머를 돌린다.
+
+창을 닫아도 앱은 끝나지 않는다(`ShutdownMode = OnExplicitShutdown`). 트레이의 "종료"로 끝낸다.
+
+명령줄: `--uninstall-hooks`는 훅만 지우고 끝난다. `--preview-cards`는 세이브와 훅을 건드리지 않고 가짜 세션으로 띠를 보여 준다(디자인 확인용).
+
+## 스레드
+
+- **UI 스레드**: `Engine`과 그 아래 전부(`SessionTracker`, `Assigner`, `Economy`, `CharacterSim`…), 세이브 쓰기 요청, 훅 설치. 잠금을 쓰지 않는다. 이 클래스들을 다른 스레드에서 부르면 안 된다.
+- **읽기 스레드**(`IngestWorker`): 이벤트 파일과 트랜스크립트를 주기마다 읽어 `IngestBatch`로 묶고 채널(생산자 1, 소비자 1)로 UI 스레드에 넘긴다. 에이전트 프로세스 생존 확인(`AgentWatch`)도 여기서 한다.
+- **파이프 수신**(`AskListener`): 스레드 풀에서 훅이 보낸 허락 요청 요약을 받는다.
+- **바탕화면 무대**(`DesktopStage`): UI 스레드의 자체 타이머로 캐릭터를 움직인다. 주기는 `desktop.json`이다.
+
+읽기 원천(`EventReader`, `TranscriptScanner`, `AgentWatch`)은 한 번에 한 스레드만 쓴다. UI 스레드가 직접 쓰는 것은 따라잡기 때뿐이고, 그때는 읽기 스레드가 아직 없거나 `SetPaused(true)`로 멈춰 있어야 한다. `SetPaused(true)`는 진행 중인 읽기가 끝날 때까지 기다렸다가 돌아온다.
+
+- 설치 안내로 읽기를 멈출 때: `SetPaused(true)` → `Engine.GateClosed`.
+- 다시 열 때: 멈춘 채로 `Engine.GateReopened`(따라잡기) → `SetPaused(false)`.
+- 끝낼 때: 읽기 스레드 정지 → 세이브 즉시 쓰기 → 트레이 아이콘 정리.
+
+## 한 곳에만 두는 것
+
+같은 규칙을 두 곳에 구현하지 않는다. 주요한 것은 아래와 같고 전체 표는 `ids.md`의 R 번호다.
+
+| 무엇 | 어디 |
+|---|---|
+| 세션 상태 바꾸기, 호기 번호 | `Core/Sessions/SessionTracker` |
+| 재화 바꾸기 | `Core/Game/Economy` |
+| OS 시각 읽기 | `Core/Time/SystemClock`(나머지는 `IClockSource`를 받는다) |
+| 경로 | `Core/Io/Paths` |
+| 트랜스크립트 줄 해석 | `Ingest/TranscriptExtractor` |
+| 파일 바꿔치기, JSON 서식 | `Save/AtomicFile`, `Save/JsonTextFormatter` |
+| 훅 명령 문자열 | `Installer/HookInstaller.BuildCommand` |
+| 스키마 검증 | `Data/SchemaValidator` |
+
+설정(`settings`)과 훅 표시 정보(`hook`)는 게임 규칙이 아니라서 `App`이 세이브를 직접 바꾸고 저장을 요청한다. 그 밖의 변경은 `Engine.Command`를 거친다.
+
+## 테스트
+
+| 프로젝트 | 대상 |
+|---|---|
+| `Base.Tests` | 데이터 파일과 스키마, 경로, 시계, 로그, 세이브(읽기·쓰기·버전 올리기), 정적 검사(`PolicyTests`) |
+| `Sessions.Tests` | 세션 상태 기계, 배정, 따라잡기, 훅 무응답 판정 |
+| `Game.Tests` | 재화, 캐릭터, 잡담, 연대기, `Engine` |
+| `Ingest.Tests` | 이벤트 파일과 트랜스크립트 읽기, 훅 줄 형식, 훅 설치 |
+| `Band.Tests` | 요약 띠의 카드와 배치, 메뉴, 응답 창 내용, 문제 목록, 바탕화면 캐릭터의 행동과 물리 |
+| `App.Tests` | 창을 띄우지 않고 확인할 수 있는 App 코드(카드 그리기, 그림 읽기, 단일 인스턴스 등) |
+| `Integration.Tests` | 훅 exe 실행, 설치, 첫 실행과 재시작, 세이브 왕복, .NET 동작 확인 |
+| `TestKit` | 가짜 시계, 가짜 파일 이동, 임시 폴더, JSON 비교 |
+
+- 모의 라이브러리를 쓰지 않는다. `Core/Contracts`의 인터페이스에 손으로 만든 가짜를 꽂는다.
+- `PolicyTests`는 소스 글자를 검사해 구조 규칙을 지킨다: 네트워크 API 금지(`System.IO.Pipes`만 허용), OS 시각 직접 읽기 금지, 훅 프로젝트의 참조 0개, Core 폴더 사이의 참조 방향 등.
+- 외부 exe를 실행하는 테스트는 실행마다 exe를 따로 복사해 쓴다. 다른 빌드가 같은 출력 폴더를 다시 쓰면 실행이 실패하기 때문이다.

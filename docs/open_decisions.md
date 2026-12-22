@@ -43,6 +43,9 @@
 - 옛 버전 백업에서 복구하면 `save.v<N>.bak.json`이 남지 않는다.
 - 테스트 빈틈: 버전 2 세이브를 읽을 때의 `save.v2.bak.json`, 기본 `ui.json`의 `band` 읽기.
 - 사용자가 덮어쓴 옛 `hook_mapping.json`(v1)에는 `SessionStart` 규칙이 없어 시작 사건이 활동으로 보인다.
+- `src/AgentView.App/SingleInstance.cs`의 주석은 비정상 종료 뒤 동작을 "M21에서 쟀다"고 적지만 측정 기록이 없다(`docs/tech/measurements.md`). 주석이 틀렸는지 기록이 빠졌는지 확인하지 않았다.
+- 코드 주석의 `K1`, `L2`, `N22` 같은 번호는 지금 없는 검토 기록의 번호다. `docs/tech/ids.md`에 자주 나오는 것의 뜻만 적었고 주석은 고치지 않았다.
+- 숙소 창의 캐릭터 몸을 바탕화면 캐릭터의 리그로 그릴지 정하지 않았다(`docs/tech/planned.md`).
 
 ## 미확인
 
