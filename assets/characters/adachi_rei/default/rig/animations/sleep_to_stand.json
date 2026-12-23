@@ -249,6 +249,82 @@
       ]
     },
     {
+      "type": "bone",
+      "bone": "eyelid_l",
+      "prop": "scale",
+      "keys": [
+        {
+          "t": 0,
+          "v": [
+            1,
+            0.12
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 0.5,
+          "v": [
+            1,
+            0.12
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 0.75,
+          "v": [
+            1,
+            0.55
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 1,
+          "v": [
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "type": "bone",
+      "bone": "eyelid_r",
+      "prop": "scale",
+      "keys": [
+        {
+          "t": 0,
+          "v": [
+            1,
+            0.12
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 0.5,
+          "v": [
+            1,
+            0.12
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 0.75,
+          "v": [
+            1,
+            0.55
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 1,
+          "v": [
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
       "type": "swap",
       "swap": "face",
       "keys": [
@@ -261,7 +337,7 @@
           "v": "calm"
         },
         {
-          "t": 0.8,
+          "t": 0.5,
           "v": "default"
         }
       ]

@@ -34,7 +34,7 @@ public sealed class PolicyTests
     private static readonly Dictionary<string, string?> ApprovedPackages = new(StringComparer.Ordinal)
     {
         ["JsonSchema.Net"] = "8.0.5",
-        ["ChibiRig.Wpf"] = "0.2.0",
+        ["ChibiRig.Wpf"] = "0.3.0",
         ["xunit"] = null,
         ["xunit.runner.visualstudio"] = null,
         ["Microsoft.NET.Test.Sdk"] = null,

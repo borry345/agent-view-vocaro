@@ -12,7 +12,7 @@ public sealed record DesktopConfig(
     IReadOnlyDictionary<string, string> Motions, IReadOnlyList<DesktopRestAction> Rest, IReadOnlyList<int> SizeOptions,
     IReadOnlyDictionary<string, double> Sink, DesktopAnger Anger, DesktopHighfive Highfive,
     int EatMs, int ClapMs, int ClapInitMs, IReadOnlyList<string> Completes, IReadOnlyDictionary<string, DesktopTransition> Transitions,
-    IReadOnlyList<string> Thanks, int ThanksMs, DesktopThrow Throw)
+    IReadOnlyList<string> Thanks, int ThanksMs, DesktopThrow Throw, IReadOnlyList<DesktopTimedMotion> EatAfter)
 {
     /// <summary>The values for a character size in percent (tray "캐릭터 크기"): everything measured against the body.</summary>
     public DesktopConfig Sized(int percent)
@@ -32,6 +32,9 @@ public sealed record DesktopConfig(
         };
     }
 }
+
+/// <summary>A motion and how long it plays.</summary>
+public sealed record DesktopTimedMotion(string Motion, int Ms);
 
 /// <summary>A posture (the motions played in it) and the motions between it and standing, Ms each way.</summary>
 public sealed record DesktopTransition(IReadOnlyList<string> Motions, string Enter, string Exit, int Ms);

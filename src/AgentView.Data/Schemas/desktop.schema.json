@@ -73,6 +73,19 @@
       "minimum": 1
     },
     "eat_ms": { "type": "integer", "minimum": 1 },
+    "eat_after": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "motion": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "ms": { "type": "integer", "minimum": 1 }
+        },
+        "required": [ "motion", "ms" ],
+        "additionalProperties": false
+      }
+    },
     "clap_ms": { "type": "integer", "minimum": 1 },
     "clap_init_ms": { "type": "integer", "minimum": 1 },
     "completes": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z0-9_]+$" } },
@@ -227,11 +240,11 @@
           "type": "string",
           "pattern": "^[a-z0-9_]+$"
         },
-        "hum": {
+        "hum_sit": {
           "type": "string",
           "pattern": "^[a-z0-9_]+$"
         },
-        "hum2": {
+        "hum_stand": {
           "type": "string",
           "pattern": "^[a-z0-9_]+$"
         },
@@ -243,19 +256,19 @@
           "type": "string",
           "pattern": "^[a-z0-9_]+$"
         },
-        "clap_init": {
+        "clap_stand_init": {
           "type": "string",
           "pattern": "^[a-z0-9_]+$"
         },
-        "clap": {
+        "clap_stand": {
           "type": "string",
           "pattern": "^[a-z0-9_]+$"
         },
-        "sit_clap_init": {
+        "clap_sit_init": {
           "type": "string",
           "pattern": "^[a-z0-9_]+$"
         },
-        "sit_clap": {
+        "clap_sit": {
           "type": "string",
           "pattern": "^[a-z0-9_]+$"
         },
@@ -283,14 +296,14 @@
         "highfive",
         "attention",
         "stretch",
-        "hum",
-        "hum2",
+        "hum_sit",
+        "hum_stand",
         "nod",
         "snack",
-        "clap_init",
-        "clap",
-        "sit_clap_init",
-        "sit_clap"
+        "clap_stand_init",
+        "clap_stand",
+        "clap_sit_init",
+        "clap_sit"
       ],
       "additionalProperties": false
     },
@@ -307,8 +320,8 @@
               "sit",
               "sleep",
               "stretch",
-              "hum",
-              "hum2",
+              "hum_sit",
+              "hum_stand",
               "nod"
             ]
           },
@@ -354,6 +367,7 @@
     "attention_after_ms",
     "pet_ms",
     "eat_ms",
+    "eat_after",
     "clap_ms",
     "clap_init_ms",
     "thanks",

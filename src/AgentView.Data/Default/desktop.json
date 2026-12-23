@@ -15,10 +15,17 @@
   "wave_ms": 2000,
   "attention_after_ms": 30000,
   "pet_ms": 2334,
-  "eat_ms": 2600,
+  "eat_ms": 2150,
+  "eat_after": [
+    { "motion": "eat_end", "ms": 450 },
+    { "motion": "eat_yummy", "ms": 2900 },
+    { "motion": "eat_yummy_nod", "ms": 2600 },
+    { "motion": "eat_yummy_cheek", "ms": 3000 },
+    { "motion": "eat_yummy_jump", "ms": 2200 }
+  ],
   "clap_ms": 2900,
   "clap_init_ms": 500,
-  "thanks": [ "hum", "nod" ],
+  "thanks": [ "hum_sit", "nod" ],
   "thanks_ms": 3000,
   "bonk_ms": 3000,
   "bubble_ms": 6000,
@@ -26,14 +33,14 @@
   "effect_size": 70,
   "mark_size": 40,
   "size_options": [ 75, 100, 150, 200 ],
-  "sink": { "sit": 0.11, "sleep": 0.06, "floor_work": 0.03, "sit_clap_init": 0.11, "sit_clap": 0.11, "hum": 0.11, "work": 0.11, "play_piano": 0.11, "sit_to_work": 0.11, "work_to_sit": 0.11, "stretch": 0.11 },
-  "completes": [ "complete", "complete2", "cheer", "happy" ],
+  "sink": { "sit": 0.11, "sleep": 0.06, "work_floor": 0.03, "clap_sit_init": 0.11, "clap_sit": 0.11, "hum_sit": 0.11, "work_sit": 0.11, "play_piano": 0.11, "sit_to_work": 0.11, "work_to_sit": 0.11, "stretch": 0.11 },
+  "completes": [ "complete", "complete_v", "cheer", "happy" ],
   "transitions": {
-    "sit": { "motions": [ "sit", "stretch", "hum", "sit_clap_init", "sit_clap" ], "enter": "stand_to_sit", "exit": "sit_to_stand", "ms": 600 },
+    "sit": { "motions": [ "sit", "stretch", "hum_sit", "clap_sit_init", "clap_sit" ], "enter": "stand_to_sit", "exit": "sit_to_stand", "ms": 600 },
     "sleep": { "motions": [ "sleep" ], "enter": "stand_to_sleep", "exit": "sleep_to_stand", "ms": 1000 },
-    "floor": { "motions": [ "floor_work" ], "enter": "stand_to_floor", "exit": "floor_to_stand", "ms": 700 }
+    "floor": { "motions": [ "work_floor" ], "enter": "stand_to_floor", "exit": "floor_to_stand", "ms": 700 }
   },
-  "anger": { "after": 3, "chance": 0.5, "reset_sec": 60, "ms": 2400, "motions": [ "angry_m", "angry_l", "annoyed" ] },
+  "anger": { "after": 3, "chance": 0.5, "reset_sec": 60, "ms": 2400, "motions": [ "angry_mid", "angry_big", "annoyed" ] },
   "throw": { "min_speed": 300, "max_speed": 2500, "power": 1.0, "size_exponent": 1.5, "bounce": 0.4, "window_ms": 100 },
   "highfive": { "every_sec": [ 60, 180 ], "ms": 1600, "gap": 0.5 },
   "motions": {
@@ -45,7 +52,7 @@
     "carried": "carried",
     "pet": "pet",
     "bonk": "bonk",
-    "working": "floor_work",
+    "working": "work_floor",
     "asking": "question",
     "permission": "alert",
     "landed": "react",
@@ -55,14 +62,14 @@
     "highfive": "highfive",
     "attention": "attention",
     "stretch": "stretch",
-    "hum": "hum",
-    "hum2": "hum2",
+    "hum_sit": "hum_sit",
+    "hum_stand": "hum_stand",
     "nod": "nod",
     "snack": "eat",
-    "clap_init": "clap_init",
-    "clap": "clap",
-    "sit_clap_init": "sit_clap_init",
-    "sit_clap": "sit_clap"
+    "clap_stand_init": "clap_stand_init",
+    "clap_stand": "clap_stand",
+    "clap_sit_init": "clap_sit_init",
+    "clap_sit": "clap_sit"
   },
   "rest": [
     { "action": "stand", "weight": 4, "sec": [ 4, 10 ] },
@@ -70,8 +77,8 @@
     { "action": "sit", "weight": 2, "sec": [ 10, 30 ] },
     { "action": "sleep", "weight": 1, "sec": [ 30, 90 ] },
     { "action": "stretch", "weight": 1, "sec": [ 4, 4 ], "while": "sit" },
-    { "action": "hum", "weight": 1, "sec": [ 4, 8 ] },
-    { "action": "hum2", "weight": 1, "sec": [ 4, 8 ] },
+    { "action": "hum_sit", "weight": 1, "sec": [ 4, 8 ] },
+    { "action": "hum_stand", "weight": 1, "sec": [ 4, 8 ] },
     { "action": "nod", "weight": 1, "sec": [ 2, 2 ] }
   ]
 }

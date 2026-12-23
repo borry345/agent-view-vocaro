@@ -146,7 +146,7 @@ public sealed class DesktopStageTests
         r.Stage.DevMode = () => true;
         MenuItem motions = r.Stage.MenuFor("miku")!.Items.OfType<MenuItem>().Single(i => (string)i.Tag == "motion");
         List<MenuItem> entries = motions.Items.OfType<MenuItem>().ToList();
-        Assert.Equal(44, entries.Count);
+        Assert.Equal(68, entries.Count);
         entries.Single(i => (string)i.Tag == "play_piano").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         r.Run(3);
         Assert.Equal("play_piano", r.Stage.MotionOf("miku"));

@@ -191,6 +191,82 @@
       ]
     },
     {
+      "type": "bone",
+      "bone": "eyelid_l",
+      "prop": "scale",
+      "keys": [
+        {
+          "t": 0,
+          "v": [
+            1,
+            1
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 0.1,
+          "v": [
+            1,
+            1
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 0.4,
+          "v": [
+            1,
+            0.15
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 1,
+          "v": [
+            1,
+            0.15
+          ]
+        }
+      ]
+    },
+    {
+      "type": "bone",
+      "bone": "eyelid_r",
+      "prop": "scale",
+      "keys": [
+        {
+          "t": 0,
+          "v": [
+            1,
+            1
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 0.1,
+          "v": [
+            1,
+            1
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 0.4,
+          "v": [
+            1,
+            0.15
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 1,
+          "v": [
+            1,
+            0.15
+          ]
+        }
+      ]
+    },
+    {
       "type": "swap",
       "swap": "face",
       "keys": [

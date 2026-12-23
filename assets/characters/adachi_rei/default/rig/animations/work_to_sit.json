@@ -230,6 +230,94 @@
           "v": -2
         }
       ]
+    },
+    {
+      "type": "bone",
+      "bone": "eyelid_l",
+      "prop": "scale",
+      "keys": [
+        {
+          "t": 0,
+          "v": [
+            1,
+            0.85
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 0.35,
+          "v": [
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "type": "bone",
+      "bone": "eyelid_r",
+      "prop": "scale",
+      "keys": [
+        {
+          "t": 0,
+          "v": [
+            1,
+            0.85
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 0.35,
+          "v": [
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "type": "bone",
+      "bone": "iris_l",
+      "prop": "translate",
+      "keys": [
+        {
+          "t": 0,
+          "v": [
+            5,
+            6
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 0.35,
+          "v": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "type": "bone",
+      "bone": "iris_r",
+      "prop": "translate",
+      "keys": [
+        {
+          "t": 0,
+          "v": [
+            5,
+            6
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 0.35,
+          "v": [
+            0,
+            0
+          ]
+        }
+      ]
     }
   ]
 }

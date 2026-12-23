@@ -242,6 +242,94 @@
       ]
     },
     {
+      "type": "bone",
+      "bone": "eyelid_l",
+      "prop": "scale",
+      "keys": [
+        {
+          "t": 0,
+          "v": [
+            1,
+            0.85
+          ]
+        }
+      ]
+    },
+    {
+      "type": "bone",
+      "bone": "eyelid_r",
+      "prop": "scale",
+      "keys": [
+        {
+          "t": 0,
+          "v": [
+            1,
+            0.85
+          ]
+        }
+      ]
+    },
+    {
+      "type": "bone",
+      "bone": "iris_l",
+      "prop": "translate",
+      "keys": [
+        {
+          "t": 0,
+          "v": [
+            6,
+            6
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 0.4,
+          "v": [
+            3,
+            6
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 0.8,
+          "v": [
+            6,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "type": "bone",
+      "bone": "iris_r",
+      "prop": "translate",
+      "keys": [
+        {
+          "t": 0,
+          "v": [
+            6,
+            6
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 0.4,
+          "v": [
+            3,
+            6
+          ],
+          "curve": "smooth"
+        },
+        {
+          "t": 0.8,
+          "v": [
+            6,
+            6
+          ]
+        }
+      ]
+    },
+    {
       "type": "swap",
       "swap": "hand_l",
       "keys": [

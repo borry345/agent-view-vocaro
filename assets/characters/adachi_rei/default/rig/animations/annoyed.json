@@ -380,7 +380,7 @@
       "keys": [
         {
           "t": 0,
-          "v": "fist"
+          "v": "fist_back"
         }
       ]
     },
@@ -390,7 +390,7 @@
       "keys": [
         {
           "t": 0,
-          "v": "fist"
+          "v": "fist_back"
         }
       ]
     }

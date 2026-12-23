@@ -290,7 +290,7 @@
         },
         {
           "t": 0.15,
-          "v": "fist"
+          "v": "fist_palm"
         },
         {
           "t": 1.65,
@@ -308,7 +308,61 @@
         },
         {
           "t": 0.15,
-          "v": "fist"
+          "v": "fist_palm"
+        },
+        {
+          "t": 1.65,
+          "v": "default"
+        }
+      ]
+    },
+    {
+      "type": "order",
+      "slot": "hand_r",
+      "keys": [
+        {
+          "t": 0,
+          "v": "default"
+        },
+        {
+          "t": 0.15,
+          "v": "front"
+        },
+        {
+          "t": 1.65,
+          "v": "default"
+        }
+      ]
+    },
+    {
+      "type": "order",
+      "slot": "forearm_r",
+      "keys": [
+        {
+          "t": 0,
+          "v": "default"
+        },
+        {
+          "t": 0.15,
+          "v": "front"
+        },
+        {
+          "t": 1.65,
+          "v": "default"
+        }
+      ]
+    },
+    {
+      "type": "order",
+      "slot": "cloth_lower_r",
+      "keys": [
+        {
+          "t": 0,
+          "v": "default"
+        },
+        {
+          "t": 0.15,
+          "v": "front"
         },
         {
           "t": 1.65,

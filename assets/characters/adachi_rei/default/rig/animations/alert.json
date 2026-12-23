@@ -309,7 +309,7 @@
       "keys": [
         {
           "t": 0,
-          "v": "fist"
+          "v": "fist_palm"
         }
       ]
     },
@@ -319,7 +319,7 @@
       "keys": [
         {
           "t": 0,
-          "v": "fist"
+          "v": "fist_palm"
         }
       ]
     }

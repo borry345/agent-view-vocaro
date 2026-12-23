@@ -172,12 +172,12 @@ public sealed class DesktopBrainTests
     }
 
     [Fact]
-    public void Working_plays_floor_work_and_sometimes_moves_and_comes_back()
+    public void Working_plays_work_floor_and_sometimes_moves_and_comes_back()
     {
         List<BrainStep> steps = Run(Brain(), In(Situation.Working), 200);
         Assert.Equal("stand_to_floor", steps[0].Motion);
         Assert.Contains(steps, s => s.Motion == "walk");
-        Assert.Equal("floor_work", steps[^1].Motion);
+        Assert.Equal("work_floor", steps[^1].Motion);
         Assert.InRange(_body.X, 40, 220);
     }
 
@@ -198,7 +198,7 @@ public sealed class DesktopBrainTests
         _body = BodyPhysics.Hold(_body, 500, 300);
         Assert.Equal(new[] { "carried" }, Distinct(Run(brain, In(Situation.Working), 1)));
         _body = BodyPhysics.Release(_body);
-        Assert.Equal(new[] { "carried", "react", "stand_to_floor", "floor_work" }, Distinct(Run(brain, In(Situation.Working), 4)));
+        Assert.Equal(new[] { "carried", "react", "stand_to_floor", "work_floor" }, Distinct(Run(brain, In(Situation.Working), 4)));
     }
 
     [Fact]
@@ -226,10 +226,10 @@ public sealed class DesktopBrainTests
         ActorBrain brain = Brain();
         brain.Pet(0);
         Assert.Equal("pet", Run(brain, In(Situation.Working), 1)[^1].Motion);
-        Assert.Equal("floor_work", Run(brain, In(Situation.Working), 3)[^1].Motion);
+        Assert.Equal("work_floor", Run(brain, In(Situation.Working), 3)[^1].Motion);
         brain.Bonk(_now);
         Assert.Equal("bonk", Run(brain, In(Situation.Working), 2.5)[^1].Motion);
-        Assert.Equal("floor_work", Run(brain, In(Situation.Working), 2)[^1].Motion);
+        Assert.Equal("work_floor", Run(brain, In(Situation.Working), 2)[^1].Motion);
     }
 
     private static ActorBrain Only(string action) =>
@@ -254,7 +254,7 @@ public sealed class DesktopBrainTests
         ActorBrain brain = Brain();
         Run(brain, In(Situation.Working), 2);
         List<BrainStep> steps = Run(brain, In(Situation.Working), 200);
-        Assert.Equal(new[] { "floor_work", "floor_to_stand", "walk" }, Distinct(steps).Take(3));
+        Assert.Equal(new[] { "work_floor", "floor_to_stand", "walk" }, Distinct(steps).Take(3));
         Assert.InRange(_body.X, 40, 220);
     }
 
@@ -264,12 +264,12 @@ public sealed class DesktopBrainTests
         ActorBrain standing = Only("stand");
         Run(standing, In(Situation.Rest), 1);
         standing.Clap(_now);
-        Assert.Equal(new[] { "clap_init", "clap", "stand" }, Distinct(Run(standing, In(Situation.Rest), 4)));
+        Assert.Equal(new[] { "clap_stand_init", "clap_stand", "stand" }, Distinct(Run(standing, In(Situation.Rest), 4)));
 
         ActorBrain sitting = Only("sit");
         Run(sitting, In(Situation.Rest), 2);
         sitting.Clap(_now);
-        Assert.Equal(new[] { "sit_clap_init", "sit_clap", "sit" }, Distinct(Run(sitting, In(Situation.Rest), 4)));
+        Assert.Equal(new[] { "clap_sit_init", "clap_sit", "sit" }, Distinct(Run(sitting, In(Situation.Rest), 4)));
 
         ActorBrain asleep = Only("sleep");
         Run(asleep, In(Situation.Rest), 2);
@@ -282,9 +282,9 @@ public sealed class DesktopBrainTests
     {
         ActorBrain brain = Only("sit");
         Run(brain, In(Situation.Rest), 61);
-        ActorBrain hum = new(Cfg with { Rest = new[] { new DesktopRestAction("sit", 1, new[] { 2, 2 }), new DesktopRestAction("hum", 1, new[] { 2, 2 }) } }, new Random(1));
+        ActorBrain hum = new(Cfg with { Rest = new[] { new DesktopRestAction("sit", 1, new[] { 2, 2 }), new DesktopRestAction("hum_sit", 1, new[] { 2, 2 }) } }, new Random(1));
         string[] motions = Distinct(Run(hum, In(Situation.Rest), 60));
-        Assert.Contains("hum", motions);
+        Assert.Contains("hum_sit", motions);
         Assert.Contains("sit", motions);
         Assert.Single(motions, m => m == "stand_to_sit");
         Assert.DoesNotContain("sit_to_stand", motions);
@@ -322,7 +322,7 @@ public sealed class DesktopBrainTests
         brain.Preview("play_piano");
         Assert.Equal(new[] { "play_piano" }, Distinct(Run(brain, In(Situation.Working), 200)));
         brain.Preview(null);
-        Assert.Equal("floor_work", Run(brain, In(Situation.Working), 2)[^1].Motion);
+        Assert.Equal("work_floor", Run(brain, In(Situation.Working), 2)[^1].Motion);
 
         brain.Preview("play_piano");
         Run(brain, In(Situation.Working), 1);
@@ -337,8 +337,47 @@ public sealed class DesktopBrainTests
         brain.Eat(_now);
         string[] motions = Distinct(Run(brain, In(Situation.Working), 12));
         Assert.Equal("eat", motions[0]);
+        Assert.Contains(motions[1], Cfg.EatAfter.Select(a => a.Motion));
         Assert.Contains(motions, Cfg.Thanks.Contains);
-        Assert.Equal("floor_work", motions[^1]);
+        Assert.Equal("work_floor", motions[^1]);
+    }
+
+    [Fact]
+    public void Eating_ends_with_one_of_the_data_endings_for_its_own_time()
+    {
+        var seen = new HashSet<string>();
+        for (int seed = 0; seed < 100; seed++)
+        {
+            _now = 0;
+            ActorBrain brain = Brain(seed);
+            brain.Eat(0);
+            List<BrainStep> steps = Run(brain, In(Situation.Working), 8);
+            DesktopTimedMotion ending = Cfg.EatAfter.Single(a => a.Motion == Distinct(steps)[1]);
+            Assert.InRange(steps.Count(s => s.Motion == "eat"), (Cfg.EatMs / 33) - 1, (Cfg.EatMs / 33) + 1);
+            Assert.InRange(steps.Count(s => s.Motion == ending.Motion), (ending.Ms / 33) - 1, (ending.Ms / 33) + 1);
+            seen.Add(ending.Motion);
+        }
+
+        Assert.Equal(Cfg.EatAfter.Select(a => a.Motion).ToHashSet(), seen);
+    }
+
+    [Fact]
+    public void A_pet_or_a_pick_up_while_eating_drops_the_ending()
+    {
+        ActorBrain petted = Brain();
+        petted.Eat(0);
+        Run(petted, In(Situation.Working), 1);
+        petted.Pet(_now);
+        Assert.DoesNotContain(Run(petted, In(Situation.Working), 12), s => Cfg.EatAfter.Any(a => a.Motion == s.Motion));
+
+        _now = 0;
+        ActorBrain lifted = Brain();
+        lifted.Eat(0);
+        Run(lifted, In(Situation.Working), 1);
+        _body = BodyPhysics.Hold(_body, 500, 300);
+        Run(lifted, In(Situation.Working), 0.1);
+        _body = BodyPhysics.Release(_body);
+        Assert.DoesNotContain(Run(lifted, In(Situation.Working), 12), s => Cfg.EatAfter.Any(a => a.Motion == s.Motion));
     }
 
     [Fact]
@@ -347,7 +386,7 @@ public sealed class DesktopBrainTests
         ActorBrain brain = Brain();
         Run(brain, In(Situation.Working), 1);
         brain.Social("talk", true, _now);
-        Assert.Equal("floor_work", Run(brain, In(Situation.Working), 1)[^1].Motion);
+        Assert.Equal("work_floor", Run(brain, In(Situation.Working), 1)[^1].Motion);
 
         Run(brain, In(Situation.Rest, null), 1);
         brain.Social("talk", true, _now);

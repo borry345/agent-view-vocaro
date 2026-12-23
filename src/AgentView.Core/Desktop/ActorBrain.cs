@@ -51,6 +51,8 @@ public sealed class ActorBrain
     private long _clapUntil;
     private bool _clapSitting;
     private string? _preview;
+    private string? _eatAfter;
+    private long _eatAfterUntil;
     private string _thanks = string.Empty;
     private long _thanksUntil;
 
@@ -80,9 +82,14 @@ public sealed class ActorBrain
         _anger = null;
         Timed("snack", monoMs + _cfg.EatMs);
 
+        // The eating motion stops with the hand at the mouth; an ending brings the character back to standing.
+        DesktopTimedMotion after = _cfg.EatAfter[_rng.Next(_cfg.EatAfter.Count)];
+        _eatAfter = after.Motion;
+        _eatAfterUntil = monoMs + _cfg.EatMs + after.Ms;
+
         // A pleased motion follows the snack.
         _thanks = _cfg.Thanks[_rng.Next(_cfg.Thanks.Count)];
-        _thanksUntil = monoMs + _cfg.EatMs + _cfg.ThanksMs;
+        _thanksUntil = _eatAfterUntil + _cfg.ThanksMs;
     }
 
     /// <summary>Applauds from where it is: only a resting character that is standing or sitting.</summary>
@@ -175,6 +182,7 @@ public sealed class ActorBrain
             _held |= body.Mode == BodyMode.Held;
             _restAction = null;
             _home = null;
+            _eatAfter = null;
             return new BrainStep(Motion("carried"), body, bubble);
         }
 
@@ -202,6 +210,12 @@ public sealed class ActorBrain
         {
             Interrupt();
             return new BrainStep(Motion(_timedKey), Stop(body), bubble);
+        }
+
+        if (_eatAfter is not null && monoMs < _eatAfterUntil)
+        {
+            Interrupt();
+            return new BrainStep(_eatAfter, Stop(body), bubble);
         }
 
         if (_anger is not null && monoMs < _angerUntil)
@@ -284,6 +298,7 @@ public sealed class ActorBrain
         _meetX = null;
         _timedKey = key;
         _timedUntil = until;
+        _eatAfter = null;
         _socialUntil = 0;
     }
 
@@ -385,7 +400,7 @@ public sealed class ActorBrain
         Resting = true;
         if (monoMs < _clapUntil)
         {
-            string clap = (_clapSitting ? "sit_" : string.Empty) + (monoMs - _clapFrom < _cfg.ClapInitMs ? "clap_init" : "clap");
+            string clap = (_clapSitting ? "clap_sit" : "clap_stand") + (monoMs - _clapFrom < _cfg.ClapInitMs ? "_init" : string.Empty);
             return new BrainStep(Motion(clap), Stop(body), CallBubble.None);
         }
 

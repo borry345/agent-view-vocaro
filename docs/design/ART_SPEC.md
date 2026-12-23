@@ -21,11 +21,15 @@
 | `portrait.png` | 요약 띠의 초상, 빼꼼 알림 | 256×256. 원형으로 잘려 보이므로 얼굴이 가운데에 온다 |
 | `original.png` | 쓰지 않는다 | 리그를 만든 원본 그림 보관용 |
 
-- 리그는 `packages/`의 ChibiRig 패키지가 재생한다. 형식은 그 패키지가 정한다.
+- 리그는 `packages/`의 ChibiRig 패키지가 재생한다. 형식은 그 패키지가 정한다. 패키지와 캐릭터 폴더의 형식 판은 같이 올린다(옛 패키지는 새 판의 폴더를 열지 못한다).
 - 앱이 부르는 동작 이름은 `desktop.json`이 정한다(`motions`, `transitions`, `completes`, `thanks`, `anger`). 리그에 그 이름의 동작이 없으면 `stand`를 재생한다.
 - 앉거나 눕는 동작은 몸이 발판 위로 뜨지 않도록 `desktop.json`의 `sink` 비율만큼 내려 그린다. 새 앉는 동작을 넣으면 이 값도 넣는다.
 - 쓰다듬기(`pet`)와 콩 때리기(`bonk`)는 효과 그림·소리와 프레임을 맞춰 만든다(F23 "효과 그림과 소리").
-- 리그에는 책상에서 쓰는 `work`·`play_piano`·`sit_to_work`·`work_to_sit`도 있다. 의자와 책상 그림이 없어 캐릭터의 행동에서는 아직 부르지 않는다(개발자 모드의 "동작"에서만 볼 수 있다).
+- 리그에는 캐릭터의 행동에서 아직 부르지 않는 동작도 있다(개발자 모드의 "동작"에서만 볼 수 있다).
+  - 책상: `work_sit`, `play_piano`, `sit_to_work`, `work_to_sit`. 의자와 책상 그림이 없어서 쓰지 않는다.
+  - 노래: `sing_init`, `sing`, `sing_end`, 노래를 권하는 `sing_ask_init`, `sing_ask`, `sing_ask_end`, `sing_ask_to_sing`.
+  - `sob`·`splat`: `sob`, `splat`, 이어 주는 `stand_to_sob`, `sit_to_sob`, `sob_to_stand`, `sob_to_sit`, `sob_to_splat`, `splat_to_sob`, `splat_to_stand`.
+  - 그 밖: `sulk`, `fall`, `cheer_jump`.
 
 지금 있는 것과 없는 것:
 
