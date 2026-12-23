@@ -32,7 +32,7 @@ public sealed class F13_BandTests
         items.Select(i => F(i.Iid, i.Def, i.Idx)).ToList();
 
     private static BandModel One(UnitState state, string? cwd = null, IReadOnlyList<FurnitureView>? furniture = null) =>
-        Model(new[] { R("miku", 1) }, new[] { S("s1", state, cwd) }, new[] { A("s1", "miku") }, furniture: furniture);
+        Model(new[] { R("hatsune_miku", 1) }, new[] { S("s1", state, cwd) }, new[] { A("s1", "hatsune_miku") }, furniture: furniture);
 
     // ---- States, bubbles, positions (TA13-3..7, R20) --------------------------------------------------------------
 
@@ -95,8 +95,8 @@ public sealed class F13_BandTests
     [Fact]
     public void TA13_UnassignedBody_AndAClosedMainBody_RestOnTheBedWithoutBubble()
     {
-        BandModel unassigned = Model(new[] { R("miku", 1) });
-        BandModel closed = Model(new[] { R("miku", 1) }, new[] { S("s1", UnitState.OffDuty) }, new[] { A("s1", "miku") });
+        BandModel unassigned = Model(new[] { R("hatsune_miku", 1) });
+        BandModel closed = Model(new[] { R("hatsune_miku", 1) }, new[] { S("s1", UnitState.OffDuty) }, new[] { A("s1", "hatsune_miku") });
 
         foreach (BandModel model in new[] { unassigned, closed })
         {
@@ -159,7 +159,7 @@ public sealed class F13_BandTests
             Assert.Equal(real.Pose, nul.Pose);
         }
 
-        Assert.DoesNotContain(Build(Model(new[] { R("miku", 1) })).Bodies, b => b.Placement.CharId is null);
+        Assert.DoesNotContain(Build(Model(new[] { R("hatsune_miku", 1) })).Bodies, b => b.Placement.CharId is null);
     }
 
     // ---- Favorite slot (baseline 9, TA13-15..) -------------------------------------------------------------------
@@ -170,14 +170,14 @@ public sealed class F13_BandTests
     [Fact]
     public void Baseline9_FavoriteSlot_MostRecentFavoritesMainWorking_TakesZone1_SittingOnTheFloorWhenZone1HasNoDesk()
     {
-        BandModel model = Model(new[] { R("miku", 1), R("rin", 2) },
+        BandModel model = Model(new[] { R("hatsune_miku", 1), R("kagamine_rin", 2) },
                                 new[] { S("s1", UnitState.Working), S("s2", UnitState.Working) },
-                                new[] { A("s1", "miku"), A("s2", "rin") }, favorites: new[] { "rin", "miku" }, furniture: DeskInZone2);
+                                new[] { A("s1", "hatsune_miku"), A("s2", "kagamine_rin") }, favorites: new[] { "kagamine_rin", "hatsune_miku" }, furniture: DeskInZone2);
 
         IReadOnlyList<BodyPlacement> placed = BodyLayout.PlaceBodies(model, GradeOf1(), BodyLayout.SortFavoriteAffection, Defaults.Furniture.Furniture, Defaults.Poses);
 
-        BodyPlacement rin = placed.Single(p => p.CharId == "rin");
-        BodyPlacement miku = placed.Single(p => p.CharId == "miku");
+        BodyPlacement rin = placed.Single(p => p.CharId == "kagamine_rin");
+        BodyPlacement miku = placed.Single(p => p.CharId == "hatsune_miku");
         Assert.Equal(1, rin.Zone);
         Assert.Equal(Defaults.Poses.Actions["floor_work"], rin.PoseKey); // poses.json actions.floor_work
         Assert.Equal(2, miku.Zone);
@@ -191,14 +191,14 @@ public sealed class F13_BandTests
     [InlineData(UnitState.OffDuty)]
     public void Baseline9_FavoriteSlot_StatusPositionWins_NoSlotWhenTheFavoriteIsNotWorkingOrHumming(UnitState state)
     {
-        BandModel model = Model(new[] { R("miku", 1), R("rin", 2) },
+        BandModel model = Model(new[] { R("hatsune_miku", 1), R("kagamine_rin", 2) },
                                 new[] { S("s1", state), S("s2", UnitState.Working) },
-                                new[] { A("s1", "miku"), A("s2", "rin") }, favorites: new[] { "miku" }, furniture: DeskInZone2);
+                                new[] { A("s1", "hatsune_miku"), A("s2", "kagamine_rin") }, favorites: new[] { "hatsune_miku" }, furniture: DeskInZone2);
 
         IReadOnlyList<BodyPlacement> placed = BodyLayout.PlaceBodies(model, GradeOf1(), BodyLayout.SortFavoriteAffection, Defaults.Furniture.Furniture, Defaults.Poses);
 
-        BodyPlacement miku = placed.Single(p => p.CharId == "miku");
-        BodyPlacement rin = placed.Single(p => p.CharId == "rin");
+        BodyPlacement miku = placed.Single(p => p.CharId == "hatsune_miku");
+        BodyPlacement rin = placed.Single(p => p.CharId == "kagamine_rin");
         Assert.NotEqual(1, miku.Zone);
         Assert.Equal(state is UnitState.Asking or UnitState.Permission ? BodyLayout.DoorZone(GradeOf1()) : 4, miku.Zone);
         Assert.Equal(2, rin.Zone); // an ordinary worker takes the desk zone, not the slot
@@ -208,22 +208,22 @@ public sealed class F13_BandTests
     [Fact]
     public void Baseline9_FavoriteSlot_OnlyTheMostRecentFavorite_AnOlderFavoriteWorkingDoesNotTakeIt()
     {
-        BandModel model = Model(new[] { R("miku", 1), R("rin", 2) },
+        BandModel model = Model(new[] { R("hatsune_miku", 1), R("kagamine_rin", 2) },
                                 new[] { S("s1", UnitState.Working), S("s2", UnitState.Bored) },
-                                new[] { A("s1", "miku"), A("s2", "rin") }, favorites: new[] { "rin", "miku" }, furniture: DeskInZone2);
+                                new[] { A("s1", "hatsune_miku"), A("s2", "kagamine_rin") }, favorites: new[] { "kagamine_rin", "hatsune_miku" }, furniture: DeskInZone2);
 
         IReadOnlyList<BodyPlacement> placed = BodyLayout.PlaceBodies(model, GradeOf1(), BodyLayout.SortFavoriteAffection, Defaults.Furniture.Furniture, Defaults.Poses);
 
-        Assert.Equal(2, placed.Single(p => p.CharId == "miku").Zone); // desk zone, not the slot
-        Assert.Equal(4, placed.Single(p => p.CharId == "rin").Zone);
+        Assert.Equal(2, placed.Single(p => p.CharId == "hatsune_miku").Zone); // desk zone, not the slot
+        Assert.Equal(4, placed.Single(p => p.CharId == "kagamine_rin").Zone);
     }
 
     [Fact]
     public void Baseline9_FavoriteSlot_OnlyUnitNumberOne_TheFavoritesSubAgentNeverTakesIt()
     {
-        BandModel model = Model(new[] { R("miku", 1) },
+        BandModel model = Model(new[] { R("hatsune_miku", 1) },
                                 new[] { S("s1", UnitState.Bored, null, ("ag", 2, UnitState.Working)) },
-                                new[] { A("s1", "miku") }, favorites: new[] { "miku" }, furniture: DeskInZone2);
+                                new[] { A("s1", "hatsune_miku") }, favorites: new[] { "hatsune_miku" }, furniture: DeskInZone2);
 
         IReadOnlyList<BodyPlacement> placed = BodyLayout.PlaceBodies(model, GradeOf1(), BodyLayout.SortFavoriteAffection, Defaults.Furniture.Furniture, Defaults.Poses);
 
@@ -236,8 +236,8 @@ public sealed class F13_BandTests
     [Fact]
     public void Baseline9_FavoriteHumming_TakesTheSlotWithTheHumPose_EvenWithoutADeskThere()
     {
-        BandModel model = Model(new[] { R("miku", 1) }, new[] { S("s1", UnitState.Humming) }, new[] { A("s1", "miku") },
-                                favorites: new[] { "miku" }, furniture: DeskInZone2);
+        BandModel model = Model(new[] { R("hatsune_miku", 1) }, new[] { S("s1", UnitState.Humming) }, new[] { A("s1", "hatsune_miku") },
+                                favorites: new[] { "hatsune_miku" }, furniture: DeskInZone2);
 
         BodyPlacement p = BodyLayout.PlaceBodies(model, GradeOf1(), BodyLayout.SortFavoriteAffection, Defaults.Furniture.Furniture, Defaults.Poses).Single();
 
@@ -248,11 +248,11 @@ public sealed class F13_BandTests
     [Fact]
     public void Baseline9_Engine_FavoriteCommandMakesTheLatestFavoriteTheSlotOwner()
     {
-        using var rig = new G4Rig(G4.Save(100_000, "miku", "rin"));
+        using var rig = new G4Rig(G4.Save(100_000, "hatsune_miku", "kagamine_rin"));
         rig.Engine.Tick(G4.T0, 0);
-        Assert.True(rig.Engine.Command(new Command("favorite", CharId: "miku")).Ok);
-        Assert.True(rig.Engine.Command(new Command("favorite", CharId: "rin")).Ok);
-        Assert.Equal("rin", rig.Engine.Snapshot().FavoriteOrder[0]);
+        Assert.True(rig.Engine.Command(new Command("favorite", CharId: "hatsune_miku")).Ok);
+        Assert.True(rig.Engine.Command(new Command("favorite", CharId: "kagamine_rin")).Ok);
+        Assert.Equal("kagamine_rin", rig.Engine.Snapshot().FavoriteOrder[0]);
     }
 
     // ---- Ordering (TA13-17..19) ------------------------------------------------------------------------------------
@@ -333,7 +333,7 @@ public sealed class F13_BandTests
     [Fact]
     public void Baseline12_SortChoice_IsReadFromTheSaveSettingsTheAppWritesDirectly()
     {
-        var save = G4.Save(0, "miku");
+        var save = G4.Save(0, "hatsune_miku");
         using var rig = new G4Rig(save);
         Assert.Equal("favorite_affection", rig.Engine.Snapshot().SortKey);
 
@@ -423,13 +423,13 @@ public sealed class F13_BandTests
     public void Baseline4_ClosedSession_IsListedForTheDataMinutes_ThenGone()
     {
         Assert.Equal(10, Defaults.Timing.OffDutyCardMin); // timing.json off_duty_card_min
-        using var rig = new G4Rig(G4.Save(0, "miku"));
+        using var rig = new G4Rig(G4.Save(0, "hatsune_miku"));
         rig.Engine.Tick(G4.T0, 0);
         rig.Open("A", G4.T0 + G4.Sec, @"C:\work\alpha");
         long end = G4.T0 + (2 * G4.Sec);
         rig.Event("SessionEnd", "A", end);
 
-        Assert.Equal("miku", Assert.Single(rig.Engine.Snapshot().RecentlyClosed!).CharId);
+        Assert.Equal("hatsune_miku", Assert.Single(rig.Engine.Snapshot().RecentlyClosed!).CharId);
 
         long n = Defaults.Timing.OffDutyCardMin * G4.Min;
         rig.Engine.Tick(end + n - 1, 1);
@@ -442,7 +442,7 @@ public sealed class F13_BandTests
     public void Baseline4_ClosedMinutesComeFromData()
     {
         GameData data = Defaults with { Timing = Defaults.Timing with { OffDutyCardMin = 2 } };
-        using var rig = new G4Rig(G4.Save(0, "miku"), data);
+        using var rig = new G4Rig(G4.Save(0, "hatsune_miku"), data);
         rig.Engine.Tick(G4.T0, 0);
         rig.Open("A", G4.T0 + G4.Sec);
         long end = G4.T0 + (2 * G4.Sec);
@@ -457,7 +457,7 @@ public sealed class F13_BandTests
     [Fact]
     public void Baseline4_RecentlyClosed_IsNotInTheSave_NoOverlayAfterARestartOverTheSameSave()
     {
-        var save = G4.Save(0, "miku");
+        var save = G4.Save(0, "hatsune_miku");
         using var dir = new AgentView.TestKit.TempDirectory();
         var paths = G4.PathsIn(dir);
         using (var rig = new G4Rig(save, paths: paths))
@@ -500,7 +500,7 @@ public sealed class F13_BandTests
     [Fact]
     public void Tray_WhileHidden_TheBadgeStaysForEveryUpdate_AndIsGoneOnceTheBandIsShownAgain()
     {
-        BandModel waiting = Model(new[] { R("miku", 1) }, new[] { S("s1", UnitState.Asking, @"C:\secret\proj") }, new[] { A("s1", "miku") });
+        BandModel waiting = Model(new[] { R("hatsune_miku", 1) }, new[] { S("s1", UnitState.Asking, @"C:\secret\proj") }, new[] { A("s1", "hatsune_miku") });
 
         Assert.Equal("?", TrayNotices.Badge(waiting, true, 0, Defaults.Ui));
         Assert.Equal("?", TrayNotices.Badge(waiting, true, 0, Defaults.Ui));
@@ -510,9 +510,9 @@ public sealed class F13_BandTests
     [Fact]
     public void Tray_PermissionOutranksAskingInTheBadge()
     {
-        BandModel both = Model(new[] { R("miku", 1), R("rin", 2) },
+        BandModel both = Model(new[] { R("hatsune_miku", 1), R("kagamine_rin", 2) },
                                new[] { S("s1", UnitState.Asking), S("s2", UnitState.Permission) },
-                               new[] { A("s1", "miku"), A("s2", "rin") });
+                               new[] { A("s1", "hatsune_miku"), A("s2", "kagamine_rin") });
 
         Assert.Equal("!", TrayNotices.Badge(both, true, 0, Defaults.Ui));
     }

@@ -146,17 +146,17 @@ public sealed class EconomyTests
     {
         string[] all = Fx.Data.Characters.Characters.Select(c => c.Id).ToArray();
         (Economy full, _, _) = Make(100_000, 1, all);
-        Assert.Equal("recruit.no_candidates", full.Recruit("rin", Fx.T0).ReasonKey);
+        Assert.Equal("recruit.no_candidates", full.Recruit("kagamine_rin", Fx.T0).ReasonKey);
 
-        (Economy capped, _, SaveModel cappedSave) = Make(100_000, 1, "miku", "rin");
-        TxResult atCap = capped.Recruit("len", Fx.T0);
+        (Economy capped, _, SaveModel cappedSave) = Make(100_000, 1, "hatsune_miku", "kagamine_rin");
+        TxResult atCap = capped.Recruit("kagamine_len", Fx.T0);
         Assert.False(atCap.Ok);
         Assert.Equal("recruit.roster_full", atCap.ReasonKey);
         Assert.Equal(100_000, cappedSave.Economy.Balance);
 
-        (Economy poor, _, SaveModel poorSave) = Make(1_499, 1, "miku", "rin");
+        (Economy poor, _, SaveModel poorSave) = Make(1_499, 1, "hatsune_miku", "kagamine_rin");
         poorSave.Dorm.Grade = 2;
-        TxResult noMoney = poor.Recruit("len", Fx.T0);
+        TxResult noMoney = poor.Recruit("kagamine_len", Fx.T0);
         Assert.Equal("tx.insufficient_funds", noMoney.ReasonKey);
         Assert.Equal(1_500, noMoney.Cost);
         Assert.Equal(1_499, poorSave.Economy.Balance);
@@ -172,19 +172,19 @@ public sealed class EconomyTests
         Assert.False(missing.Ok);
         Assert.Equal("recruit.pick_required", missing.ReasonKey);
 
-        TxResult ok = economy.Recruit("rin", Fx.T0 + 5);
+        TxResult ok = economy.Recruit("kagamine_rin", Fx.T0 + 5);
         Assert.True(ok.Ok);
         Assert.Equal(0, ok.Cost);
-        Assert.Equal("rin", economy.LastRecruited);
-        Assert.Equal(new[] { "miku", "rin" }, roster.Members().Select(m => m.CharId));
-        Assert.Equal(2, save.Roster.Single(m => m.CharId == "rin").JoinSeq);
-        Assert.Equal(Fx.T0 + 5, save.Roster.Single(m => m.CharId == "rin").JoinedAt);
+        Assert.Equal("kagamine_rin", economy.LastRecruited);
+        Assert.Equal(new[] { "hatsune_miku", "kagamine_rin" }, roster.Members().Select(m => m.CharId));
+        Assert.Equal(2, save.Roster.Single(m => m.CharId == "kagamine_rin").JoinSeq);
+        Assert.Equal(Fx.T0 + 5, save.Roster.Single(m => m.CharId == "kagamine_rin").JoinedAt);
     }
 
     [Fact]
     public void Recruit_FromSixthIgnoresPick_GachaNeverRepeats_TA5_2()
     {
-        string[] five = { "miku", "rin", "len", "luka", "kaito" };
+        string[] five = { "hatsune_miku", "kagamine_rin", "kagamine_len", "megurine_luka", "kaito" };
         int recruits = 0;
         for (int seed = 0; seed < 200; seed++)
         {
@@ -193,7 +193,7 @@ public sealed class EconomyTests
             for (int n = 6; n <= 10; n++)
             {
                 var before = roster.Members().Select(m => m.CharId).ToHashSet();
-                TxResult result = economy.Recruit("miku", Fx.T0);
+                TxResult result = economy.Recruit("hatsune_miku", Fx.T0);
                 Assert.True(result.Ok);
                 Assert.Equal(4_000, result.Cost);
                 Assert.DoesNotContain(economy.LastRecruited!, before);
@@ -342,14 +342,14 @@ public sealed class EconomyTests
         economy.BuyFurniture("poster");
         SaveFurnitureItem poster = save.Furniture.Single(f => f.DefId == "poster");
 
-        Assert.True(economy.GiftFurniture(poster.Iid, "miku").Ok);
-        Assert.Equal("miku", poster.OwnerChar);
+        Assert.True(economy.GiftFurniture(poster.Iid, "hatsune_miku").Ok);
+        Assert.Equal("hatsune_miku", poster.OwnerChar);
         Assert.Equal("wall", poster.Placed!.SlotType);
         Assert.InRange(poster.Placed.Index, 0, 1);
 
-        Assert.Equal("gift.not_allowed", economy.GiftFurniture(poster.Iid, "miku").ReasonKey);
+        Assert.Equal("gift.not_allowed", economy.GiftFurniture(poster.Iid, "hatsune_miku").ReasonKey);
         SaveFurnitureItem desk = save.Furniture.Single(f => f.DefId == "desk_basic");
-        Assert.Equal("gift.not_allowed", economy.GiftFurniture(desk.Iid, "miku").ReasonKey);
+        Assert.Equal("gift.not_allowed", economy.GiftFurniture(desk.Iid, "hatsune_miku").ReasonKey);
     }
 
     [Fact]
@@ -365,8 +365,8 @@ public sealed class EconomyTests
         economy.Place(posters[0].Iid, new SlotRef("wall", 0));
         economy.Place(posters[1].Iid, new SlotRef("wall", 1));
 
-        Assert.True(economy.GiftFurniture(posters[2].Iid, "miku").Ok);
-        Assert.Equal("miku", posters[2].OwnerChar);
+        Assert.True(economy.GiftFurniture(posters[2].Iid, "hatsune_miku").Ok);
+        Assert.Equal("hatsune_miku", posters[2].OwnerChar);
         Assert.Null(posters[2].Placed);
     }
 
@@ -396,9 +396,9 @@ public sealed class EconomyTests
     [Fact]
     public void Recruit_IgnoresTheDormLimit_WhenTheDormIsOff()
     {
-        SaveModel save = Fx.Save(1_000_000, "miku", "rin");
+        SaveModel save = Fx.Save(1_000_000, "hatsune_miku", "kagamine_rin");
         var economy = new Economy(Fx.Data, save, new Roster(Fx.Data, save), new Random(1), capByDorm: false);
 
-        Assert.True(economy.CanRecruit("len").Ok);
+        Assert.True(economy.CanRecruit("kagamine_len").Ok);
     }
 }

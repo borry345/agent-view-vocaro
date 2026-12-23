@@ -17,7 +17,7 @@ public sealed class SpecScenarioTests
     public void SpecF2_161_ABC_ThenAOffDuty_CReplacedByMiku_TA2_1()
     {
         SessionTracker tracker = Tracker();
-        var assigner = new Assigner(new AssignableChar[] { new("miku", 1), new("rin", 2) },
+        var assigner = new Assigner(new AssignableChar[] { new("hatsune_miku", 1), new("kagamine_rin", 2) },
                                     Array.Empty<Favorite>(), new Dictionary<string, string>());
         var assignments = new List<Assignment>();
 
@@ -42,13 +42,13 @@ public sealed class SpecScenarioTests
         Apply(tracker.Live(Ev("PreToolUse", "B", T0 + Min, cwd: @"C:\work\b")));
         Apply(tracker.Live(Ev("PreToolUse", "C", T0 + 2 * Min, cwd: @"C:\work\c")));
 
-        Assert.Equal(new string?[] { "miku", "rin", null }, assignments.Select(a => a.CharId));
+        Assert.Equal(new string?[] { "hatsune_miku", "kagamine_rin", null }, assignments.Select(a => a.CharId));
 
         long offDutyAt = T0 + 30 * Min;
         Apply(tracker.Live(Ev("SessionEnd", "A", offDutyAt)));
 
         Assignment replaced = assignments.Last();
-        Assert.Equal(new Assignment("C", "miku", offDutyAt, 2, offDutyAt), replaced);
+        Assert.Equal(new Assignment("C", "hatsune_miku", offDutyAt, 2, offDutyAt), replaced);
         Assert.False(assigner.IsReal("C", offDutyAt - 1));
         Assert.True(assigner.IsReal("C", offDutyAt));
         Assert.True(assigner.IsReal("B", T0));

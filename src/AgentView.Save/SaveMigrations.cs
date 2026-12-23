@@ -10,9 +10,21 @@ namespace AgentView.Save;
 public static class SaveMigrations
 {
     /// <summary>Version written by this build.</summary>
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     private const string IdleCardHint = "onboarding_idle_card";
+
+    // Character ids up to version 3 and the full names that replaced them in version 4.
+    private static readonly IReadOnlyDictionary<string, string> CharIdsV4 = new Dictionary<string, string>
+    {
+        ["miku"] = "hatsune_miku",
+        ["rin"] = "kagamine_rin",
+        ["len"] = "kagamine_len",
+        ["luka"] = "megurine_luka",
+        ["teto"] = "kasane_teto",
+        ["neru"] = "akita_neru",
+        ["una"] = "otomachi_una",
+    };
 
     /// <summary>Conversion steps keyed by source version.</summary>
     public static readonly IReadOnlyDictionary<int, Func<JsonObject, SaveDefaults, JsonObject>> Steps =
@@ -21,6 +33,7 @@ public static class SaveMigrations
             [0] = MigrateV0ToV1,
             [1] = MigrateV1ToV2,
             [2] = MigrateV2ToV3,
+            [3] = MigrateV3ToV4,
         };
 
     /// <summary>Reads save_version (missing or non-integer = -1).</summary>
@@ -84,7 +97,7 @@ public static class SaveMigrations
         return raw;
     }
 
-    // Settings part only: furniture and dorm keep the v1 shape until the dorm window work adds v3 -> v4 (P35).
+    // Settings part only: furniture and dorm keep the v1 shape until the dorm window work changes them (P35).
     private static JsonObject MigrateV1ToV2(JsonObject raw, SaveDefaults defaults)
     {
         JsonObject settings = SettingsOf(raw);
@@ -127,6 +140,88 @@ public static class SaveMigrations
         raw["on_leave"] = new JsonArray();
         raw["save_version"] = 3;
         return raw;
+    }
+
+    // Every place that holds a character id. A part of the wrong type is left for the schema check to reject.
+    private static JsonObject MigrateV3ToV4(JsonObject raw, SaveDefaults defaults)
+    {
+        RenameField(raw["roster"], "char_id");
+        RenameField(raw["favorites"], "char_id");
+        RenameField(raw["furniture"], "owner_char");
+        RenameField(raw["session_links"], "char_id");
+        RenameKeys(raw, "characters");
+        RenameKeys(raw, "last_big_gift_ms");
+        RenameKeys(raw, "streaks");
+        RenameValues(raw["folder_regulars"]);
+        RenameValues((raw["tucked"] as JsonObject)?["chars"]);
+        RenameValues(raw["on_leave"]);
+        raw["save_version"] = 4;
+        return raw;
+    }
+
+    private static bool IsOldCharId(JsonNode? node, out string renamed)
+    {
+        renamed = string.Empty;
+        return node is JsonValue value && value.TryGetValue(out string? id) && CharIdsV4.TryGetValue(id, out renamed!);
+    }
+
+    // rows: an array or an object of objects that each hold the id under field.
+    private static void RenameField(JsonNode? rows, string field)
+    {
+        IEnumerable<JsonNode?> items = rows switch
+        {
+            JsonArray array => array,
+            JsonObject map => map.Select(p => p.Value),
+            _ => Enumerable.Empty<JsonNode?>(),
+        };
+        foreach (JsonObject row in items.OfType<JsonObject>())
+        {
+            if (IsOldCharId(row[field], out string renamed))
+            {
+                row[field] = renamed;
+            }
+        }
+    }
+
+    // list: an array of ids or an object whose values are ids.
+    private static void RenameValues(JsonNode? list)
+    {
+        if (list is JsonArray array)
+        {
+            for (int i = 0; i < array.Count; i++)
+            {
+                if (IsOldCharId(array[i], out string renamed))
+                {
+                    array[i] = renamed;
+                }
+            }
+        }
+        else if (list is JsonObject map)
+        {
+            foreach (string key in map.Select(p => p.Key).ToList())
+            {
+                if (IsOldCharId(map[key], out string renamed))
+                {
+                    map[key] = renamed;
+                }
+            }
+        }
+    }
+
+    // Rebuilds the object so the renamed keys stay in their place.
+    private static void RenameKeys(JsonObject raw, string section)
+    {
+        if (raw[section] is not JsonObject map)
+        {
+            return;
+        }
+
+        var entries = map.ToList();
+        map.Clear();
+        foreach (KeyValuePair<string, JsonNode?> entry in entries)
+        {
+            map[CharIdsV4.GetValueOrDefault(entry.Key, entry.Key)] = entry.Value;
+        }
     }
 
     // A missing section is created; a section of the wrong type is left for the schema check to reject.

@@ -15,7 +15,7 @@ public sealed class BandSceneTests
     public void Render_LeavesTheBubbleStripTransparentForClickThrough()
     {
         using var temp = new TempDirectory();
-        BandScene scene = BandScene.Build(Model(new[] { R("miku", 1) }), Defaults);
+        BandScene scene = BandScene.Build(Model(new[] { R("hatsune_miku", 1) }), Defaults);
         var art = new ArtImage(scene.ArtWidth, BandMetrics.ArtHeight);
 
         BandRenderer.Render(art, scene, new SpriteSheets(temp.Path, Defaults), Defaults.Poses);

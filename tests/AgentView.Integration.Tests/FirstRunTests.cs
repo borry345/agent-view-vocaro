@@ -21,7 +21,7 @@ public sealed class FirstRunTests
         Assert.Null(app.Loaded.NoticeKey);
         Assert.True(app.Save.Onboarded);
         Assert.Equal(t0, app.Save.FirstRunMs);
-        Assert.Equal(new[] { "miku" }, app.Engine.Snapshot().Roster.Select(r => r.CharId));
+        Assert.Equal(new[] { "hatsune_miku" }, app.Engine.Snapshot().Roster.Select(r => r.CharId));
         Assert.Equal(0, app.LastReport!.EventsReplayed);
         Assert.Equal(new[] { ("join", t0) }, home.Chronicle());
 
@@ -48,11 +48,11 @@ public sealed class FirstRunTests
         Assert.Equal("s1", opened.Sid);
         Assert.Equal(Home.Cwd, opened.Cwd);
         Assert.Equal(UnitState.Working, World.Shown(opened));
-        Assert.Equal(new Assignment("s1", "miku", t0 + World.Sec, 1, null), Assert.Single(working.Assignments));
+        Assert.Equal(new Assignment("s1", "hatsune_miku", t0 + World.Sec, 1, null), Assert.Single(working.Assignments));
 
         SessionView hummed = Assert.Single(humming.Sessions);
         Assert.Equal(UnitState.Humming, hummed.MainState);
-        Assert.Equal(new Assignment("s1", "miku", t0 + World.Sec, 1, null), Assert.Single(humming.Assignments));
+        Assert.Equal(new Assignment("s1", "hatsune_miku", t0 + World.Sec, 1, null), Assert.Single(humming.Assignments));
         Assert.Equal(new[] { ("join", t0), ("session_start", t0 + World.Sec) }, home.Chronicle());
 
         // Applied cursor (F3): the save holds the cursor of the last applied batch, at the end of the only event file.

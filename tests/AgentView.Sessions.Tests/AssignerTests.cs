@@ -17,7 +17,7 @@ public sealed class AssignerTests
 
     private static readonly AssignableChar[] Roster3 =
     {
-        new("miku", 1), new("rin", 2), new("len", 3),
+        new("hatsune_miku", 1), new("kagamine_rin", 2), new("kagamine_len", 3),
     };
 
     private static Assigner Make(IReadOnlyList<AssignableChar>? roster = null, IReadOnlyList<Favorite>? favorites = null,
@@ -29,33 +29,33 @@ public sealed class AssignerTests
     [Fact]
     public void Priority_FavoriteThenRegularThenJoinOrderThenNull()
     {
-        var regulars = new Dictionary<string, string> { [FolderKeys.CwdKey(DirA)] = "len" };
-        Assigner assigner = Make(new AssignableChar[] { new("miku", 1), new("rin", 2), new("len", 3) },
-                                 new[] { new Favorite("rin", 100) }, regulars);
+        var regulars = new Dictionary<string, string> { [FolderKeys.CwdKey(DirA)] = "kagamine_len" };
+        Assigner assigner = Make(new AssignableChar[] { new("hatsune_miku", 1), new("kagamine_rin", 2), new("kagamine_len", 3) },
+                                 new[] { new Favorite("kagamine_rin", 100) }, regulars);
 
-        Assert.Equal("rin", assigner.OnOpened("s1", DirA, T0, AssignOrigin.LiveNew).CharId);
-        Assert.Equal("len", assigner.OnOpened("s2", DirA, T0 + 1, AssignOrigin.LiveNew).CharId);
-        Assert.Equal("miku", assigner.OnOpened("s3", DirA, T0 + 2, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("kagamine_rin", assigner.OnOpened("s1", DirA, T0, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("kagamine_len", assigner.OnOpened("s2", DirA, T0 + 1, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("hatsune_miku", assigner.OnOpened("s3", DirA, T0 + 2, AssignOrigin.LiveNew).CharId);
         Assert.Null(assigner.OnOpened("s4", DirA, T0 + 3, AssignOrigin.LiveNew).CharId);
     }
 
     [Fact]
     public void Favorites_MostRecentFirst()
     {
-        Assigner assigner = Make(favorites: new[] { new Favorite("miku", 10), new Favorite("len", 30), new Favorite("rin", 20) });
+        Assigner assigner = Make(favorites: new[] { new Favorite("hatsune_miku", 10), new Favorite("kagamine_len", 30), new Favorite("kagamine_rin", 20) });
 
-        Assert.Equal("len", assigner.OnOpened("s1", DirA, T0, AssignOrigin.LiveNew).CharId);
-        Assert.Equal("rin", assigner.OnOpened("s2", DirB, T0, AssignOrigin.LiveNew).CharId);
-        Assert.Equal("miku", assigner.OnOpened("s3", DirC, T0, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("kagamine_len", assigner.OnOpened("s1", DirA, T0, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("kagamine_rin", assigner.OnOpened("s2", DirB, T0, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("hatsune_miku", assigner.OnOpened("s3", DirC, T0, AssignOrigin.LiveNew).CharId);
     }
 
     [Fact]
     public void Favorite_BeatsFolderRegular()
     {
-        var regulars = new Dictionary<string, string> { [FolderKeys.CwdKey(DirA)] = "len" };
-        Assigner assigner = Make(favorites: new[] { new Favorite("rin", 5) }, regulars: regulars);
+        var regulars = new Dictionary<string, string> { [FolderKeys.CwdKey(DirA)] = "kagamine_len" };
+        Assigner assigner = Make(favorites: new[] { new Favorite("kagamine_rin", 5) }, regulars: regulars);
 
-        Assert.Equal("rin", assigner.OnOpened("s1", DirA, T0, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("kagamine_rin", assigner.OnOpened("s1", DirA, T0, AssignOrigin.LiveNew).CharId);
     }
 
     [Fact]
@@ -63,28 +63,28 @@ public sealed class AssignerTests
     {
         var favorites = new List<Favorite>();
         Assigner assigner = Make(favorites: favorites);
-        favorites.Add(new Favorite("len", 1));
+        favorites.Add(new Favorite("kagamine_len", 1));
 
-        Assert.Equal("len", assigner.OnOpened("s1", DirA, T0, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("kagamine_len", assigner.OnOpened("s1", DirA, T0, AssignOrigin.LiveNew).CharId);
     }
 
     [Fact]
     public void Idle_ByJoinOrder_NotListOrder()
     {
-        Assigner assigner = Make(new AssignableChar[] { new("len", 3), new("rin", 2), new("miku", 1) });
+        Assigner assigner = Make(new AssignableChar[] { new("kagamine_len", 3), new("kagamine_rin", 2), new("hatsune_miku", 1) });
 
-        Assert.Equal("miku", assigner.OnOpened("s1", DirA, T0, AssignOrigin.LiveNew).CharId);
-        Assert.Equal("rin", assigner.OnOpened("s2", DirB, T0, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("hatsune_miku", assigner.OnOpened("s1", DirA, T0, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("kagamine_rin", assigner.OnOpened("s2", DirB, T0, AssignOrigin.LiveNew).CharId);
     }
 
     [Fact]
     public void SameFolder_SecondSessionSkipsHeldRegular()
     {
-        var regulars = new Dictionary<string, string> { [FolderKeys.CwdKey(DirA)] = "len" };
+        var regulars = new Dictionary<string, string> { [FolderKeys.CwdKey(DirA)] = "kagamine_len" };
         Assigner assigner = Make(regulars: regulars);
 
-        Assert.Equal("len", assigner.OnOpened("s1", DirA, T0, AssignOrigin.LiveNew).CharId);
-        Assert.Equal("miku", assigner.OnOpened("s2", DirA + @"\", T0 + 1, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("kagamine_len", assigner.OnOpened("s1", DirA, T0, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("hatsune_miku", assigner.OnOpened("s2", DirA + @"\", T0 + 1, AssignOrigin.LiveNew).CharId);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public sealed class AssignerTests
             holders.Add(assigner.OnOpened("s" + i, DirA, T0 + i, AssignOrigin.LiveNew).CharId);
         }
 
-        Assert.Equal(new[] { "miku", "rin", "len" }, holders.Where(h => h != null));
+        Assert.Equal(new[] { "hatsune_miku", "kagamine_rin", "kagamine_len" }, holders.Where(h => h != null));
         Assert.Equal(5, holders.Count(h => h == null));
     }
 
@@ -106,11 +106,11 @@ public sealed class AssignerTests
     {
         Assigner assigner = Make();
         assigner.OnOpened("s1", DirA, T0, AssignOrigin.LiveNew);
-        assigner.SetAssignable(new AssignableChar[] { new("rin", 2) });
+        assigner.SetAssignable(new AssignableChar[] { new("kagamine_rin", 2) });
 
         Assert.True(assigner.IsReal("s1", T0 + 1));
         assigner.OnClosed("s1", T0 + 2);
-        Assert.Equal("rin", assigner.OnOpened("s2", DirA, T0 + 3, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("kagamine_rin", assigner.OnOpened("s2", DirA, T0 + 3, AssignOrigin.LiveNew).CharId);
         Assert.Null(assigner.OnOpened("s3", DirB, T0 + 4, AssignOrigin.LiveNew).CharId);
     }
 
@@ -119,7 +119,7 @@ public sealed class AssignerTests
     [Fact]
     public void FillVacancies_OldestNullFirst_NewSeqAndCutAtReplacementTime()
     {
-        Assigner assigner = Make(new AssignableChar[] { new("miku", 1) });
+        Assigner assigner = Make(new AssignableChar[] { new("hatsune_miku", 1) });
         assigner.OnOpened("a", DirA, T0, AssignOrigin.LiveNew);
         Assignment b = assigner.OnOpened("b", DirB, T0 + 10, AssignOrigin.LiveNew);
         Assignment c = assigner.OnOpened("c", DirC, T0 + 20, AssignOrigin.LiveNew);
@@ -130,14 +130,14 @@ public sealed class AssignerTests
         IReadOnlyList<Assignment> filled = assigner.FillVacancies(T0 + 100);
 
         Assignment replaced = Assert.Single(filled);
-        Assert.Equal(new Assignment("b", "miku", T0 + 100, b.AssignSeq + 1, T0 + 100), replaced);
+        Assert.Equal(new Assignment("b", "hatsune_miku", T0 + 100, b.AssignSeq + 1, T0 + 100), replaced);
         Assert.False(assigner.IsReal("c", T0 + 200));
     }
 
     [Fact]
     public void FillVacancies_NoFreeCharacter_ReturnsEmpty()
     {
-        Assigner assigner = Make(new AssignableChar[] { new("miku", 1) });
+        Assigner assigner = Make(new AssignableChar[] { new("hatsune_miku", 1) });
         assigner.OnOpened("a", DirA, T0, AssignOrigin.LiveNew);
         assigner.OnOpened("b", DirB, T0, AssignOrigin.LiveNew);
 
@@ -150,10 +150,10 @@ public sealed class AssignerTests
         Assigner assigner = Make(Array.Empty<AssignableChar>());
         assigner.OnOpened("a", DirA, T0, AssignOrigin.LiveNew);
 
-        assigner.SetAssignable(new AssignableChar[] { new("rin", 2), new("miku", 1) });
+        assigner.SetAssignable(new AssignableChar[] { new("kagamine_rin", 2), new("hatsune_miku", 1) });
         IReadOnlyList<Assignment> filled = assigner.FillVacancies(T0 + 5);
 
-        Assert.Equal("miku", Assert.Single(filled).CharId);
+        Assert.Equal("hatsune_miku", Assert.Single(filled).CharId);
     }
 
     // ---- cut_at_ms by origin (K1, R5) ----
@@ -204,17 +204,17 @@ public sealed class AssignerTests
     [Fact]
     public void Resumed_KeepsStoredCharacterAndSeq_CutAtResumeTime_TA2_8()
     {
-        Assigner assigner = Make(favorites: new[] { new Favorite("len", 9) });
-        var link = new SessionLink("rin", 4, T0 - Hour, null, true, true, FolderKeys.CwdKey(DirA));
+        Assigner assigner = Make(favorites: new[] { new Favorite("kagamine_len", 9) });
+        var link = new SessionLink("kagamine_rin", 4, T0 - Hour, null, true, true, FolderKeys.CwdKey(DirA));
         assigner.RestoreLinks(new Dictionary<string, SessionLink> { ["s1"] = link });
 
         // Another session opened during catch-up cannot take the restored character.
-        Assert.Equal("len", assigner.OnOpened("s2", DirB, T0, AssignOrigin.LiveNew).CharId);
-        Assert.Equal("miku", assigner.OnOpened("s3", DirC, T0, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("kagamine_len", assigner.OnOpened("s2", DirB, T0, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("hatsune_miku", assigner.OnOpened("s3", DirC, T0, AssignOrigin.LiveNew).CharId);
 
         Assignment resumed = assigner.OnOpened("s1", DirA, T0 + 5, AssignOrigin.Resumed);
 
-        Assert.Equal(new Assignment("s1", "rin", T0 - Hour, 4, T0 + 5), resumed);
+        Assert.Equal(new Assignment("s1", "kagamine_rin", T0 - Hour, 4, T0 + 5), resumed);
         Assert.False(assigner.IsReal("s1", T0 + 4));
         Assert.True(assigner.IsReal("s1", T0 + 5));
     }
@@ -226,20 +226,20 @@ public sealed class AssignerTests
 
         Assignment a = assigner.OnOpened("s1", DirA, T0, AssignOrigin.Resumed);
 
-        Assert.Equal(new Assignment("s1", "miku", T0, 1, T0), a);
+        Assert.Equal(new Assignment("s1", "hatsune_miku", T0, 1, T0), a);
     }
 
     [Fact]
     public void RestoredLink_ClosedDuringCatchup_UpdatesRegular_AndContinuesSeq()
     {
         Assigner assigner = Make();
-        var link = new SessionLink("len", 2, T0 - Hour, null, true, false, FolderKeys.CwdKey(DirA));
+        var link = new SessionLink("kagamine_len", 2, T0 - Hour, null, true, false, FolderKeys.CwdKey(DirA));
         assigner.RestoreLinks(new Dictionary<string, SessionLink> { ["s1"] = link });
 
         Release release = assigner.OnClosed("s1", T0);
 
-        Assert.Equal(new Release("s1", "len", 2, T0, FolderKeys.CwdKey(DirA)), release);
-        Assert.Equal("len", assigner.OnOpened("s9", DirA, T0 + 1, AssignOrigin.LiveNew).CharId);
+        Assert.Equal(new Release("s1", "kagamine_len", 2, T0, FolderKeys.CwdKey(DirA)), release);
+        Assert.Equal("kagamine_len", assigner.OnOpened("s9", DirA, T0 + 1, AssignOrigin.LiveNew).CharId);
         Assert.Equal(3, assigner.OnOpened("s1", DirB, T0 + 2, AssignOrigin.LiveNew).AssignSeq);
     }
 
@@ -272,40 +272,40 @@ public sealed class AssignerTests
     public void Regular_UpdatedOnlyAtClose_WhenFinalHolderIsReal_TA2_5()
     {
         const string DirD = @"C:\work\delta";
-        var regulars = new Dictionary<string, string> { [FolderKeys.CwdKey(DirD)] = "rin" };
-        Assigner assigner = Make(new AssignableChar[] { new("miku", 1), new("rin", 2) }, regulars: regulars);
+        var regulars = new Dictionary<string, string> { [FolderKeys.CwdKey(DirD)] = "kagamine_rin" };
+        Assigner assigner = Make(new AssignableChar[] { new("hatsune_miku", 1), new("kagamine_rin", 2) }, regulars: regulars);
         assigner.OnOpened("x", DirB, T0, AssignOrigin.LiveNew);
         assigner.OnOpened("y", DirC, T0, AssignOrigin.LiveNew);
         Assert.Null(assigner.OnOpened("nullThenMiku", DirA, T0 + 1, AssignOrigin.LiveNew).CharId);
         Assert.Null(assigner.OnOpened("nullForever", DirD, T0 + 2, AssignOrigin.LiveNew).CharId);
 
         assigner.OnClosed("x", T0 + 10);
-        Assert.Equal("miku", Assert.Single(assigner.FillVacancies(T0 + 10)).CharId);
+        Assert.Equal("hatsune_miku", Assert.Single(assigner.FillVacancies(T0 + 10)).CharId);
         Release replaced = assigner.OnClosed("nullThenMiku", T0 + 20);
         Release nullEnded = assigner.OnClosed("nullForever", T0 + 21);
         assigner.OnClosed("y", T0 + 30);
 
-        Assert.Equal("miku", replaced.CharId);
+        Assert.Equal("hatsune_miku", replaced.CharId);
         Assert.Null(nullEnded.CharId);
         // Both characters are free now; the folder regulars decide.
-        Assert.Equal("miku", assigner.OnOpened("n1", DirA, T0 + 40, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("hatsune_miku", assigner.OnOpened("n1", DirA, T0 + 40, AssignOrigin.LiveNew).CharId);
         assigner.OnClosed("n1", T0 + 41);
-        Assert.Equal("rin", assigner.OnOpened("n2", DirD, T0 + 42, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("kagamine_rin", assigner.OnOpened("n2", DirD, T0 + 42, AssignOrigin.LiveNew).CharId);
     }
 
     [Fact]
     public void Regular_NotWrittenBeforeClose()
     {
-        Assigner assigner = Make(new AssignableChar[] { new("miku", 1), new("rin", 2) });
+        Assigner assigner = Make(new AssignableChar[] { new("hatsune_miku", 1), new("kagamine_rin", 2) });
         assigner.OnOpened("s1", DirA, T0, AssignOrigin.LiveNew);            // miku, open
         assigner.OnOpened("s2", DirB, T0, AssignOrigin.LiveNew);            // rin
         assigner.OnClosed("s2", T0 + 1);                                    // DirB regular = rin
 
         // DirA has no regular yet (s1 still open): a DirA session gets rin by join order, not because of a regular.
-        Assert.Equal("rin", assigner.OnOpened("s3", DirA, T0 + 2, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("kagamine_rin", assigner.OnOpened("s3", DirA, T0 + 2, AssignOrigin.LiveNew).CharId);
         assigner.OnClosed("s1", T0 + 3);                                    // DirA regular = miku
         assigner.OnClosed("s3", T0 + 4);                                    // DirA regular = rin (last close wins)
-        Assert.Equal("rin", assigner.OnOpened("s4", DirA, T0 + 5, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("kagamine_rin", assigner.OnOpened("s4", DirA, T0 + 5, AssignOrigin.LiveNew).CharId);
     }
 
     // ---- contract errors ----

@@ -15,7 +15,7 @@ public sealed class F5_RecruitTests
 {
     private static SaveModel SaveOf(long balance, int grade, int members)
     {
-        string[] order = { "miku", "rin", "len", "luka", "kaito", "meiko", "teto", "neru", "una", "adachi_rei" };
+        string[] order = { "hatsune_miku", "kagamine_rin", "kagamine_len", "megurine_luka", "kaito", "meiko", "kasane_teto", "akita_neru", "otomachi_una", "adachi_rei" };
         SaveModel save = Fx.Save(balance, order.Take(members).ToArray());
         save.Dorm.Grade = grade;
         return save;
@@ -29,7 +29,7 @@ public sealed class F5_RecruitTests
 
         Assert.Equal(1, g.Snap.DormGrade);
         Assert.True(g.E.State.Economy.CurrentGrade().CharCap >= 2);
-        Assert.True(g.Preview(CommandKinds.Recruit, target: "rin").Ok);
+        Assert.True(g.Preview(CommandKinds.Recruit, target: "kagamine_rin").Ok);
     }
 
     [Fact]
@@ -37,14 +37,14 @@ public sealed class F5_RecruitTests
     {
         using var g = new G3Rig(SaveOf(0, 1, 1));
 
-        TxResult preview = g.Preview(CommandKinds.Recruit, target: "rin");
-        TxResult cmd = g.Do(CommandKinds.Recruit, target: "rin");
+        TxResult preview = g.Preview(CommandKinds.Recruit, target: "kagamine_rin");
+        TxResult cmd = g.Do(CommandKinds.Recruit, target: "kagamine_rin");
 
         Assert.True(preview.Ok);
         Assert.Equal(0, preview.Cost);
         Assert.True(cmd.Ok);
         Assert.Equal(0, g.Save.Economy.Balance);
-        Assert.Equal(new[] { "miku", "rin" }, g.Snap.Roster.Select(r => r.CharId));
+        Assert.Equal(new[] { "hatsune_miku", "kagamine_rin" }, g.Snap.Roster.Select(r => r.CharId));
     }
 
     [Theory]
@@ -55,14 +55,14 @@ public sealed class F5_RecruitTests
     {
         // Roster before recruiting has n-1 members; grade chosen so cap >= n.
         using var short1 = new G3Rig(SaveOf(cost - 1, grade, n - 1));
-        TxResult fail = short1.Do(CommandKinds.Recruit, target: "una");
+        TxResult fail = short1.Do(CommandKinds.Recruit, target: "otomachi_una");
         Assert.False(fail.Ok);
         Assert.Equal("tx.insufficient_funds", fail.ReasonKey);
         Assert.Equal(cost - 1, short1.Save.Economy.Balance);
         Assert.Equal(n - 1, short1.Save.Roster.Count);
 
         using var exact = new G3Rig(SaveOf(cost, grade, n - 1));
-        TxResult ok = exact.Do(CommandKinds.Recruit, target: "una");
+        TxResult ok = exact.Do(CommandKinds.Recruit, target: "otomachi_una");
         Assert.True(ok.Ok);
         Assert.Equal(cost, ok.Cost);
         Assert.Equal(0, exact.Save.Economy.Balance);
@@ -106,7 +106,7 @@ public sealed class F5_RecruitTests
     {
         using var g = new G3Rig(SaveOf(100, 2, 2));
 
-        TxResult r = g.Do(CommandKinds.Recruit, target: "luka");
+        TxResult r = g.Do(CommandKinds.Recruit, target: "megurine_luka");
 
         Assert.False(r.Ok);
         Assert.Equal(100, g.Save.Economy.Balance);
@@ -115,8 +115,8 @@ public sealed class F5_RecruitTests
     }
 
     [Theory]
-    [InlineData(1, 2, "rin")]
-    [InlineData(2, 4, "luka")]
+    [InlineData(1, 2, "kagamine_rin")]
+    [InlineData(2, 4, "megurine_luka")]
     [InlineData(3, 6, null)]
     public void RosterAtDormCap_RefusedEvenWithPlentyOfFunds_PickAndGacha(int grade, int members, string? pick)
     {
@@ -137,14 +137,14 @@ public sealed class F5_RecruitTests
     {
         SaveModel save = SaveOf(3_000 + 1500 + 1500, 1, 2);
         using var g = new G3Rig(save);
-        Assert.Equal("recruit.roster_full", g.Preview(CommandKinds.Recruit, target: "luka").ReasonKey);
+        Assert.Equal("recruit.roster_full", g.Preview(CommandKinds.Recruit, target: "megurine_luka").ReasonKey);
 
         Assert.True(g.Do(CommandKinds.StartUpgrade).Ok);
         // dorm.json grade 2: upgrade_duration_min 120.
         g.Jump(2 * Fx.Hour);
 
         Assert.Equal(2, g.Snap.DormGrade);
-        Assert.True(g.Do(CommandKinds.Recruit, target: "luka").Ok);
+        Assert.True(g.Do(CommandKinds.Recruit, target: "megurine_luka").Ok);
         Assert.True(g.Do(CommandKinds.Recruit, target: "kaito").Ok);
         Assert.Equal(4, g.Save.Roster.Count);
         Assert.Equal("recruit.roster_full", g.Do(CommandKinds.Recruit, target: "meiko").ReasonKey);
@@ -156,7 +156,7 @@ public sealed class F5_RecruitTests
         using var g = new G3Rig(SaveOf(100_000, 3, 4)); // n = 5 is still a pick (pick_until_roster_size 5)
 
         Assert.Equal("recruit.pick_required", g.Do(CommandKinds.Recruit).ReasonKey);
-        Assert.Equal("recruit.invalid_pick", g.Do(CommandKinds.Recruit, target: "miku").ReasonKey);
+        Assert.Equal("recruit.invalid_pick", g.Do(CommandKinds.Recruit, target: "hatsune_miku").ReasonKey);
         Assert.Equal("recruit.invalid_pick", g.Do(CommandKinds.Recruit, target: "nobody").ReasonKey);
         Assert.Equal(4, g.Save.Roster.Count);
 
@@ -177,13 +177,13 @@ public sealed class F5_RecruitTests
     public void GachaPhase_PickIgnored_NeverAlreadyOnRoster_Reproducible(int seed)
     {
         // Sixth member: pick is ignored; the draw is one of the not-yet-rostered characters (Economy.Recruit: rng.Next).
-        string[] members = { "miku", "rin", "len", "luka", "kaito" };
+        string[] members = { "hatsune_miku", "kagamine_rin", "kagamine_len", "megurine_luka", "kaito" };
         string Run()
         {
             SaveModel save = Fx.Save(100_000, members);
             save.Dorm.Grade = 3;
             using var g = new G3Rig(save, seed: seed);
-            TxResult r = g.Do(CommandKinds.Recruit, target: "miku"); // a rostered pick must not matter in the gacha phase
+            TxResult r = g.Do(CommandKinds.Recruit, target: "hatsune_miku"); // a rostered pick must not matter in the gacha phase
             Assert.True(r.Ok);
             Assert.Equal(96_000, g.Save.Economy.Balance);
             string drawn = g.Save.Roster.Last().CharId;
@@ -201,7 +201,7 @@ public sealed class F5_RecruitTests
         var drawn = new HashSet<string>();
         for (int seed = 1; seed <= 30; seed++)
         {
-            SaveModel save = Fx.Save(100_000, "miku", "rin", "len", "luka", "kaito");
+            SaveModel save = Fx.Save(100_000, "hatsune_miku", "kagamine_rin", "kagamine_len", "megurine_luka", "kaito");
             save.Dorm.Grade = 3;
             using var g = new G3Rig(save, seed: seed);
             Assert.True(g.Do(CommandKinds.Recruit).Ok);
@@ -209,7 +209,7 @@ public sealed class F5_RecruitTests
         }
 
         Assert.True(drawn.Count >= 3, "30 seeds should reach at least 3 of the 5 candidates, got " + drawn.Count);
-        Assert.Subset(new HashSet<string> { "meiko", "teto", "neru", "una", "adachi_rei" }, drawn);
+        Assert.Subset(new HashSet<string> { "meiko", "kasane_teto", "akita_neru", "otomachi_una", "adachi_rei" }, drawn);
     }
 
     [Fact]
@@ -228,7 +228,7 @@ public sealed class F5_RecruitTests
     [Fact]
     public void Preview_IsSideEffectFree_AndCostIsTheChargeOnAcceptance()
     {
-        SaveModel save = Fx.Save(5_000, "miku", "rin", "len", "luka", "kaito");
+        SaveModel save = Fx.Save(5_000, "hatsune_miku", "kagamine_rin", "kagamine_len", "megurine_luka", "kaito");
         save.Dorm.Grade = 3;
         using var g = new G3Rig(save, seed: 4);
         string[] before = g.Save.Roster.Select(m => m.CharId).ToArray();
@@ -242,7 +242,7 @@ public sealed class F5_RecruitTests
 
         // The previews drew nothing: the real command equals the same seed run without previews.
         g.Do(CommandKinds.Recruit);
-        SaveModel save2 = Fx.Save(5_000, "miku", "rin", "len", "luka", "kaito");
+        SaveModel save2 = Fx.Save(5_000, "hatsune_miku", "kagamine_rin", "kagamine_len", "megurine_luka", "kaito");
         save2.Dorm.Grade = 3;
         using var g2 = new G3Rig(save2, seed: 4);
         g2.Do(CommandKinds.Recruit);
@@ -254,11 +254,11 @@ public sealed class F5_RecruitTests
     {
         using var g = new G3Rig(SaveOf(0, 1, 1));
 
-        g.Do(CommandKinds.Recruit, target: "rin");
+        g.Do(CommandKinds.Recruit, target: "kagamine_rin");
 
         List<System.Text.Json.JsonElement> lines = Fx.Lines(g.Rig.ChroniclePath);
         System.Text.Json.JsonElement rec = lines.Single(l => l.GetProperty("type").GetString() == "recruit");
-        Assert.Equal("rin", rec.GetProperty("char").GetString());
+        Assert.Equal("kagamine_rin", rec.GetProperty("char").GetString());
         Assert.True(g.Rig.Flusher.MarkDirtyCalls > 0);
     }
 
@@ -275,11 +275,11 @@ public sealed class F5_RecruitTests
         Assert.Null(g.Snap.Assignments.Single(a => a.Sid == "B").CharId);
         Assert.Null(g.Snap.Assignments.Single(a => a.Sid == "C").CharId);
 
-        Assert.True(g.Do(CommandKinds.Recruit, target: "rin").Ok);
+        Assert.True(g.Do(CommandKinds.Recruit, target: "kagamine_rin").Ok);
 
-        Assert.Equal("rin", g.Snap.Assignments.Single(a => a.Sid == "B").CharId);
+        Assert.Equal("kagamine_rin", g.Snap.Assignments.Single(a => a.Sid == "B").CharId);
         Assert.Null(g.Snap.Assignments.Single(a => a.Sid == "C").CharId);
-        Assert.Equal("miku", g.Snap.Assignments.Single(a => a.Sid == "A").CharId);
+        Assert.Equal("hatsune_miku", g.Snap.Assignments.Single(a => a.Sid == "A").CharId);
     }
 
     [Fact]
@@ -292,14 +292,14 @@ public sealed class F5_RecruitTests
         g.Open("C", @"C:\work\c");
 
         // Two null sessions exist but n is still 2 (free, and under cap 2).
-        TxResult p = g.Preview(CommandKinds.Recruit, target: "rin");
+        TxResult p = g.Preview(CommandKinds.Recruit, target: "kagamine_rin");
         Assert.True(p.Ok);
         Assert.Equal(0, p.Cost);
-        Assert.True(g.Do(CommandKinds.Recruit, target: "rin").Ok);
+        Assert.True(g.Do(CommandKinds.Recruit, target: "kagamine_rin").Ok);
         Assert.Equal(0, g.Save.Economy.Balance);
         Assert.Equal(2, g.E.State.Roster.ActiveCount());
         // Roster now equals the cap (2): the remaining null session does not raise it.
-        Assert.Equal("recruit.roster_full", g.Preview(CommandKinds.Recruit, target: "len").ReasonKey);
+        Assert.Equal("recruit.roster_full", g.Preview(CommandKinds.Recruit, target: "kagamine_len").ReasonKey);
     }
 
     [Fact]

@@ -24,7 +24,7 @@ UTF-8, BOM 없음, 들여쓰기 2칸, 줄바꿈 `\n`. 한글은 `\uXXXX`로 바�
 
 | 키 | 내용 |
 |---|---|
-| `save_version` | 형식 버전. 지금 3 |
+| `save_version` | 형식 버전. 지금 4 |
 | `first_run_ms`, `last_game_day`, `sim_clock_ms` | 처음 실행한 시각, 마지막 게임 날짜, 시뮬레이션 시계(F19) |
 | `onboarded` | 온보딩을 마쳤는지 |
 | `economy` | 재화, 환산하고 남은 토큰 |
@@ -60,5 +60,6 @@ UTF-8, BOM 없음, 들여쓰기 2칸, 줄바꿈 `\n`. 한글은 `\uXXXX`로 바�
 | 0 → 1 | `ingest.last_ingest_ms`를 더한다(값은 `first_run_ms`). 0은 배포된 적 없는 형식이고 단계 사슬을 시험하려고 둔 것이다 |
 | 1 → 2 | `settings.scale`을 지운다. `band_locked`, `hints_shown`, `export_desktop`을 더한다 |
 | 2 → 3 | `settings.overlay`를 지운다. `bar_scope`, `label_source`, `tooltip`을 데이터 기본값으로 더한다. 가로 띠의 위치는 버려 `band_pos`가 null이 되고(세로 띠는 기본 위치에서 시작), `band_stowed`는 false다. `tucked`와 `on_leave`를 빈 값으로 더한다. 온보딩을 마친 세이브는 온보딩 안내 카드를 이미 본 것으로 표시한다 |
+| 3 → 4 | 옛 캐릭터 id 7개를 바꾼다(`miku` → `hatsune_miku`, `rin` → `kagamine_rin`, `len` → `kagamine_len`, `luka` → `megurine_luka`, `teto` → `kasane_teto`, `neru` → `akita_neru`, `una` → `otomachi_una`). 자리는 `roster`·`favorites`·`session_links`의 `char_id`, `furniture`의 `owner_char`, `characters`·`last_big_gift_ms`·`streaks`의 키, `folder_regulars`의 값, `tucked.chars`, `on_leave`다. 표에 없는 id는 그대로 둔다. `chronicle.jsonl`은 바꾸지 않는다 |
 
-가구와 숙소(`furniture`, `dorm`)는 처음 형식 그대로다. 가구 격자 배치를 만들 때 3 → 4로 바꾼다(`planned.md`).
+가구와 숙소(`furniture`, `dorm`)는 처음 형식 그대로다. 가구 격자 배치를 만들 때 4 → 5로 바꾼다(`planned.md`).

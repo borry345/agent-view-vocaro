@@ -116,10 +116,10 @@ public sealed class TuckStateTests
         var t = new TuckState();
         t.Tuck("s1", isNullSid: true);
         SessionCard nul = Card("s1", UnitState.Working, isNull: true);
-        SessionCard real = Card("s1", UnitState.Working, charId: "rin");
+        SessionCard real = Card("s1", UnitState.Working, charId: "kagamine_rin");
         Assert.Empty(t.AutoRelease(Members(nul), Members(real)));
-        Assert.Equal(new[] { "rin" }, t.Keys.ToArray());
-        Assert.Equal(new[] { "rin" }, t.ToSave().Chars);
+        Assert.Equal(new[] { "kagamine_rin" }, t.Keys.ToArray());
+        Assert.Equal(new[] { "kagamine_rin" }, t.ToSave().Chars);
         Assert.Empty(t.ToSave().NullSids);
     }
 

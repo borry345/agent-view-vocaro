@@ -35,8 +35,8 @@ public sealed class SaveStoreTests : IDisposable
     private static SaveModel SampleModel()
     {
         var model = new SaveModel { FirstRunMs = TestSupport.FixedWallMs, Onboarded = true };
-        model.Roster.Add(new SaveRosterMember { CharId = "miku", JoinSeq = 1, JoinedAt = TestSupport.FixedWallMs, SkinId = "default" });
-        model.Characters["miku"] = new SaveCharacterState { Mood = 50, Affection = 0, Xp = 1.5 };
+        model.Roster.Add(new SaveRosterMember { CharId = "hatsune_miku", JoinSeq = 1, JoinedAt = TestSupport.FixedWallMs, SkinId = "default" });
+        model.Characters["hatsune_miku"] = new SaveCharacterState { Mood = 50, Affection = 0, Xp = 1.5 };
         model.Ingest.EventCursor = new EventCursor("events-2026-11-09.jsonl", 120, null, null);
         model.Ingest.SeenIds["msg_1"] = new SeenIdEntry(300, TestSupport.FixedWallMs);
         model.Ingest.TranscriptCursors["sid-1"] = new FileCursor(10, 20, 30);
@@ -73,7 +73,7 @@ public sealed class SaveStoreTests : IDisposable
         Assert.Equal(LoadStatus.Ok, result.Status);
         Assert.Null(result.NoticeKey);
         Assert.NotNull(result.Save);
-        Assert.Equal("miku", result.Save!.Roster.Single().CharId);
+        Assert.Equal("hatsune_miku", result.Save!.Roster.Single().CharId);
         Assert.Equal(new EventCursor("events-2026-11-09.jsonl", 120, null, null), result.Save.Ingest.EventCursor);
         Assert.Equal(new SeenIdEntry(300, TestSupport.FixedWallMs), result.Save.Ingest.SeenIds["msg_1"]);
         Assert.Equal(original, File.ReadAllBytes(BakPath));
@@ -105,7 +105,7 @@ public sealed class SaveStoreTests : IDisposable
     {
         WriteValidSave(SavePath, tree =>
         {
-            var link = new JsonObject { ["char_id"] = "miku", ["assign_seq"] = 1 };
+            var link = new JsonObject { ["char_id"] = "hatsune_miku", ["assign_seq"] = 1 };
             if (writtenAsNull)
             {
                 link["cwd_key"] = null;
@@ -185,10 +185,10 @@ public sealed class SaveStoreTests : IDisposable
         string versionBak = Path.Combine(_paths.AppDataDir, "save.v0.bak.json");
         Assert.True(File.Exists(versionBak));
         Assert.Equal(original, File.ReadAllBytes(versionBak));
-        Assert.Equal(3, result.Save!.SaveVersion);
+        Assert.Equal(4, result.Save!.SaveVersion);
         Assert.Equal(TestSupport.FixedWallMs, result.Save.Ingest.LastIngestMs);
         JsonNode written = JsonNode.Parse(File.ReadAllBytes(SavePath))!;
-        Assert.Equal(3, (int)written["save_version"]!);
+        Assert.Equal(4, (int)written["save_version"]!);
         Assert.Equal(File.ReadAllBytes(SavePath), File.ReadAllBytes(BakPath));
     }
 
@@ -211,7 +211,7 @@ public sealed class SaveStoreTests : IDisposable
                 ["char_id"] = "kiritan_legacy", ["join_seq"] = 2, ["joined_at"] = 5, ["skin_id"] = "default",
                 ["display_name"] = null, ["legacy_flag"] = 7,
             });
-            tree["characters"]!["miku"]!["xp"] = JsonNode.Parse("1.50");
+            tree["characters"]!["hatsune_miku"]!["xp"] = JsonNode.Parse("1.50");
             tree["economy"]!["bonus"] = JsonNode.Parse("1e3");
         });
 
@@ -231,7 +231,7 @@ public sealed class SaveStoreTests : IDisposable
         SaveModel model = store.Load(_paths).Save!;
 
         model.Economy.Balance = long.MaxValue;
-        model.Characters.Remove("miku");
+        model.Characters.Remove("hatsune_miku");
         model.Ingest.EventCursor = new EventCursor(null, 0, "2026-11-09", new System.Collections.Generic.Dictionary<string, long> { ["1-2.jsonl"] = 9 });
         Assert.True(store.Save(model));
 
@@ -250,7 +250,7 @@ public sealed class SaveStoreTests : IDisposable
         store.Load(_paths);
         Assert.True(store.Save(SampleModel()));
         string text = File.ReadAllText(SavePath, Encoding.UTF8);
-        Assert.StartsWith("{\n  \"save_version\": 3,\n", text, StringComparison.Ordinal);
+        Assert.StartsWith("{\n  \"save_version\": 4,\n", text, StringComparison.Ordinal);
         Assert.DoesNotContain("\r", text, StringComparison.Ordinal);
         Assert.EndsWith("}\n", text, StringComparison.Ordinal);
     }

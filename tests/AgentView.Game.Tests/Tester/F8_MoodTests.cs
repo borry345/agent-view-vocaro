@@ -38,7 +38,7 @@ public sealed class F8_MoodTests
 
         Assert.Equal(50, Fx.Data.Mood.Initial);
         Assert.Equal(new double[] { 0, 100 }, Fx.Data.Mood.Range.ToArray());
-        Assert.Equal(50, g.Char("miku").Mood, 6);
+        Assert.Equal(50, g.Char("hatsune_miku").Mood, 6);
     }
 
     [Fact]
@@ -48,14 +48,14 @@ public sealed class F8_MoodTests
         g.Open("A");
 
         g.Advance(Fx.Hour);
-        Assert.Equal(62, g.Char("miku").Mood, 6);
+        Assert.Equal(62, g.Char("hatsune_miku").Mood, 6);
 
         SaveModel nearTop = SaveWithComfort(0);
-        nearTop.Characters["miku"].Mood = 95;
+        nearTop.Characters["hatsune_miku"].Mood = 95;
         using var g2 = new G3Rig(nearTop);
         g2.Open("A");
         g2.Advance(Fx.Hour);
-        Assert.Equal(100, g2.Char("miku").Mood, 6);
+        Assert.Equal(100, g2.Char("hatsune_miku").Mood, 6);
     }
 
     [Fact]
@@ -63,13 +63,13 @@ public sealed class F8_MoodTests
     {
         using var g = new G3Rig(SaveWithComfort(0));
         g.Advance(Fx.Hour);
-        Assert.Equal(44, g.Char("miku").Mood, 6);
+        Assert.Equal(44, g.Char("hatsune_miku").Mood, 6);
 
         SaveModel nearBottom = SaveWithComfort(0);
-        nearBottom.Characters["miku"].Mood = 3;
+        nearBottom.Characters["hatsune_miku"].Mood = 3;
         using var g2 = new G3Rig(nearBottom);
         g2.Advance(Fx.Hour);
-        Assert.Equal(0, g2.Char("miku").Mood, 6);
+        Assert.Equal(0, g2.Char("hatsune_miku").Mood, 6);
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class F8_MoodTests
 
         g.Advance(Fx.Hour);
 
-        Assert.Equal(50, g.Char("miku").Mood, 6);
+        Assert.Equal(50, g.Char("hatsune_miku").Mood, 6);
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public sealed class F8_MoodTests
 
         g.Advance(Fx.Hour);
 
-        Assert.Equal(50, g.Char("miku").Mood, 6);
+        Assert.Equal(50, g.Char("hatsune_miku").Mood, 6);
     }
 
     [Fact]
@@ -104,21 +104,21 @@ public sealed class F8_MoodTests
         using var g = new G3Rig(SaveWithComfort(0));
         g.Open("A");
         g.Advance(Fx.Min);
-        double afterWork = g.Char("miku").Mood; // 50 + 0.2
+        double afterWork = g.Char("hatsune_miku").Mood; // 50 + 0.2
         g.Event("Stop", "A");
         Assert.Equal(UnitState.Humming, g.MainState("A"));
 
         g.Advance(30 * Fx.Min);
         Assert.Equal(UnitState.Humming, g.MainState("A"));
-        Assert.Equal(afterWork, g.Char("miku").Mood, 6);
+        Assert.Equal(afterWork, g.Char("hatsune_miku").Mood, 6);
 
         // timing.json humming_min = 60: past it the unit is bored ("심심해요") and the gauge falls.
         g.Advance(31 * Fx.Min);
         Assert.Equal(UnitState.Bored, g.MainState("A"));
-        double bored0 = g.Char("miku").Mood;
+        double bored0 = g.Char("hatsune_miku").Mood;
         g.Advance(Fx.Hour);
         Assert.Equal(UnitState.Bored, g.MainState("A"));
-        Assert.Equal(bored0 - 6, g.Char("miku").Mood, 5);
+        Assert.Equal(bored0 - 6, g.Char("hatsune_miku").Mood, 5);
     }
 
     [Fact]
@@ -127,11 +127,11 @@ public sealed class F8_MoodTests
         using var g = new G3Rig(SaveWithComfort(0));
         g.Open("A");
         g.Event("SessionEnd", "A");
-        double start = g.Char("miku").Mood;
+        double start = g.Char("hatsune_miku").Mood;
 
         g.Advance(Fx.Hour);
 
-        Assert.Equal(start - 6, g.Char("miku").Mood, 6);
+        Assert.Equal(start - 6, g.Char("hatsune_miku").Mood, 6);
     }
 
     [Fact]
@@ -140,11 +140,11 @@ public sealed class F8_MoodTests
         using var g = new G3Rig(SaveWithComfort(0));
         g.Open("A");
         g.Event("SessionEnd", "A");
-        Assert.Equal(53, g.Char("miku").Mood, 6);
+        Assert.Equal(53, g.Char("hatsune_miku").Mood, 6);
 
         g.Open("A");
         g.Event("SessionEnd", "A");
-        Assert.Equal(56, g.Char("miku").Mood, 6);
+        Assert.Equal(56, g.Char("hatsune_miku").Mood, 6);
     }
 
     [Theory]
@@ -157,11 +157,11 @@ public sealed class F8_MoodTests
         using var up = new G3Rig(SaveWithComfort(comfort));
         up.Open("A");
         up.Advance(Fx.Hour);
-        Assert.Equal(50 + (12 * f), up.Char("miku").Mood, 5);
+        Assert.Equal(50 + (12 * f), up.Char("hatsune_miku").Mood, 5);
 
         using var down = new G3Rig(SaveWithComfort(comfort));
         down.Advance(Fx.Hour);
-        Assert.Equal(50 - (6 / f), down.Char("miku").Mood, 5);
+        Assert.Equal(50 - (6 / f), down.Char("hatsune_miku").Mood, 5);
     }
 
     [Fact]
@@ -173,13 +173,13 @@ public sealed class F8_MoodTests
         high.Open("A");
         low.Advance(Fx.Hour);
         high.Advance(Fx.Hour);
-        Assert.True(high.Char("miku").Mood > low.Char("miku").Mood);
+        Assert.True(high.Char("hatsune_miku").Mood > low.Char("hatsune_miku").Mood);
 
         using var lowIdle = new G3Rig(SaveWithComfort(0));
         using var highIdle = new G3Rig(SaveWithComfort(100));
         lowIdle.Advance(Fx.Hour);
         highIdle.Advance(Fx.Hour);
-        Assert.True(highIdle.Char("miku").Mood > lowIdle.Char("miku").Mood);
+        Assert.True(highIdle.Char("hatsune_miku").Mood > lowIdle.Char("hatsune_miku").Mood);
     }
 
     [Theory]
@@ -196,9 +196,9 @@ public sealed class F8_MoodTests
         Assert.Equal(expected, CharacterSim.MoodBandOf(value, Fx.Data.Mood.Bands));
 
         SaveModel save = SaveWithComfort(0);
-        save.Characters["miku"].Mood = value;
+        save.Characters["hatsune_miku"].Mood = value;
         using var g = new G3Rig(save);
-        Assert.Equal(expected, g.Char("miku").MoodBand);
+        Assert.Equal(expected, g.Char("hatsune_miku").MoodBand);
     }
 
     [Fact]
@@ -212,19 +212,19 @@ public sealed class F8_MoodTests
         });
         GameData data = G3.DataWith(dir, "mood.json", json);
         SaveModel save = SaveWithComfort(0);
-        save.Characters["miku"].Mood = 25;
+        save.Characters["hatsune_miku"].Mood = 25;
 
         using var overridden = new G3Rig(save, data);
         using var defaults = new G3Rig(SaveCopyWithMood(25));
 
-        Assert.Equal(MoodBand.Mid, overridden.Char("miku").MoodBand);
-        Assert.Equal(MoodBand.Low, defaults.Char("miku").MoodBand);
+        Assert.Equal(MoodBand.Mid, overridden.Char("hatsune_miku").MoodBand);
+        Assert.Equal(MoodBand.Low, defaults.Char("hatsune_miku").MoodBand);
     }
 
     private static SaveModel SaveCopyWithMood(double mood)
     {
         SaveModel s = SaveWithComfort(0);
-        s.Characters["miku"].Mood = mood;
+        s.Characters["hatsune_miku"].Mood = mood;
         return s;
     }
 
@@ -241,9 +241,9 @@ public sealed class F8_MoodTests
         // affection.json gains.pet = 2; multiplier 0.9 / 1.0 / 1.1 by band; no g involved for actions.
         using var g = new G3Rig(SaveCopyWithMood(mood));
 
-        g.Do(CommandKinds.Pet, "miku");
+        g.Do(CommandKinds.Pet, "hatsune_miku");
 
-        Assert.Equal(expectedGain, g.Char("miku").Affection, 6);
+        Assert.Equal(expectedGain, g.Char("hatsune_miku").Affection, 6);
     }
 
     [Fact]
@@ -252,7 +252,7 @@ public sealed class F8_MoodTests
         string LineAt(double mood)
         {
             using var g = new G3Rig(SaveCopyWithMood(mood));
-            g.Do(CommandKinds.Talk, "miku");
+            g.Do(CommandKinds.Talk, "hatsune_miku");
             return g.Last!.LineKey;
         }
 
@@ -273,7 +273,7 @@ public sealed class F8_MoodTests
             g.Event("Stop", "A");
             g.Advance(10 * Fx.Sec);
             g.E.Ingest(Fx.Batch(pollStart: g.Wall));
-            return (g.Save.Economy.Balance, g.Save.Characters["miku"].Xp);
+            return (g.Save.Economy.Balance, g.Save.Characters["hatsune_miku"].Xp);
         }
 
         (long balance, double xp) low = Run(0);
@@ -287,14 +287,14 @@ public sealed class F8_MoodTests
     [Fact]
     public void PerCharacter_Independent()
     {
-        SaveModel save = SaveWithComfort(0, "miku", "rin");
+        SaveModel save = SaveWithComfort(0, "hatsune_miku", "kagamine_rin");
         using var g = new G3Rig(save);
         g.Open("A"); // assigned to miku, rin stays without a session
 
         g.Advance(Fx.Hour);
 
-        Assert.Equal(62, g.Char("miku").Mood, 6);
-        Assert.Equal(44, g.Char("rin").Mood, 6);
+        Assert.Equal(62, g.Char("hatsune_miku").Mood, 6);
+        Assert.Equal(44, g.Char("kagamine_rin").Mood, 6);
     }
 
     [Fact]
@@ -305,15 +305,15 @@ public sealed class F8_MoodTests
         save.Items["baguette"] = 5;
         using var g = new G3Rig(save);
 
-        Assert.True(g.Do(CommandKinds.Snack, "miku").Ok);
-        Assert.Equal(55, g.Char("miku").Mood, 6); // mood.json snack_gain = 5
-        Assert.True(g.Do(CommandKinds.Gift, "miku", "baguette").Ok);
-        Assert.Equal(60, g.Char("miku").Mood, 6);
+        Assert.True(g.Do(CommandKinds.Snack, "hatsune_miku").Ok);
+        Assert.Equal(55, g.Char("hatsune_miku").Mood, 6); // mood.json snack_gain = 5
+        Assert.True(g.Do(CommandKinds.Gift, "hatsune_miku", "baguette").Ok);
+        Assert.Equal(60, g.Char("hatsune_miku").Mood, 6);
 
         // The gift counted into the snack streak (2); the next snack is the 3rd = full (interactions.json snack.full_at 3).
-        Assert.True(g.Do(CommandKinds.Snack, "miku").Ok);
+        Assert.True(g.Do(CommandKinds.Snack, "hatsune_miku").Ok);
         Assert.Equal(ReactionKind.Full, g.Last!.Kind);
-        Assert.Equal(60, g.Char("miku").Mood, 6);
+        Assert.Equal(60, g.Char("hatsune_miku").Mood, 6);
         Assert.Equal(10_000 - 50, g.Save.Economy.Balance); // the full snack was not charged
     }
 
@@ -323,17 +323,17 @@ public sealed class F8_MoodTests
         using var g = new G3Rig(SaveWithComfort(0));
         g.Open("A");
         g.Advance(10 * Fx.Min);
-        double mood = g.Char("miku").Mood;
-        double aff = g.Char("miku").Affection;
-        double gValue = g.E.State.Characters.GrowthRate("miku");
+        double mood = g.Char("hatsune_miku").Mood;
+        double aff = g.Char("hatsune_miku").Affection;
+        double gValue = g.E.State.Characters.GrowthRate("hatsune_miku");
         long sim = g.Save.SimClockMs;
 
         g.Jump(Fx.Hour); // one tick over gap_threshold_sec (180): the app was not running, no simulation (1 h stays under the 180 min off-duty threshold)
 
         Assert.Equal(sim, g.Save.SimClockMs);
-        Assert.Equal(mood, g.Char("miku").Mood, 9);
-        Assert.Equal(aff, g.Char("miku").Affection, 9);
-        Assert.Equal(gValue, g.E.State.Characters.GrowthRate("miku"), 9);
+        Assert.Equal(mood, g.Char("hatsune_miku").Mood, 9);
+        Assert.Equal(aff, g.Char("hatsune_miku").Affection, 9);
+        Assert.Equal(gValue, g.E.State.Characters.GrowthRate("hatsune_miku"), 9);
     }
 
     [Fact]
@@ -342,11 +342,11 @@ public sealed class F8_MoodTests
         using var g = new G3Rig(SaveWithComfort(0));
         g.Open("A");
         g.Advance(Fx.Min);
-        double mood = g.Char("miku").Mood;
+        double mood = g.Char("hatsune_miku").Mood;
         g.E.GateClosed(g.Wall);
 
         g.Advance(30 * Fx.Min);
 
-        Assert.Equal(mood, g.Char("miku").Mood, 9);
+        Assert.Equal(mood, g.Char("hatsune_miku").Mood, 9);
     }
 }

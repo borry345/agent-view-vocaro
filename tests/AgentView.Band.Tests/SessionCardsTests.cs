@@ -60,9 +60,9 @@ public sealed class SessionCardsTests
         var closed = new[]
         {
             new ClosedSessionView("c1", "mikku", @"C:\a\b", 5000),
-            new ClosedSessionView("c2", "rin", null, 6000, ExitCause.Unplugged),
+            new ClosedSessionView("c2", "kagamine_rin", null, 6000, ExitCause.Unplugged),
         };
-        BandModel m = Model(roster: new[] { Rost("mikku"), Rost("rin", 2) }, closed: closed);
+        BandModel m = Model(roster: new[] { Rost("mikku"), Rost("kagamine_rin", 2) }, closed: closed);
         BandCards cards = Build(m);
         SessionCard c1 = cards.Visible.Single(c => c.Sid == "c1");
         SessionCard c2 = cards.Visible.Single(c => c.Sid == "c2");
@@ -86,12 +86,12 @@ public sealed class SessionCardsTests
     public void Resting_cards_only_when_everyone_and_not_orphan_not_on_leave_and_without_a_card()
     {
         BandModel m = Model(new[] { Session("s1", UnitState.Working) }, new[] { Assign("s1", "mikku") },
-                            new[] { Rost("mikku", 1), Rost("rin", 2, name: "린"), Rost("len", 3), Rost("old", 4, orphan: true), Rost("leave", 5) },
+                            new[] { Rost("mikku", 1), Rost("kagamine_rin", 2, name: "린"), Rost("kagamine_len", 3), Rost("old", 4, orphan: true), Rost("leave", 5) },
                             onLeave: new[] { "leave" });
         Assert.Single(Build(m).Visible);
         List<SessionCard> all = Build(m, Ctx(BarScope.Everyone)).Visible.ToList();
-        Assert.Equal(new[] { "mikku", "rin", "len" }, all.Select(c => c.CharId!).ToArray());
-        SessionCard rin = all.Single(c => c.CharId == "rin");
+        Assert.Equal(new[] { "mikku", "kagamine_rin", "kagamine_len" }, all.Select(c => c.CharId!).ToArray());
+        SessionCard rin = all.Single(c => c.CharId == "kagamine_rin");
         Assert.Equal(CardKind.Idle, rin.Kind);
         Assert.Null(rin.State);
         Assert.Equal("badge_idle", rin.BadgeKey);
@@ -117,7 +117,7 @@ public sealed class SessionCardsTests
     [Fact]
     public void Onboarding_exception_shows_the_first_roster_resting_card_whatever_the_scope()
     {
-        BandModel m = Model(roster: new[] { Rost("rin", 2), Rost("mikku", 1) });
+        BandModel m = Model(roster: new[] { Rost("kagamine_rin", 2), Rost("mikku", 1) });
         SessionCard c = Assert.Single(Build(m, Ctx(onboarding: true)).Visible);
         Assert.Equal("mikku", c.CharId);
         Assert.Equal(CardKind.Idle, c.Kind);

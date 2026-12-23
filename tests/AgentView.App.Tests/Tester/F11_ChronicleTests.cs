@@ -21,23 +21,23 @@ public sealed class F11_ChronicleTests
     private static string Template(string typeName) =>
         G4.Str(Fx.Defaults.Chronicle.Templates[typeName]); // chronicle.json templates -> strings.ko.json chronicle.*
 
-    private static string MikuName => G4.Str("char.miku.name");
+    private static string MikuName => G4.Str("char.hatsune_miku.name");
 
     private static IEnumerable<(ChronicleType Type, string? Char, Dictionary<string, object> Params, string Expected)> AllTypes()
     {
-        yield return (ChronicleType.Join, "miku", new(), Template("join").Replace("{char}", MikuName, StringComparison.Ordinal));
-        yield return (ChronicleType.Recruit, "miku", new(), Template("recruit").Replace("{char}", MikuName, StringComparison.Ordinal));
+        yield return (ChronicleType.Join, "hatsune_miku", new(), Template("join").Replace("{char}", MikuName, StringComparison.Ordinal));
+        yield return (ChronicleType.Recruit, "hatsune_miku", new(), Template("recruit").Replace("{char}", MikuName, StringComparison.Ordinal));
         yield return (ChronicleType.DormUpgrade, null, new() { ["grade"] = 2 }, Template("dorm_upgrade").Replace("{grade}", "2", StringComparison.Ordinal));
         yield return (ChronicleType.FurnitureBuy, null, new() { ["furniture"] = "sofa" },
                       Template("furniture_buy").Replace("{furniture}", G4.Str("furniture.sofa.name"), StringComparison.Ordinal));
-        yield return (ChronicleType.AffectionStageUp, "miku", new() { ["stage"] = 3 },
+        yield return (ChronicleType.AffectionStageUp, "hatsune_miku", new() { ["stage"] = 3 },
                       Template("affection_stage_up").Replace("{char}", MikuName, StringComparison.Ordinal).Replace("{stage}", "3", StringComparison.Ordinal));
-        yield return (ChronicleType.SessionStart, "miku", new() { [Chronicle.ParamSid] = "A" }, Template("session_start").Replace("{char}", MikuName, StringComparison.Ordinal));
-        yield return (ChronicleType.SessionEnd, "miku", new() { [Chronicle.ParamSid] = "A" }, Template("session_end").Replace("{char}", MikuName, StringComparison.Ordinal));
-        yield return (ChronicleType.FirstWait, "miku", new() { [Chronicle.ParamSid] = "A" }, Template("first_wait").Replace("{char}", MikuName, StringComparison.Ordinal));
+        yield return (ChronicleType.SessionStart, "hatsune_miku", new() { [Chronicle.ParamSid] = "A" }, Template("session_start").Replace("{char}", MikuName, StringComparison.Ordinal));
+        yield return (ChronicleType.SessionEnd, "hatsune_miku", new() { [Chronicle.ParamSid] = "A" }, Template("session_end").Replace("{char}", MikuName, StringComparison.Ordinal));
+        yield return (ChronicleType.FirstWait, "hatsune_miku", new() { [Chronicle.ParamSid] = "A" }, Template("first_wait").Replace("{char}", MikuName, StringComparison.Ordinal));
         yield return (ChronicleType.AbsenceSummary, null, new() { ["count"] = 3, ["amount"] = 42 },
                       Template("absence_summary").Replace("{count}", "3", StringComparison.Ordinal).Replace("{amount}", "42", StringComparison.Ordinal));
-        yield return (ChronicleType.Rename, "miku", new() { [Chronicle.ParamName] = "Neo", [Chronicle.ParamCharName] = "Old" },
+        yield return (ChronicleType.Rename, "hatsune_miku", new() { [Chronicle.ParamName] = "Neo", [Chronicle.ParamCharName] = "Old" },
                       Template("rename").Replace("{char}", "Old", StringComparison.Ordinal).Replace("{name}", "Neo", StringComparison.Ordinal));
     }
 
@@ -69,7 +69,7 @@ public sealed class F11_ChronicleTests
         using var dir = new TempDirectory();
         var chronicle = new Chronicle(data, G4.Save(), dir.Combine("chronicle.jsonl"));
 
-        chronicle.Record(ChronicleType.Join, G4.T0, "miku", None);
+        chronicle.Record(ChronicleType.Join, G4.T0, "hatsune_miku", None);
 
         Assert.Equal("TEMPLATE-X " + MikuName + " / " + MikuName, chronicle.Subtitles.Current);
     }
@@ -83,7 +83,7 @@ public sealed class F11_ChronicleTests
         Assert.NotEqual(paths.SavePath, paths.ChroniclePath);
         Assert.Equal("chronicle.jsonl", Path.GetFileName(paths.ChroniclePath));
         Assert.Equal("save.json", Path.GetFileName(paths.SavePath));
-        using var rig = new G4Rig(G4.Save(0, "miku"), paths: paths);
+        using var rig = new G4Rig(G4.Save(0, "hatsune_miku"), paths: paths);
         rig.Open("A", G4.T0 + G4.Sec);
         Assert.True(File.Exists(paths.ChroniclePath));
         Assert.False(File.Exists(paths.SavePath));
@@ -95,8 +95,8 @@ public sealed class F11_ChronicleTests
         using var dir = new TempDirectory();
         string path = dir.Combine("chronicle.jsonl");
         var first = new Chronicle(Fx.Defaults, G4.Save(), path);
-        first.Record(ChronicleType.Join, G4.T0, "miku", None);
-        first.Record(ChronicleType.Recruit, G4.T0 + 1, "miku", None);
+        first.Record(ChronicleType.Join, G4.T0, "hatsune_miku", None);
+        first.Record(ChronicleType.Recruit, G4.T0 + 1, "hatsune_miku", None);
         byte[] before = File.ReadAllBytes(path);
 
         var second = new Chronicle(Fx.Defaults, G4.Save(), path);
@@ -113,7 +113,7 @@ public sealed class F11_ChronicleTests
     {
         using var dir = new TempDirectory();
         Paths paths = G4.PathsIn(dir);
-        SaveModel save = G4.Save(0, "miku");
+        SaveModel save = G4.Save(0, "hatsune_miku");
         using (var rig = new G4Rig(save, paths: paths))
         {
             rig.Open("A", G4.T0 + G4.Sec);
@@ -121,8 +121,8 @@ public sealed class F11_ChronicleTests
 
         // A second Engine over the same paths: the same session_start key (sid|type|ts) is ignored when replayed.
         var chronicle = new Chronicle(Fx.Defaults, save, paths.ChroniclePath);
-        chronicle.Record(ChronicleType.SessionStart, G4.T0 + G4.Sec, "miku", new Dictionary<string, object> { [Chronicle.ParamSid] = "A" });
-        chronicle.Record(ChronicleType.SessionEnd, G4.T0 + (2 * G4.Sec), "miku", new Dictionary<string, object> { [Chronicle.ParamSid] = "A" });
+        chronicle.Record(ChronicleType.SessionStart, G4.T0 + G4.Sec, "hatsune_miku", new Dictionary<string, object> { [Chronicle.ParamSid] = "A" });
+        chronicle.Record(ChronicleType.SessionEnd, G4.T0 + (2 * G4.Sec), "hatsune_miku", new Dictionary<string, object> { [Chronicle.ParamSid] = "A" });
 
         Assert.Equal(new[] { "session_start", "session_end" }, G4.Types(paths.ChroniclePath));
         Assert.Equal(new[] { Template("session_end").Replace("{char}", MikuName, StringComparison.Ordinal) }, chronicle.Subtitles.Pending);
@@ -174,7 +174,7 @@ public sealed class F11_ChronicleTests
         Directory.CreateDirectory(path); // a directory where the file should be: open for append fails
         var chronicle = new Chronicle(Fx.Defaults, G4.Save(), path);
 
-        Exception? thrown = Record.Exception(() => chronicle.Record(ChronicleType.Join, G4.T0, "miku", None));
+        Exception? thrown = Record.Exception(() => chronicle.Record(ChronicleType.Join, G4.T0, "hatsune_miku", None));
 
         Assert.Null(thrown);
         string log = File.ReadAllText(Path.Combine(logDir.Path, "logs", AppLog.FileName));
@@ -192,10 +192,10 @@ public sealed class F11_ChronicleTests
 
         using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
-            Assert.Null(Record.Exception(() => chronicle.Record(ChronicleType.Join, G4.T0, "miku", None)));
+            Assert.Null(Record.Exception(() => chronicle.Record(ChronicleType.Join, G4.T0, "hatsune_miku", None)));
         }
 
-        chronicle.Record(ChronicleType.Recruit, G4.T0 + 1, "miku", None);
+        chronicle.Record(ChronicleType.Recruit, G4.T0 + 1, "hatsune_miku", None);
         Assert.Contains("recruit", G4.Types(path));
     }
 
@@ -208,7 +208,7 @@ public sealed class F11_ChronicleTests
 
         Chronicle? chronicle = null;
         Assert.Null(Record.Exception(() => chronicle = new Chronicle(Fx.Defaults, G4.Save(), path)));
-        chronicle!.Record(ChronicleType.Join, G4.T0, "miku", None);
+        chronicle!.Record(ChronicleType.Join, G4.T0, "hatsune_miku", None);
 
         string[] all = File.ReadAllLines(path);
         Assert.Equal(3, all.Length);
@@ -223,7 +223,7 @@ public sealed class F11_ChronicleTests
         File.WriteAllText(path, "{\"key\":\"x|join|1\"}\n{ torn line", new UTF8Encoding(false));
         var chronicle = new Chronicle(Fx.Defaults, G4.Save(), path);
 
-        chronicle.Record(ChronicleType.Join, G4.T0, "miku", None);
+        chronicle.Record(ChronicleType.Join, G4.T0, "hatsune_miku", None);
 
         string[] raw = File.ReadAllLines(path);
         Assert.Equal(3, raw.Length);
@@ -266,8 +266,8 @@ public sealed class F11_ChronicleTests
         GameData data = Fx.Defaults with { Chronicle = Fx.Defaults.Chronicle with { Subtitle = Fx.Defaults.Chronicle.Subtitle with { DisplaySec = 9 } } };
         using var dir = new TempDirectory();
         var chronicle = new Chronicle(data, G4.Save(), dir.Combine("chronicle.jsonl"));
-        chronicle.Record(ChronicleType.Join, G4.T0, "miku", None);
-        chronicle.Record(ChronicleType.Recruit, G4.T0 + 1, "miku", None);
+        chronicle.Record(ChronicleType.Join, G4.T0, "hatsune_miku", None);
+        chronicle.Record(ChronicleType.Recruit, G4.T0 + 1, "hatsune_miku", None);
         string first = chronicle.Subtitles.Current!;
 
         chronicle.Subtitles.Tick(0);
@@ -327,7 +327,7 @@ public sealed class F11_ChronicleTests
     [Fact]
     public void Eligibility_MainUnitOnly_RealCharacterOnly_ThreeKinds()
     {
-        var real = new Assignment("A", "miku", 0, 1, null);
+        var real = new Assignment("A", "hatsune_miku", 0, 1, null);
         var nul = new Assignment("A", null, 0, 1, null);
         foreach (ChangeKind kind in Enum.GetValues<ChangeKind>())
         {
@@ -342,11 +342,11 @@ public sealed class F11_ChronicleTests
     [Fact]
     public void Eligibility_RoundFlags_StartOncePerRound_EndOnlyAfterStart_FirstWaitOncePerRound()
     {
-        var a = new Assignment("A", "miku", 0, 2, null);
+        var a = new Assignment("A", "hatsune_miku", 0, 2, null);
         var opened = new SessionChange(ChangeKind.Opened, "A", null, 1);
         var closed = new SessionChange(ChangeKind.Closed, "A", null, 1);
         var wait = new SessionChange(ChangeKind.FirstWait, "A", null, 1);
-        SessionLink Link(int seq, bool start, bool firstWait, string charId = "miku") => new(charId, seq, 0, null, start, firstWait, "k");
+        SessionLink Link(int seq, bool start, bool firstWait, string charId = "hatsune_miku") => new(charId, seq, 0, null, start, firstWait, "k");
 
         Assert.True(ChronicleRules.ChronicleEligible(opened, a, null));
         Assert.True(ChronicleRules.ChronicleEligible(opened, a, Link(2, false, false)));
@@ -357,7 +357,7 @@ public sealed class F11_ChronicleTests
         Assert.False(ChronicleRules.ChronicleEligible(closed, a, Link(2, false, false)));
         Assert.True(ChronicleRules.ChronicleEligible(closed, a, Link(2, true, false)));
         Assert.False(ChronicleRules.ChronicleEligible(closed, a, Link(1, true, false))); // start belonged to an earlier round
-        Assert.False(ChronicleRules.ChronicleEligible(closed, a, Link(2, true, false, "rin"))); // link of another character
+        Assert.False(ChronicleRules.ChronicleEligible(closed, a, Link(2, true, false, "kagamine_rin"))); // link of another character
 
         Assert.True(ChronicleRules.ChronicleEligible(wait, a, null));
         Assert.True(ChronicleRules.ChronicleEligible(wait, a, Link(2, true, false)));
@@ -368,7 +368,7 @@ public sealed class F11_ChronicleTests
     [Fact]
     public void TA11_6_SubAgentStartAndStop_AreNotRecorded_OnlyTheMainSessionIs()
     {
-        using var rig = new G4Rig(G4.Save(0, "miku"));
+        using var rig = new G4Rig(G4.Save(0, "hatsune_miku"));
         rig.Engine.Tick(G4.T0, 0);
         rig.Open("A", G4.T0 + G4.Sec);
         rig.Event("SubagentStart", "A", G4.T0 + (2 * G4.Sec), aid: "sub1");
@@ -383,13 +383,13 @@ public sealed class F11_ChronicleTests
     [Fact]
     public void TA11_5_EventsOutsideTheList_AreNotRecorded_PermissionBoredAndTurnEndWriteNothing()
     {
-        using var rig = new G4Rig(G4.Save(0, "miku"));
+        using var rig = new G4Rig(G4.Save(0, "hatsune_miku"));
         rig.Engine.Tick(G4.T0, 0);
         rig.Open("A", G4.T0 + G4.Sec);
         rig.Event("Stop", "A", G4.T0 + (2 * G4.Sec));
         rig.Engine.Tick(G4.T0 + (2 * G4.Hour), 2 * G4.Hour); // humming/bored transitions over time
-        rig.Engine.Command(new Command("talk", CharId: "miku"));
-        rig.Engine.Command(new Command("favorite", CharId: "miku"));
+        rig.Engine.Command(new Command("talk", CharId: "hatsune_miku"));
+        rig.Engine.Command(new Command("favorite", CharId: "hatsune_miku"));
 
         Assert.All(rig.ChronicleTypes(), t => Assert.Contains(t, new[]
         {
@@ -402,7 +402,7 @@ public sealed class F11_ChronicleTests
     [Fact]
     public void TA11_11_NullCharacterSession_RecordsNeitherStartNorEndNorFirstWait()
     {
-        using var rig = new G4Rig(G4.Save(0, "miku"));
+        using var rig = new G4Rig(G4.Save(0, "hatsune_miku"));
         rig.Engine.Tick(G4.T0, 0);
         rig.Open("A", G4.T0 + G4.Sec);
         rig.Open("B", G4.T0 + (2 * G4.Sec), @"D:\repo\beta");
@@ -415,18 +415,18 @@ public sealed class F11_ChronicleTests
     [Fact]
     public void TA11_10_NullSessionReplacedByARealCharacter_RecordsSessionStartAtTheReplacement()
     {
-        using var rig = new G4Rig(G4.Save(100_000, "miku"));
+        using var rig = new G4Rig(G4.Save(100_000, "hatsune_miku"));
         rig.Engine.Tick(G4.T0, 0);
         rig.Open("A", G4.T0 + G4.Sec);
         rig.Open("B", G4.T0 + (2 * G4.Sec), @"D:\repo\beta");
         long at = G4.T0 + (10 * G4.Sec);
         rig.Engine.Tick(at, 10 * G4.Sec);
 
-        TxResult recruit = rig.Engine.Command(new Command("recruit", TargetId: "rin"));
+        TxResult recruit = rig.Engine.Command(new Command("recruit", TargetId: "kagamine_rin"));
 
         Assert.True(recruit.Ok);
         JsonElement start = G4.Lines(rig.ChroniclePath).Last(l => l.GetProperty("type").GetString() == "session_start");
-        Assert.Equal("rin", start.GetProperty("char").GetString());
+        Assert.Equal("kagamine_rin", start.GetProperty("char").GetString());
         Assert.Equal(at, start.GetProperty("ts").GetInt64());
         Assert.Equal(new[] { "session_start", "recruit", "session_start" }, rig.ChronicleTypes());
     }
@@ -434,7 +434,7 @@ public sealed class F11_ChronicleTests
     [Fact]
     public void TA11_12_SameSessionIdReopenedAfterClose_RecordsSessionStartAgain_AndFirstWaitAgain()
     {
-        using var rig = new G4Rig(G4.Save(0, "miku"));
+        using var rig = new G4Rig(G4.Save(0, "hatsune_miku"));
         rig.Engine.Tick(G4.T0, 0);
         rig.Open("A", G4.T0 + G4.Sec);
         rig.Event("PermissionRequest", "A", G4.T0 + (2 * G4.Sec), tool: "Bash");
@@ -450,7 +450,7 @@ public sealed class F11_ChronicleTests
     [Fact]
     public void TA11_17_FirstWait_OncePerRound_OnlyForARealCharacter()
     {
-        using var rig = new G4Rig(G4.Save(0, "miku"));
+        using var rig = new G4Rig(G4.Save(0, "hatsune_miku"));
         rig.Engine.Tick(G4.T0, 0);
         rig.Open("A", G4.T0 + G4.Sec);
         for (int i = 2; i < 8; i++)
@@ -469,10 +469,10 @@ public sealed class F11_ChronicleTests
         rig.Engine.CompleteOnboarding(G4.T0);
         rig.Engine.CompleteOnboarding(G4.T0 + 1);
         Assert.Equal(new[] { "join" }, rig.ChronicleTypes());
-        Assert.Equal(new[] { "miku" }, G4.Lines(rig.ChroniclePath).Select(l => l.GetProperty("char").GetString()));
+        Assert.Equal(new[] { "hatsune_miku" }, G4.Lines(rig.ChroniclePath).Select(l => l.GetProperty("char").GetString()));
 
         save.Economy.Balance = 100_000;
-        Assert.True(rig.Engine.Command(new Command("recruit", TargetId: "rin")).Ok);
+        Assert.True(rig.Engine.Command(new Command("recruit", TargetId: "kagamine_rin")).Ok);
 
         Assert.Equal(new[] { "join", "recruit" }, rig.ChronicleTypes());
     }
@@ -480,11 +480,11 @@ public sealed class F11_ChronicleTests
     [Fact]
     public void TA11_1_ShopPurchaseAndFavorite_RecordFurnitureBuy_FavoriteAloneRecordsNothing()
     {
-        using var rig = new G4Rig(G4.Save(5_000, "miku"));
+        using var rig = new G4Rig(G4.Save(5_000, "hatsune_miku"));
         rig.Engine.Tick(G4.T0, 0);
 
         Assert.True(rig.Engine.Command(new Command("buy_furniture", TargetId: "sofa")).Ok);
-        Assert.True(rig.Engine.Command(new Command("favorite", CharId: "miku")).Ok);
+        Assert.True(rig.Engine.Command(new Command("favorite", CharId: "hatsune_miku")).Ok);
 
         JsonElement line = Assert.Single(G4.Lines(rig.ChroniclePath));
         Assert.Equal("furniture_buy", line.GetProperty("type").GetString());
@@ -496,7 +496,7 @@ public sealed class F11_ChronicleTests
     [Fact]
     public void R12_LinesNeverContainTheFolderPathOrSessionId()
     {
-        using var rig = new G4Rig(G4.Save(0, "miku"));
+        using var rig = new G4Rig(G4.Save(0, "hatsune_miku"));
         rig.Engine.Tick(G4.T0, 0);
         rig.Open("SECRET-SID-1", G4.T0 + G4.Sec, @"C:\Users\someone\secret-project");
         rig.Event("PermissionRequest", "SECRET-SID-1", G4.T0 + (2 * G4.Sec), tool: "Bash");
@@ -514,7 +514,7 @@ public sealed class F11_ChronicleTests
     {
         using var dir = new TempDirectory();
         Paths paths = G4.PathsIn(dir);
-        SaveModel save = G4.Save(0, "miku");
+        SaveModel save = G4.Save(0, "hatsune_miku");
         var events = new G4Events();
         events.Pending.Add(G4.Ev("UserPromptSubmit", "OFF1", G4.T0 + G4.Hour, cwd: @"C:\work\alpha"));
         events.Pending.Add(G4.Ev("SessionEnd", "OFF1", G4.T0 + (2 * G4.Hour)));
@@ -534,7 +534,7 @@ public sealed class F11_ChronicleTests
     {
         using var dir = new TempDirectory();
         Paths paths = G4.PathsIn(dir);
-        SaveModel save = G4.Save(0, "miku");
+        SaveModel save = G4.Save(0, "hatsune_miku");
         using (var first = new G4Rig(save, paths: paths))
         {
             first.Engine.Tick(G4.T0, 0);

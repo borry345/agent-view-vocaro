@@ -7,22 +7,22 @@
   "groups": [
     {
       "id": "crypton",
-      "characters": [ "miku", "rin", "len", "luka", "kaito", "meiko" ],
+      "characters": [ "hatsune_miku", "kagamine_rin", "kagamine_len", "megurine_luka", "kaito", "meiko" ],
       "text": "■ 初音ミク / 鏡音リン / 鏡音レン / 巡音ルカ / KAITO / MEIKO\nこの作品はピアプロ・キャラクター・ライセンス（https://piapro.jp/license/pcl）に基づいてクリプトン・フューチャー・メディア株式会社のキャラクター「初音ミク」「鏡音リン」「鏡音レン」「巡音ルカ」「KAITO」「MEIKO」を描いたものです。\n「初音ミク」「鏡音リン」「鏡音レン」「巡音ルカ」はクリプトン・フューチャー・メディア株式会社の登録商標です。\n© Crypton Future Media, INC. www.piapro.net"
     },
     {
       "id": "neru",
-      "characters": [ "neru" ],
+      "characters": [ "akita_neru" ],
       "text": "■ 亞北ネル\nこの作品は、ピアプロ・キャラクター・ライセンス（PCL、https://piapro.jp/license/pcl/summary）に基づき、クリプトン・フューチャー・メディア株式会社のキャラクター「初音ミク」に依拠して制作されたキャラクター「亞北ネル」（作者：スミス・ヒオカ）を描いたものです。\n亞北ネル公式ガイドライン：https://akitaneru.jp/guideline"
     },
     {
       "id": "teto",
-      "characters": [ "teto" ],
+      "characters": [ "kasane_teto" ],
       "text": "■ 重音テト\n重音テト © TWINDRILL（キャラクターデザイン：線 / 音声：小山乃舞世）\nキャラクター利用規約（PCL準用）：https://kasaneteto.jp/guideline/"
     },
     {
       "id": "una",
-      "characters": [ "una" ],
+      "characters": [ "otomachi_una" ],
       "text": "■ 音街ウナ\n音街ウナ © 株式会社エム・ティー・ケー / 株式会社インターネット\nキャラクター使用に関するガイドライン：https://ssw.co.jp/products/synth_v/otomachiuna/svun_guidelines4character_use.pdf"
     },
     {

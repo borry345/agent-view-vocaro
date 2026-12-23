@@ -28,22 +28,22 @@ public sealed class F9_AffectionTests
     private static SaveModel WithMood(double mood, params string[] roster)
     {
         SaveModel s = Fx.Save(0, roster);
-        s.Characters["miku"].Mood = mood;
+        s.Characters["hatsune_miku"].Mood = mood;
         return s;
     }
 
-    private static double Aff(G3Rig g, string c = "miku") => g.Save.Characters[c].Affection;
+    private static double Aff(G3Rig g, string c = "hatsune_miku") => g.Save.Characters[c].Affection;
 
     private static void GoTo(G3Rig g, long wall) => g.Jump(wall - g.Wall);
 
     // Makes g < 1: the sim clock is 20 h past the last reset (g clamps at g_min).
-    private static void AgeG(G3Rig g, string c = "miku")
+    private static void AgeG(G3Rig g, string c = "hatsune_miku")
     {
         g.Save.SimClockMs = 20 * Fx.Hour;
         g.Save.Characters[c].GResetSimMs = 0;
     }
 
-    private static bool Reset(G3Rig g, string c = "miku") => g.Save.Characters[c].GResetSimMs == g.Save.SimClockMs;
+    private static bool Reset(G3Rig g, string c = "hatsune_miku") => g.Save.Characters[c].GResetSimMs == g.Save.SimClockMs;
 
     private static double ExpectedG(double hours) => Math.Clamp(1 - (0.35 * Math.Log(1 + hours)), 0.2, 1);
 
@@ -54,15 +54,15 @@ public sealed class F9_AffectionTests
     [Fact]
     public void Initial_IsZero_Independent_PerCharacter()
     {
-        using var g = new G3Rig(Save(0, "miku", "rin"));
+        using var g = new G3Rig(Save(0, "hatsune_miku", "kagamine_rin"));
         Assert.Equal(0, Fx.Data.Affection.Initial);
-        Assert.Equal(0, g.Char("miku").Affection, Eps);
-        Assert.Equal(0, g.Char("rin").Affection, Eps);
+        Assert.Equal(0, g.Char("hatsune_miku").Affection, Eps);
+        Assert.Equal(0, g.Char("kagamine_rin").Affection, Eps);
 
-        g.Do(CommandKinds.Pet, "rin");
+        g.Do(CommandKinds.Pet, "kagamine_rin");
 
-        Assert.Equal(0, Aff(g, "miku"), Eps);
-        Assert.Equal(2, Aff(g, "rin"), Eps);
+        Assert.Equal(0, Aff(g, "hatsune_miku"), Eps);
+        Assert.Equal(2, Aff(g, "kagamine_rin"), Eps);
     }
 
     [Fact]
@@ -85,8 +85,8 @@ public sealed class F9_AffectionTests
         foreach (double hours in new[] { 0d, 0.25, 0.5, 1, 2, 5, 8, 9, 10, 20, 1000 })
         {
             g.Save.SimClockMs = (long)(hours * Fx.Hour);
-            g.Save.Characters["miku"].GResetSimMs = 0;
-            double v = g.E.State.Characters.GrowthRate("miku");
+            g.Save.Characters["hatsune_miku"].GResetSimMs = 0;
+            double v = g.E.State.Characters.GrowthRate("hatsune_miku");
             Assert.Equal(ExpectedG(hours), v, 9);
             Assert.InRange(v, 0.2, 1);
             Assert.True(v <= previous);
@@ -94,9 +94,9 @@ public sealed class F9_AffectionTests
         }
 
         g.Save.SimClockMs = 0;
-        Assert.Equal(1, g.E.State.Characters.GrowthRate("miku"), 12);
+        Assert.Equal(1, g.E.State.Characters.GrowthRate("hatsune_miku"), 12);
         g.Save.SimClockMs = Fx.Hour;
-        Assert.Equal(1 - (0.35 * Math.Log(2)), g.E.State.Characters.GrowthRate("miku"), 9);
+        Assert.Equal(1 - (0.35 * Math.Log(2)), g.E.State.Characters.GrowthRate("hatsune_miku"), 9);
     }
 
     [Theory]
@@ -131,12 +131,12 @@ public sealed class F9_AffectionTests
     {
         using var g = new G3Rig(Save());
         AgeG(g);
-        Assert.Equal(0.2, g.E.State.Characters.GrowthRate("miku"), 9);
+        Assert.Equal(0.2, g.E.State.Characters.GrowthRate("hatsune_miku"), 9);
 
-        g.Do(CommandKinds.Pet, "miku");
+        g.Do(CommandKinds.Pet, "hatsune_miku");
 
         Assert.Equal(2, Aff(g), Eps); // not 2 x 0.2
-        Assert.Equal(1, g.E.State.Characters.GrowthRate("miku"), 12);
+        Assert.Equal(1, g.E.State.Characters.GrowthRate("hatsune_miku"), 12);
     }
 
     [Fact]
@@ -144,12 +144,12 @@ public sealed class F9_AffectionTests
     {
         using var g = new G3Rig(Save());
         g.Advance(30 * Fx.Min);
-        double gBefore = g.E.State.Characters.GrowthRate("miku");
+        double gBefore = g.E.State.Characters.GrowthRate("hatsune_miku");
         double affBefore = Aff(g);
 
         g.Jump(5 * Fx.Hour); // a gap tick: no simulation time
 
-        Assert.Equal(gBefore, g.E.State.Characters.GrowthRate("miku"), 12);
+        Assert.Equal(gBefore, g.E.State.Characters.GrowthRate("hatsune_miku"), 12);
         Assert.Equal(affBefore, Aff(g), 12);
     }
 
@@ -176,16 +176,16 @@ public sealed class F9_AffectionTests
     public void Max_StopsAtLastStageCap_FlagShown()
     {
         SaveModel save = Save();
-        save.Characters["miku"].Affection = 1999;
+        save.Characters["hatsune_miku"].Affection = 1999;
         using var g = new G3Rig(save);
 
-        g.Do(CommandKinds.Pet, "miku");
+        g.Do(CommandKinds.Pet, "hatsune_miku");
         g.Advance(10 * Fx.Min);
-        g.Do(CommandKinds.Pet, "miku");
+        g.Do(CommandKinds.Pet, "hatsune_miku");
 
         Assert.Equal(2000, Aff(g), Eps);
-        Assert.True(g.Char("miku").AffectionMax);
-        Assert.Equal(6, g.Char("miku").Stage);
+        Assert.True(g.Char("hatsune_miku").AffectionMax);
+        Assert.Equal(6, g.Char("hatsune_miku").Stage);
         Assert.Equal(2000, Fx.Data.Affection.Max);
     }
 
@@ -193,16 +193,16 @@ public sealed class F9_AffectionTests
     public void StageCrossing_RecordsChronicleStageUp_OnceWithStageNumber()
     {
         SaveModel save = Save();
-        save.Characters["miku"].Affection = 99;
+        save.Characters["hatsune_miku"].Affection = 99;
         using var g = new G3Rig(save);
 
-        g.Do(CommandKinds.Talk, "miku"); // 99 + 2 = 101 -> stage 2
+        g.Do(CommandKinds.Talk, "hatsune_miku"); // 99 + 2 = 101 -> stage 2
 
         List<JsonElement> lines = Fx.Lines(g.Rig.ChroniclePath).Where(l => l.GetProperty("type").GetString() == "affection_stage_up").ToList();
         Assert.Single(lines);
-        Assert.Equal("miku", lines[0].GetProperty("char").GetString());
+        Assert.Equal("hatsune_miku", lines[0].GetProperty("char").GetString());
         Assert.Equal(2, lines[0].GetProperty("params").GetProperty("stage").GetInt32());
-        g.Do(CommandKinds.Pet, "miku"); // still stage 2
+        g.Do(CommandKinds.Pet, "hatsune_miku"); // still stage 2
         Assert.Single(Fx.Lines(g.Rig.ChroniclePath), l => l.GetProperty("type").GetString() == "affection_stage_up");
     }
 
@@ -210,12 +210,12 @@ public sealed class F9_AffectionTests
     public void StageCrossing_ByTime_AlsoRecords()
     {
         SaveModel save = Save();
-        save.Characters["miku"].Affection = 99.99;
+        save.Characters["hatsune_miku"].Affection = 99.99;
         using var g = new G3Rig(save);
 
         g.Advance(Fx.Min);
 
-        Assert.Equal(2, g.Char("miku").Stage);
+        Assert.Equal(2, g.Char("hatsune_miku").Stage);
         Assert.Contains("affection_stage_up", g.ChronicleTypes());
     }
 
@@ -225,9 +225,9 @@ public sealed class F9_AffectionTests
         string LineAt(double affection)
         {
             SaveModel save = Save();
-            save.Characters["miku"].Affection = affection;
+            save.Characters["hatsune_miku"].Affection = affection;
             using var g = new G3Rig(save);
-            g.Do(CommandKinds.Talk, "miku");
+            g.Do(CommandKinds.Talk, "hatsune_miku");
             return g.Last!.LineKey;
         }
 
@@ -251,16 +251,16 @@ public sealed class F9_AffectionTests
         GameData data = G3.DataWith(dir, "affection.json", json);
         using var g = new G3Rig(Save(), data);
 
-        g.Do(CommandKinds.Talk, "miku");
+        g.Do(CommandKinds.Talk, "hatsune_miku");
 
         Assert.Equal(7, Aff(g), Eps);
-        Assert.Equal(1, g.Char("miku").Stage);
-        g.Save.Characters["miku"].Affection = 50;
-        Assert.Equal(2, g.Char("miku").Stage);
+        Assert.Equal(1, g.Char("hatsune_miku").Stage);
+        g.Save.Characters["hatsune_miku"].Affection = 50;
+        Assert.Equal(2, g.Char("hatsune_miku").Stage);
         // Default data: affection 50 is still stage 1.
         using var d = new G3Rig(Save());
-        d.Save.Characters["miku"].Affection = 50;
-        Assert.Equal(1, d.Char("miku").Stage);
+        d.Save.Characters["hatsune_miku"].Affection = 50;
+        Assert.Equal(1, d.Char("hatsune_miku").Stage);
     }
 
     [Fact]
@@ -273,7 +273,7 @@ public sealed class F9_AffectionTests
         Assert.DoesNotContain(kinds, k => k.Contains("photo", StringComparison.OrdinalIgnoreCase)
                                           || k.Contains("picture", StringComparison.OrdinalIgnoreCase));
         using var g = new G3Rig(Save());
-        Assert.Equal("command.unknown", g.Do("photo", "miku").ReasonKey);
+        Assert.Equal("command.unknown", g.Do("photo", "hatsune_miku").ReasonKey);
     }
 
     // ----- streak window -----
@@ -286,7 +286,7 @@ public sealed class F9_AffectionTests
         var lines = new List<string>();
         for (int i = 0; i < 8; i++)
         {
-            Assert.True(g.Do(CommandKinds.Talk, "miku").Ok);
+            Assert.True(g.Do(CommandKinds.Talk, "hatsune_miku").Ok);
             kinds.Add(g.Last!.Kind);
             lines.Add(g.Last!.LineKey);
         }
@@ -303,41 +303,41 @@ public sealed class F9_AffectionTests
     {
         using var g = new G3Rig(Save());
         long t0 = g.Wall;
-        g.Do(CommandKinds.Talk, "miku"); // window starts at t0, count 1
+        g.Do(CommandKinds.Talk, "hatsune_miku"); // window starts at t0, count 1
         GoTo(g, t0 + (9 * Fx.Min));
-        g.Do(CommandKinds.Talk, "miku"); // count 2; does not extend the window
+        g.Do(CommandKinds.Talk, "hatsune_miku"); // count 2; does not extend the window
         GoTo(g, t0 + Window - 1);
-        g.Do(CommandKinds.Talk, "miku"); // count 3 (still the old window)
+        g.Do(CommandKinds.Talk, "hatsune_miku"); // count 3 (still the old window)
         Assert.Equal(ReactionKind.Normal, g.Last!.Kind);
-        Assert.Equal(3, g.Save.Streaks["miku"]["talk"].Count);
+        Assert.Equal(3, g.Save.Streaks["hatsune_miku"]["talk"].Count);
 
         GoTo(g, t0 + Window); // exactly first action + window: counter reset, this action opens a new window
-        g.Do(CommandKinds.Talk, "miku");
-        Assert.Equal(new StreakState(t0 + Window, 1), g.Save.Streaks["miku"]["talk"]);
+        g.Do(CommandKinds.Talk, "hatsune_miku");
+        Assert.Equal(new StreakState(t0 + Window, 1), g.Save.Streaks["hatsune_miku"]["talk"]);
         for (int i = 0; i < 3; i++)
         {
-            g.Do(CommandKinds.Talk, "miku");
+            g.Do(CommandKinds.Talk, "hatsune_miku");
             Assert.Equal(ReactionKind.Normal, g.Last!.Kind);
         }
 
-        g.Do(CommandKinds.Talk, "miku"); // 5th in the new window
+        g.Do(CommandKinds.Talk, "hatsune_miku"); // 5th in the new window
         Assert.Equal(ReactionKind.Refuse, g.Last!.Kind);
     }
 
     [Fact]
     public void Streaks_PerCharacterAndPerAction()
     {
-        using var g = new G3Rig(Save(0, "miku", "rin"));
+        using var g = new G3Rig(Save(0, "hatsune_miku", "kagamine_rin"));
         for (int i = 0; i < 4; i++)
         {
-            g.Do(CommandKinds.Talk, "miku");
+            g.Do(CommandKinds.Talk, "hatsune_miku");
         }
 
-        g.Do(CommandKinds.Talk, "rin");
+        g.Do(CommandKinds.Talk, "kagamine_rin");
         Assert.Equal(ReactionKind.Normal, g.Last!.Kind); // rin has her own counter
-        g.Do(CommandKinds.Pet, "miku");
+        g.Do(CommandKinds.Pet, "hatsune_miku");
         Assert.Equal(ReactionKind.Normal, g.Last!.Kind); // pet has its own counter
-        g.Do(CommandKinds.Talk, "miku");
+        g.Do(CommandKinds.Talk, "hatsune_miku");
         Assert.Equal(ReactionKind.Refuse, g.Last!.Kind); // miku's 5th talk
     }
 
@@ -350,7 +350,7 @@ public sealed class F9_AffectionTests
         {
             for (int i = 0; i < 4; i++)
             {
-                first.Do(CommandKinds.Talk, "miku");
+                first.Do(CommandKinds.Talk, "hatsune_miku");
             }
 
             afterRestartWall = first.Wall + Window;
@@ -360,10 +360,10 @@ public sealed class F9_AffectionTests
         second.Jump(Window); // restart 10 minutes later (a gap, so no sim time)
         Assert.Equal(afterRestartWall, second.Wall);
 
-        second.Do(CommandKinds.Talk, "miku");
+        second.Do(CommandKinds.Talk, "hatsune_miku");
 
         Assert.Equal(ReactionKind.Normal, second.Last!.Kind);
-        Assert.Equal(1, save.Streaks["miku"]["talk"].Count);
+        Assert.Equal(1, save.Streaks["hatsune_miku"]["talk"].Count);
     }
 
     [Fact]
@@ -378,12 +378,12 @@ public sealed class F9_AffectionTests
         GameData data = G3.DataWith(dir, "interactions.json", json);
         using var g = new G3Rig(Save(), data);
 
-        g.Do(CommandKinds.Talk, "miku");
+        g.Do(CommandKinds.Talk, "hatsune_miku");
         Assert.Equal(ReactionKind.Normal, g.Last!.Kind);
-        g.Do(CommandKinds.Talk, "miku");
+        g.Do(CommandKinds.Talk, "hatsune_miku");
         Assert.Equal(ReactionKind.Refuse, g.Last!.Kind);
         g.Jump(Fx.Min); // window_min 1 -> new window
-        g.Do(CommandKinds.Talk, "miku");
+        g.Do(CommandKinds.Talk, "hatsune_miku");
         Assert.Equal(ReactionKind.Normal, g.Last!.Kind);
     }
 
@@ -394,17 +394,17 @@ public sealed class F9_AffectionTests
     {
         using var g = new G3Rig(Save());
         AgeG(g);
-        g.Do(CommandKinds.Talk, "miku");
+        g.Do(CommandKinds.Talk, "hatsune_miku");
         Assert.True(Reset(g));
 
         for (int i = 0; i < 3; i++)
         {
-            g.Do(CommandKinds.Talk, "miku");
+            g.Do(CommandKinds.Talk, "hatsune_miku");
         }
 
         AgeG(g);
         double before = Aff(g);
-        g.Do(CommandKinds.Talk, "miku"); // 5th: refuse
+        g.Do(CommandKinds.Talk, "hatsune_miku"); // 5th: refuse
         Assert.Equal(ReactionKind.Refuse, g.Last!.Kind);
         Assert.False(Reset(g));
         Assert.Equal(before, Aff(g), 12);
@@ -416,28 +416,28 @@ public sealed class F9_AffectionTests
         SaveModel save = Save(1_000);
         using var g = new G3Rig(save);
 
-        TxResult a = g.Do(CommandKinds.Snack, "miku");
+        TxResult a = g.Do(CommandKinds.Snack, "hatsune_miku");
         Assert.True(a.Ok);
         Assert.Equal(50, a.Cost);
         Assert.Equal(950, g.Save.Economy.Balance);
         Assert.Equal(3, Aff(g), Eps); // snack gain 3 x multiplier 1.0
-        Assert.Equal(55, g.Char("miku").Mood, Eps);
+        Assert.Equal(55, g.Char("hatsune_miku").Mood, Eps);
         Assert.Equal(ReactionKind.Normal, g.Last!.Kind);
-        g.Do(CommandKinds.Snack, "miku");
+        g.Do(CommandKinds.Snack, "hatsune_miku");
         Assert.Equal(900, g.Save.Economy.Balance);
 
         AgeG(g);
         double aff = Aff(g);
-        double mood = g.Char("miku").Mood;
-        TxResult third = g.Do(CommandKinds.Snack, "miku");
+        double mood = g.Char("hatsune_miku").Mood;
+        TxResult third = g.Do(CommandKinds.Snack, "hatsune_miku");
         Assert.True(third.Ok);
         Assert.Equal(ReactionKind.Full, g.Last!.Kind);
         Assert.Equal(900, g.Save.Economy.Balance);
         Assert.Equal(aff, Aff(g), 12);
-        Assert.Equal(mood, g.Char("miku").Mood, 12);
+        Assert.Equal(mood, g.Char("hatsune_miku").Mood, 12);
         Assert.False(Reset(g));
         // Baseline 3: the preview does not predict the reaction; it still says Ok with the cost an accepted snack would charge.
-        TxResult preview = g.Preview(CommandKinds.Snack, "miku");
+        TxResult preview = g.Preview(CommandKinds.Snack, "hatsune_miku");
         Assert.True(preview.Ok);
         Assert.Equal(50, preview.Cost);
     }
@@ -450,7 +450,7 @@ public sealed class F9_AffectionTests
         using var g = new G3Rig(save);
         AgeG(g);
 
-        g.Do(CommandKinds.Snack, "miku");
+        g.Do(CommandKinds.Snack, "hatsune_miku");
 
         Assert.Equal(3 * 1.1, Aff(g), Eps);
         Assert.True(Reset(g));
@@ -463,7 +463,7 @@ public sealed class F9_AffectionTests
     {
         using var g = new G3Rig(Save(balance));
 
-        TxResult r = g.Do(CommandKinds.Snack, "miku");
+        TxResult r = g.Do(CommandKinds.Snack, "hatsune_miku");
 
         Assert.Equal(accepted, r.Ok);
         Assert.Equal(accepted ? 0 : balance, g.Save.Economy.Balance);
@@ -471,9 +471,9 @@ public sealed class F9_AffectionTests
         if (!accepted)
         {
             Assert.Equal("tx.insufficient_funds", r.ReasonKey);
-            Assert.Equal(50, g.Char("miku").Mood, Eps);
+            Assert.Equal(50, g.Char("hatsune_miku").Mood, Eps);
             Assert.Null(g.Last);
-            Assert.False(g.Save.Streaks.ContainsKey("miku"));
+            Assert.False(g.Save.Streaks.ContainsKey("hatsune_miku"));
         }
     }
 
@@ -481,22 +481,22 @@ public sealed class F9_AffectionTests
     public void Pet_Normal_ResetsG_FifthIsSpecial_HighStageLikesAndAddsBonus()
     {
         SaveModel save = Save();
-        save.Characters["miku"].Affection = 592; // after four pets: 600 = stage 4 (pet_high_stage_min 4)
+        save.Characters["hatsune_miku"].Affection = 592; // after four pets: 600 = stage 4 (pet_high_stage_min 4)
         using var g = new G3Rig(save);
         for (int i = 0; i < 4; i++)
         {
-            g.Do(CommandKinds.Pet, "miku");
+            g.Do(CommandKinds.Pet, "hatsune_miku");
             Assert.Equal(ReactionKind.Normal, g.Last!.Kind);
         }
 
         Assert.Equal(600, Aff(g), Eps);
         AgeG(g);
-        g.Do(CommandKinds.Pet, "miku");
+        g.Do(CommandKinds.Pet, "hatsune_miku");
 
         Assert.Equal(ReactionKind.SpecialLike, g.Last!.Kind);
         Assert.Equal(607, Aff(g), Eps); // 2 + special bonus 5
         Assert.True(Reset(g));
-        g.Do(CommandKinds.Pet, "miku"); // 6th: the same special reaction repeats
+        g.Do(CommandKinds.Pet, "hatsune_miku"); // 6th: the same special reaction repeats
         Assert.Equal(ReactionKind.SpecialLike, g.Last!.Kind);
         Assert.Equal(614, Aff(g), Eps);
     }
@@ -505,21 +505,21 @@ public sealed class F9_AffectionTests
     public void Pet_LowStageSpecial_RefusesNoAffectionChangeNoGReset()
     {
         SaveModel save = Save();
-        save.Characters["miku"].Affection = 591; // after four pets: 599 = stage 3, one short of stage 4
+        save.Characters["hatsune_miku"].Affection = 591; // after four pets: 599 = stage 3, one short of stage 4
         using var g = new G3Rig(save);
         for (int i = 0; i < 4; i++)
         {
-            g.Do(CommandKinds.Pet, "miku");
+            g.Do(CommandKinds.Pet, "hatsune_miku");
         }
 
         Assert.Equal(599, Aff(g), Eps);
         AgeG(g);
-        g.Do(CommandKinds.Pet, "miku");
+        g.Do(CommandKinds.Pet, "hatsune_miku");
 
         Assert.Equal(ReactionKind.SpecialRefuse, g.Last!.Kind);
         Assert.Equal(599, Aff(g), Eps);
         Assert.False(Reset(g));
-        g.Do(CommandKinds.Pet, "miku");
+        g.Do(CommandKinds.Pet, "hatsune_miku");
         Assert.Equal(ReactionKind.SpecialRefuse, g.Last!.Kind);
         Assert.Equal(0, g.Save.Economy.Balance);
     }
@@ -542,33 +542,33 @@ public sealed class F9_AffectionTests
     [Fact]
     public void GiftFurniture_BigThenSmallWithinSixHours_ReferenceTimeOnlyOnBig_PerCharacter()
     {
-        using G3Rig g = WithFurnitureStock(Save(0, "miku", "rin"), "plant", "plant", "plant", "plant", "plant", "plant");
+        using G3Rig g = WithFurnitureStock(Save(0, "hatsune_miku", "kagamine_rin"), "plant", "plant", "plant", "plant", "plant", "plant");
         long t0 = g.Wall;
         string[] iids = g.Save.Furniture.Where(f => f.DefId == "plant").Select(f => f.Iid).ToArray();
 
-        g.Do(CommandKinds.GiftFurniture, "miku", iids[0]);
+        g.Do(CommandKinds.GiftFurniture, "hatsune_miku", iids[0]);
         Assert.Equal(30, Aff(g), Eps);
-        Assert.Equal(t0, g.Save.LastBigGiftMs["miku"]);
+        Assert.Equal(t0, g.Save.LastBigGiftMs["hatsune_miku"]);
 
         GoTo(g, t0 + Fx.Hour);
-        g.Do(CommandKinds.GiftFurniture, "miku", iids[1]);
+        g.Do(CommandKinds.GiftFurniture, "hatsune_miku", iids[1]);
         Assert.Equal(31, Aff(g), Eps); // small = 1
-        Assert.Equal(t0, g.Save.LastBigGiftMs["miku"]); // reference time not refreshed
+        Assert.Equal(t0, g.Save.LastBigGiftMs["hatsune_miku"]); // reference time not refreshed
 
-        g.Do(CommandKinds.GiftFurniture, "rin", iids[2]);
-        Assert.Equal(30, Aff(g, "rin"), Eps); // rin's limit is her own: first gift is big
-        Assert.Equal(t0 + Fx.Hour, g.Save.LastBigGiftMs["rin"]);
-        Assert.Equal(t0, g.Save.LastBigGiftMs["miku"]);
+        g.Do(CommandKinds.GiftFurniture, "kagamine_rin", iids[2]);
+        Assert.Equal(30, Aff(g, "kagamine_rin"), Eps); // rin's limit is her own: first gift is big
+        Assert.Equal(t0 + Fx.Hour, g.Save.LastBigGiftMs["kagamine_rin"]);
+        Assert.Equal(t0, g.Save.LastBigGiftMs["hatsune_miku"]);
 
         GoTo(g, t0 + (6 * Fx.Hour) - 1);
-        g.Do(CommandKinds.GiftFurniture, "miku", iids[3]);
+        g.Do(CommandKinds.GiftFurniture, "hatsune_miku", iids[3]);
         Assert.Equal(32, Aff(g), Eps); // one ms short of six hours: still small
-        Assert.Equal(t0, g.Save.LastBigGiftMs["miku"]);
+        Assert.Equal(t0, g.Save.LastBigGiftMs["hatsune_miku"]);
 
         GoTo(g, t0 + (6 * Fx.Hour));
-        g.Do(CommandKinds.GiftFurniture, "miku", iids[4]);
+        g.Do(CommandKinds.GiftFurniture, "hatsune_miku", iids[4]);
         Assert.Equal(62, Aff(g), 4); // exactly six hours: big again (the 1 ms step from the previous GoTo adds ~3e-6 of time growth)
-        Assert.Equal(t0 + (6 * Fx.Hour), g.Save.LastBigGiftMs["miku"]);
+        Assert.Equal(t0 + (6 * Fx.Hour), g.Save.LastBigGiftMs["hatsune_miku"]);
     }
 
     [Fact]
@@ -579,20 +579,20 @@ public sealed class F9_AffectionTests
         string next;
         using (G3Rig first = WithFurnitureStock(save, "plant", "plant", "plant"))
         {
-            first.Do(CommandKinds.GiftFurniture, "miku", Item(first, "plant"));
-            bigAt = first.Save.LastBigGiftMs["miku"];
+            first.Do(CommandKinds.GiftFurniture, "hatsune_miku", Item(first, "plant"));
+            bigAt = first.Save.LastBigGiftMs["hatsune_miku"];
             next = first.Save.Furniture.Last(f => f.DefId == "plant" && f.OwnerChar is null).Iid;
         }
 
         using (var second = new G3Rig(save))
         {
             second.Jump(Fx.Hour);
-            second.Do(CommandKinds.GiftFurniture, "miku", next);
+            second.Do(CommandKinds.GiftFurniture, "hatsune_miku", next);
             Assert.Equal(31, Aff(second), Eps); // limit still running after the restart
-            Assert.Equal(bigAt, second.Save.LastBigGiftMs["miku"]);
+            Assert.Equal(bigAt, second.Save.LastBigGiftMs["hatsune_miku"]);
             second.Jump(6 * Fx.Hour); // the app "was off": wall time still passes
             string third = second.Save.Furniture.Last(f => f.DefId == "plant" && f.OwnerChar is null).Iid;
-            second.Do(CommandKinds.GiftFurniture, "miku", third);
+            second.Do(CommandKinds.GiftFurniture, "hatsune_miku", third);
             Assert.Equal(61, Aff(second), Eps);
         }
     }
@@ -600,28 +600,28 @@ public sealed class F9_AffectionTests
     [Fact]
     public void GiftFurniture_OwnerMarkedAndAutoPlacedOnFreeSlotOfItsType_NoRegiftNoTransfer()
     {
-        using G3Rig g = WithFurnitureStock(Save(0, "miku", "rin"), "poster", "sofa", "plant");
+        using G3Rig g = WithFurnitureStock(Save(0, "hatsune_miku", "kagamine_rin"), "poster", "sofa", "plant");
         string poster = Item(g, "poster");
         string sofa = Item(g, "sofa");
         int comfortBefore = g.Snap.Comfort;
 
-        Assert.True(g.Do(CommandKinds.GiftFurniture, "miku", poster).Ok);
-        Assert.True(g.Do(CommandKinds.GiftFurniture, "miku", sofa).Ok);
+        Assert.True(g.Do(CommandKinds.GiftFurniture, "hatsune_miku", poster).Ok);
+        Assert.True(g.Do(CommandKinds.GiftFurniture, "hatsune_miku", sofa).Ok);
 
         FurnitureView p = g.Snap.Furniture!.Single(f => f.Iid == poster);
         FurnitureView s = g.Snap.Furniture!.Single(f => f.Iid == sofa);
-        Assert.Equal("miku", p.OwnerChar);
+        Assert.Equal("hatsune_miku", p.OwnerChar);
         Assert.Equal("wall", p.Placed!.SlotType);
         Assert.InRange(p.Placed.Index, 0, 1); // dorm.json grade 1: two wall slots
-        Assert.Equal("miku", s.OwnerChar);
+        Assert.Equal("hatsune_miku", s.OwnerChar);
         Assert.Equal("floor", s.Placed!.SlotType);
         Assert.InRange(s.Placed.Index, 0, 3);
         Assert.Equal(comfortBefore + 3 + 15, g.Snap.Comfort); // placed gifts count toward comfort
         // Already owned: cannot be gifted again to anyone, and Preview agrees.
-        Assert.Equal("gift.not_allowed", g.Do(CommandKinds.GiftFurniture, "rin", poster).ReasonKey);
-        Assert.Equal("gift.not_allowed", g.Do(CommandKinds.GiftFurniture, "miku", poster).ReasonKey);
-        Assert.False(g.Preview(CommandKinds.GiftFurniture, "rin", sofa).Ok);
-        Assert.Equal("miku", g.Snap.Furniture!.Single(f => f.Iid == poster).OwnerChar);
+        Assert.Equal("gift.not_allowed", g.Do(CommandKinds.GiftFurniture, "kagamine_rin", poster).ReasonKey);
+        Assert.Equal("gift.not_allowed", g.Do(CommandKinds.GiftFurniture, "hatsune_miku", poster).ReasonKey);
+        Assert.False(g.Preview(CommandKinds.GiftFurniture, "kagamine_rin", sofa).Ok);
+        Assert.Equal("hatsune_miku", g.Snap.Furniture!.Single(f => f.Iid == poster).OwnerChar);
     }
 
     [Fact]
@@ -635,7 +635,7 @@ public sealed class F9_AffectionTests
             g.E.State.Economy.EnsureDefaultFurniture(); // desk floor 0, bed floor 3
             g.Save.Economy.Balance = 10_000;
             g.Do(CommandKinds.BuyFurniture, target: "plant");
-            g.Do(CommandKinds.GiftFurniture, "miku", Item(g, "plant"));
+            g.Do(CommandKinds.GiftFurniture, "hatsune_miku", Item(g, "plant"));
             FurnitureView plant = g.Snap.Furniture!.Single(f => f.DefId == "plant");
             Assert.Contains(plant.Placed!.Index, new[] { 1, 2 }); // free floor slots of grade 1
             seen.Add(plant.Placed.Index);
@@ -655,14 +655,14 @@ public sealed class F9_AffectionTests
         int comfort = g.Snap.Comfort;
         string sofa = Item(g, "sofa");
 
-        TxResult r = g.Do(CommandKinds.GiftFurniture, "miku", sofa);
+        TxResult r = g.Do(CommandKinds.GiftFurniture, "hatsune_miku", sofa);
 
         Assert.True(r.Ok);
         FurnitureView v = g.Snap.Furniture!.Single(f => f.Iid == sofa);
-        Assert.Equal("miku", v.OwnerChar);
+        Assert.Equal("hatsune_miku", v.OwnerChar);
         Assert.Null(v.Placed);
         Assert.Equal(comfort, g.Snap.Comfort);
-        Assert.Equal("gift.not_allowed", g.Do(CommandKinds.GiftFurniture, "miku", sofa).ReasonKey);
+        Assert.Equal("gift.not_allowed", g.Do(CommandKinds.GiftFurniture, "hatsune_miku", sofa).ReasonKey);
     }
 
     [Fact]
@@ -674,13 +674,13 @@ public sealed class F9_AffectionTests
         string plant = Item(g, "plant");
         g.Do(CommandKinds.Place, target: plant, slot: new SlotRef("floor", 1));
 
-        Assert.Equal("gift.not_allowed", g.Do(CommandKinds.GiftFurniture, "miku", desk).ReasonKey);
-        Assert.Equal("gift.not_allowed", g.Do(CommandKinds.GiftFurniture, "miku", plant).ReasonKey); // placed in the room
-        Assert.Equal("gift.not_allowed", g.Do(CommandKinds.GiftFurniture, "miku", "f999").ReasonKey);
-        Assert.Equal("gift.not_allowed", g.Do(CommandKinds.GiftFurniture, "miku").ReasonKey);
+        Assert.Equal("gift.not_allowed", g.Do(CommandKinds.GiftFurniture, "hatsune_miku", desk).ReasonKey);
+        Assert.Equal("gift.not_allowed", g.Do(CommandKinds.GiftFurniture, "hatsune_miku", plant).ReasonKey); // placed in the room
+        Assert.Equal("gift.not_allowed", g.Do(CommandKinds.GiftFurniture, "hatsune_miku", "f999").ReasonKey);
+        Assert.Equal("gift.not_allowed", g.Do(CommandKinds.GiftFurniture, "hatsune_miku").ReasonKey);
         Assert.Equal(0, Aff(g), Eps);
         Assert.All(g.Save.Furniture, f => Assert.Null(f.OwnerChar));
-        Assert.False(g.Save.LastBigGiftMs.ContainsKey("miku"));
+        Assert.False(g.Save.LastBigGiftMs.ContainsKey("hatsune_miku"));
     }
 
     [Fact]
@@ -690,27 +690,27 @@ public sealed class F9_AffectionTests
         save.Items["baguette"] = 5;
         using var g = new G3Rig(save);
         long t0 = g.Wall;
-        g.Do(CommandKinds.Snack, "miku");
-        g.Do(CommandKinds.Snack, "miku"); // snack streak 2
+        g.Do(CommandKinds.Snack, "hatsune_miku");
+        g.Do(CommandKinds.Snack, "hatsune_miku"); // snack streak 2
         double aff = Aff(g);
-        double mood = g.Char("miku").Mood;
+        double mood = g.Char("hatsune_miku").Mood;
 
-        TxResult r = g.Do(CommandKinds.Gift, "miku", "baguette"); // the 3rd snack-type action in the window: full
+        TxResult r = g.Do(CommandKinds.Gift, "hatsune_miku", "baguette"); // the 3rd snack-type action in the window: full
 
         Assert.True(r.Ok);
         Assert.Equal(ReactionKind.Full, g.Last!.Kind);
         Assert.Equal(5, g.Snap.Items!["baguette"]); // not consumed
         Assert.Equal(aff, Aff(g), 12);
-        Assert.Equal(mood, g.Char("miku").Mood, 12);
-        Assert.False(g.Save.LastBigGiftMs.ContainsKey("miku")); // six-hour limit untouched
+        Assert.Equal(mood, g.Char("hatsune_miku").Mood, 12);
+        Assert.False(g.Save.LastBigGiftMs.ContainsKey("hatsune_miku")); // six-hour limit untouched
 
         GoTo(g, t0 + Window);
-        g.Do(CommandKinds.Gift, "miku", "baguette"); // new window: accepted, big
+        g.Do(CommandKinds.Gift, "hatsune_miku", "baguette"); // new window: accepted, big
         Assert.Equal(ReactionKind.Normal, g.Last!.Kind);
         Assert.Equal(4, g.Snap.Items!["baguette"]);
         Assert.Equal(aff + 30, Aff(g), Eps);
-        Assert.Equal(mood + 5, g.Char("miku").Mood, Eps);
-        Assert.Equal(t0 + Window, g.Save.LastBigGiftMs["miku"]);
+        Assert.Equal(mood + 5, g.Char("hatsune_miku").Mood, Eps);
+        Assert.Equal(t0 + Window, g.Save.LastBigGiftMs["hatsune_miku"]);
     }
 
     [Fact]
@@ -720,12 +720,12 @@ public sealed class F9_AffectionTests
         save.Items["negi"] = 3;
         using var g = new G3Rig(save);
         long t0 = g.Wall;
-        g.Do(CommandKinds.Gift, "miku", "negi");
+        g.Do(CommandKinds.Gift, "hatsune_miku", "negi");
         AgeG(g);
         GoTo(g, t0 + Window); // new snack window, still inside six hours
         g.Save.SimClockMs = 20 * Fx.Hour;
 
-        g.Do(CommandKinds.Gift, "miku", "negi");
+        g.Do(CommandKinds.Gift, "hatsune_miku", "negi");
 
         Assert.Equal(31, Aff(g), Eps);
         Assert.True(Reset(g));
@@ -736,8 +736,8 @@ public sealed class F9_AffectionTests
     public void GiftSnackItem_NotInStock_NotAllowed_NoStockNoGift()
     {
         using var g = new G3Rig(Save());
-        TxResult p = g.Preview(CommandKinds.Gift, "miku", "baguette");
-        TxResult r = g.Do(CommandKinds.Gift, "miku", "baguette");
+        TxResult p = g.Preview(CommandKinds.Gift, "hatsune_miku", "baguette");
+        TxResult r = g.Do(CommandKinds.Gift, "hatsune_miku", "baguette");
 
         Assert.False(p.Ok);
         Assert.Equal("gift.not_allowed", r.ReasonKey);
@@ -751,7 +751,7 @@ public sealed class F9_AffectionTests
         using var dir = new TempDirectory();
         string json = G3.Edited("items.json", n =>
         {
-            n["snack_exceptions"]!.AsArray().Add(System.Text.Json.Nodes.JsonNode.Parse("{\"char_id\":\"miku\",\"item_id\":\"negi\"}"));
+            n["snack_exceptions"]!.AsArray().Add(System.Text.Json.Nodes.JsonNode.Parse("{\"char_id\":\"hatsune_miku\",\"item_id\":\"negi\"}"));
         });
         GameData data = G3.DataWith(dir, "items.json", json);
         SaveModel save = Save();
@@ -761,16 +761,16 @@ public sealed class F9_AffectionTests
 
         for (int i = 0; i < 6; i++)
         {
-            g.Do(CommandKinds.Gift, "miku", "negi");
+            g.Do(CommandKinds.Gift, "hatsune_miku", "negi");
             Assert.Equal(ReactionKind.Like, g.Last!.Kind);
         }
 
         Assert.Equal(4, g.Snap.Items!["negi"]); // eaten every time
-        Assert.False(g.Save.Streaks.TryGetValue("miku", out Dictionary<string, StreakState>? s) && s.ContainsKey("snack"));
+        Assert.False(g.Save.Streaks.TryGetValue("hatsune_miku", out Dictionary<string, StreakState>? s) && s.ContainsKey("snack"));
         // The exception does not leak to other items: three baguettes in the window end in full.
-        g.Do(CommandKinds.Gift, "miku", "baguette");
-        g.Do(CommandKinds.Gift, "miku", "baguette");
-        g.Do(CommandKinds.Gift, "miku", "baguette");
+        g.Do(CommandKinds.Gift, "hatsune_miku", "baguette");
+        g.Do(CommandKinds.Gift, "hatsune_miku", "baguette");
+        g.Do(CommandKinds.Gift, "hatsune_miku", "baguette");
         Assert.Equal(ReactionKind.Full, g.Last!.Kind);
         Assert.Equal(8, g.Snap.Items!["baguette"]);
     }
@@ -827,7 +827,7 @@ public sealed class F9_AffectionTests
         g.Do(CommandKinds.Cheer, target: main);
         Assert.Equal(ReactionKind.Normal, g.Last!.Kind);
         double aff = Aff(g);
-        g.Save.Characters["miku"].GResetSimMs = 0;
+        g.Save.Characters["hatsune_miku"].GResetSimMs = 0;
         GoTo(g, t0 + (60 * Fx.Sec) - 1);
         aff = Aff(g); // time growth of the 59.999 s step is not part of the cheer
         TxResult inside = g.Do(CommandKinds.Cheer, target: main);
@@ -916,18 +916,18 @@ public sealed class F9_AffectionTests
     {
         using var g = new G3Rig(Save());
 
-        TxResult r = g.Do(CommandKinds.Rename, "miku", text: name);
+        TxResult r = g.Do(CommandKinds.Rename, "hatsune_miku", text: name);
 
         Assert.Equal(accepted, r.Ok);
         if (accepted)
         {
-            Assert.Equal(name, g.Char("miku").DisplayName);
+            Assert.Equal(name, g.Char("hatsune_miku").DisplayName);
         }
         else
         {
             Assert.NotNull(r.ReasonKey);
             Assert.StartsWith("rename.error.", r.ReasonKey, StringComparison.Ordinal);
-            Assert.Equal(Fx.Str("char.miku.name"), g.Char("miku").DisplayName);
+            Assert.Equal(Fx.Str("char.hatsune_miku.name"), g.Char("hatsune_miku").DisplayName);
             Assert.DoesNotContain("rename", g.ChronicleTypes());
         }
     }
@@ -935,23 +935,23 @@ public sealed class F9_AffectionTests
     [Fact]
     public void Rename_DuplicateNameAllowed_ChronicleRecorded_NoStreak_NoGReset_NoAffection()
     {
-        using var g = new G3Rig(Save(0, "miku", "rin"));
+        using var g = new G3Rig(Save(0, "hatsune_miku", "kagamine_rin"));
         AgeG(g);
-        string rinName = g.Char("rin").DisplayName;
+        string rinName = g.Char("kagamine_rin").DisplayName;
 
         for (int i = 0; i < 12; i++)
         {
-            Assert.True(g.Do(CommandKinds.Rename, "miku", text: rinName).Ok); // same name as another character
+            Assert.True(g.Do(CommandKinds.Rename, "hatsune_miku", text: rinName).Ok); // same name as another character
             g.Advance(Fx.Sec); // chronicle ignores an exact duplicate of "char|type|ts"
         }
 
-        Assert.Equal(rinName, g.Char("miku").DisplayName);
+        Assert.Equal(rinName, g.Char("hatsune_miku").DisplayName);
         Assert.Equal(12, g.ChronicleTypes().Count(t => t == "rename"));
         Assert.False(Reset(g));
         Assert.Equal(12 * 10 * 0.2 / 3600, Aff(g), 6); // only 12 s of time growth at g = 0.2 (aged above), no rename gain
-        Assert.False(g.Save.Streaks.ContainsKey("miku"));
+        Assert.False(g.Save.Streaks.ContainsKey("hatsune_miku"));
         Assert.Null(g.Last); // no reaction at all
-        Assert.Equal("miku", g.Snap.Roster.First().CharId);
+        Assert.Equal("hatsune_miku", g.Snap.Roster.First().CharId);
     }
 
     [Fact]
@@ -960,11 +960,11 @@ public sealed class F9_AffectionTests
         SaveModel save = Save();
         using (var first = new G3Rig(save))
         {
-            first.Do(CommandKinds.Rename, "miku", text: "하치");
+            first.Do(CommandKinds.Rename, "hatsune_miku", text: "하치");
         }
 
         using var second = new G3Rig(save);
-        Assert.Equal("하치", second.Char("miku").DisplayName);
+        Assert.Equal("하치", second.Char("hatsune_miku").DisplayName);
         Assert.Equal("하치", save.Roster.Single().DisplayName);
     }
 
@@ -976,8 +976,8 @@ public sealed class F9_AffectionTests
         GameData data = G3.DataWith(dir, "interactions.json", json);
         using var g = new G3Rig(Save(), data);
 
-        Assert.True(g.Do(CommandKinds.Rename, "miku", text: "abc").Ok);
-        Assert.False(g.Do(CommandKinds.Rename, "miku", text: "abcd").Ok);
+        Assert.True(g.Do(CommandKinds.Rename, "hatsune_miku", text: "abc").Ok);
+        Assert.False(g.Do(CommandKinds.Rename, "hatsune_miku", text: "abcd").Ok);
     }
 
     // ----- favorite -----
@@ -985,7 +985,7 @@ public sealed class F9_AffectionTests
     [Fact]
     public void Favorite_Toggles_MultipleAllowed_MostRecentFirst_NoCostNoStreakNoAffectionNoReset()
     {
-        using var g = new G3Rig(Save(77, "miku", "rin", "len"));
+        using var g = new G3Rig(Save(77, "hatsune_miku", "kagamine_rin", "kagamine_len"));
         AgeG(g);
 
         void Fav(string c)
@@ -997,69 +997,69 @@ public sealed class F9_AffectionTests
             Assert.Equal(77, g.Save.Economy.Balance);
         }
 
-        Fav("miku");
+        Fav("hatsune_miku");
         g.Advance(Fx.Sec);
-        Fav("rin");
-        Assert.Equal(new[] { "rin", "miku" }, g.Snap.FavoriteOrder);
-        Fav("rin"); // off
-        Assert.Equal(new[] { "miku" }, g.Snap.FavoriteOrder);
+        Fav("kagamine_rin");
+        Assert.Equal(new[] { "kagamine_rin", "hatsune_miku" }, g.Snap.FavoriteOrder);
+        Fav("kagamine_rin"); // off
+        Assert.Equal(new[] { "hatsune_miku" }, g.Snap.FavoriteOrder);
         for (int i = 0; i < 10; i++)
         {
-            Fav("len"); // no streak limit: toggles on and off, ten times
+            Fav("kagamine_len"); // no streak limit: toggles on and off, ten times
         }
 
-        Assert.Equal(new[] { "miku" }, g.Snap.FavoriteOrder);
+        Assert.Equal(new[] { "hatsune_miku" }, g.Snap.FavoriteOrder);
         Assert.Null(g.Last);
-        Assert.False(g.Save.Streaks.ContainsKey("miku"));
+        Assert.False(g.Save.Streaks.ContainsKey("hatsune_miku"));
     }
 
     [Fact]
     public void Favorite_SurvivesRestart_WithOrder()
     {
-        SaveModel save = Save(0, "miku", "rin");
+        SaveModel save = Save(0, "hatsune_miku", "kagamine_rin");
         using (var first = new G3Rig(save))
         {
-            first.Do(CommandKinds.Favorite, "miku");
+            first.Do(CommandKinds.Favorite, "hatsune_miku");
             first.Advance(Fx.Sec);
-            first.Do(CommandKinds.Favorite, "rin");
+            first.Do(CommandKinds.Favorite, "kagamine_rin");
         }
 
         using var second = new G3Rig(save);
-        Assert.Equal(new[] { "rin", "miku" }, second.Snap.FavoriteOrder);
+        Assert.Equal(new[] { "kagamine_rin", "hatsune_miku" }, second.Snap.FavoriteOrder);
     }
 
     [Fact]
     public void Favorite_IsCalledBeforeFolderRegular_OnNewSessionAssignment()
     {
         const string Cwd = @"C:\work\alpha";
-        using var g = new G3Rig(Save(0, "miku", "rin"));
+        using var g = new G3Rig(Save(0, "hatsune_miku", "kagamine_rin"));
         g.Open("A", Cwd);
         g.Event("SessionEnd", "A");
         g.Open("B", Cwd);
-        Assert.Equal("miku", g.Snap.Assignments.Single(a => a.Sid == "B").CharId); // regular of the folder
+        Assert.Equal("hatsune_miku", g.Snap.Assignments.Single(a => a.Sid == "B").CharId); // regular of the folder
         g.Event("SessionEnd", "B");
 
-        g.Do(CommandKinds.Favorite, "rin");
+        g.Do(CommandKinds.Favorite, "kagamine_rin");
         g.Open("C", Cwd);
 
-        Assert.Equal("rin", g.Snap.Assignments.Single(a => a.Sid == "C").CharId);
+        Assert.Equal("kagamine_rin", g.Snap.Assignments.Single(a => a.Sid == "C").CharId);
     }
 
     [Fact]
     public void Favorite_FirstSlotOnlyWhenMostRecentFavoritesMainUnitIsWorkingOrHumming()
     {
         // BodyLayout (F13) over a real Snapshot: zone 1 is the most recent favorite's desk, and only while it works or hums.
-        SaveModel save = Save(0, "miku", "rin", "len");
+        SaveModel save = Save(0, "hatsune_miku", "kagamine_rin", "kagamine_len");
         using var g = new G3Rig(save);
         g.E.State.Economy.EnsureDefaultFurniture();
-        g.Do(CommandKinds.Favorite, "miku");
+        g.Do(CommandKinds.Favorite, "hatsune_miku");
         g.Advance(Fx.Sec);
-        g.Do(CommandKinds.Favorite, "rin"); // rin is the most recent
+        g.Do(CommandKinds.Favorite, "kagamine_rin"); // rin is the most recent
         g.Open("A", @"C:\work\a"); // the most recent favorite (rin) is called first (F2)
         g.Open("B", @"C:\work\b"); // then the older favorite
         g.Open("C", @"C:\work\c");
-        Assert.Equal("rin", g.Snap.Assignments.Single(a => a.Sid == "A").CharId);
-        Assert.Equal("miku", g.Snap.Assignments.Single(a => a.Sid == "B").CharId);
+        Assert.Equal("kagamine_rin", g.Snap.Assignments.Single(a => a.Sid == "A").CharId);
+        Assert.Equal("hatsune_miku", g.Snap.Assignments.Single(a => a.Sid == "B").CharId);
 
         int ZoneOf(string charId)
         {
@@ -1069,11 +1069,11 @@ public sealed class F9_AffectionTests
             return bodies.Single(b => b.OverflowCount == 0 && b.CharId == charId && b.Aid is null).Zone;
         }
 
-        Assert.Equal(1, ZoneOf("rin")); // working
-        Assert.NotEqual(1, ZoneOf("miku")); // the older favorite works too but only the most recent one holds the first slot
+        Assert.Equal(1, ZoneOf("kagamine_rin")); // working
+        Assert.NotEqual(1, ZoneOf("hatsune_miku")); // the older favorite works too but only the most recent one holds the first slot
         g.Event("Stop", "A"); // rin hums: still first
-        Assert.Equal(1, ZoneOf("rin"));
+        Assert.Equal(1, ZoneOf("kagamine_rin"));
         g.Event("PermissionRequest", "A", tool: "Bash"); // rin waits on a permission: she loses the first slot
-        Assert.NotEqual(1, ZoneOf("rin"));
+        Assert.NotEqual(1, ZoneOf("kagamine_rin"));
     }
 }

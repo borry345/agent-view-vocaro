@@ -35,7 +35,7 @@ public sealed class F18_OffTests
             app.Tick(last);
         }
 
-        SaveCharacterState before = Snapshot(app.Save.Characters["miku"]);
+        SaveCharacterState before = Snapshot(app.Save.Characters["hatsune_miku"]);
         long simBefore = app.Save.SimClockMs;
         Assert.True(simBefore > 0, "control: the running app advances the simulation clock");
         Assert.NotEqual(50, before.Mood);
@@ -44,7 +44,7 @@ public sealed class F18_OffTests
         // Off for five hours, then back.
         long now = last + (5 * World.Hour);
         World second = G2Kit.SaveAndRestart(app, now);
-        SaveCharacterState after = second.Save.Characters["miku"];
+        SaveCharacterState after = second.Save.Characters["hatsune_miku"];
         Assert.Equal(simBefore, second.Save.SimClockMs);
         Assert.Equal(before.Mood, after.Mood);
         Assert.Equal(before.Affection, after.Affection);
@@ -82,7 +82,7 @@ public sealed class F18_OffTests
         World fourth = G2Kit.SaveAndRestart(third, t0 + (40 * World.Min));
         Assert.Equal(0, fourth.LastReport!.CurrencyCredited);
         Assert.Equal(5, fourth.Engine.Snapshot().Balance);
-        Assert.Equal(0, fourth.Save.Characters["miku"].Xp);
+        Assert.Equal(0, fourth.Save.Characters["hatsune_miku"].Xp);
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public sealed class F18_OffTests
         Assert.Equal(1, report.CurrencyCredited);
         Assert.Equal(1, report.AbsenceSessionCount);
         Assert.Equal(1, second.Engine.Snapshot().Balance);
-        Assert.Equal(0, second.Save.Characters["miku"].Xp);
+        Assert.Equal(0, second.Save.Characters["hatsune_miku"].Xp);
         Assert.Empty(second.Save.FolderRegulars);
         Assert.Equal(new[] { "join", "absence_summary" }, home.ChronicleTypes());
         JsonElement line = G2Kit.RawChronicle(home)[1];
@@ -120,13 +120,13 @@ public sealed class F18_OffTests
         home.AppendEvent("UserPromptSubmit", "s1", t0 + World.Sec);
         home.AppendEvent("PostToolUse", "s1", t0 + (2 * World.Sec), tool: "Bash");
         app.Pump(t0 + (3 * World.Sec));
-        double xp0 = app.Save.Characters["miku"].Xp;
+        double xp0 = app.Save.Characters["hatsune_miku"].Xp;
 
         home.AppendAssistant("s1", "m1", t0 + (11 * World.Min), 30_000);
         long now = t0 + (20 * World.Min);
         World second = G2Kit.SaveAndRestart(app, now);
         Assert.Equal(3, second.LastReport!.CurrencyCredited);
-        Assert.Equal(xp0, second.Save.Characters["miku"].Xp);
+        Assert.Equal(xp0, second.Save.Characters["hatsune_miku"].Xp);
 
         // A message after the assignment time earns xp once the turn settles.
         home.AppendEvent("PostToolUse", "s1", now + World.Sec, tool: "Bash");
@@ -135,7 +135,7 @@ public sealed class F18_OffTests
         second.Pump(now + (6 * World.Sec));
         second.Tick(now + (30 * World.Sec));
 
-        Assert.True(second.Save.Characters["miku"].Xp > xp0, "the message after the assignment earned no xp");
+        Assert.True(second.Save.Characters["hatsune_miku"].Xp > xp0, "the message after the assignment earned no xp");
         Assert.Equal(1, home.ChronicleTypes().Count(t => t == "session_start"));
     }
 
@@ -148,7 +148,7 @@ public sealed class F18_OffTests
         home.AppendEvent("UserPromptSubmit", "s1", t0 + World.Sec);
         home.AppendEvent("UserPromptSubmit", "s2", t0 + (2 * World.Sec));
         app.Pump(t0 + (3 * World.Sec));
-        Assert.Single(app.Engine.Snapshot().Assignments, a => a.Sid == "s1" && a.CharId == "miku");
+        Assert.Single(app.Engine.Snapshot().Assignments, a => a.Sid == "s1" && a.CharId == "hatsune_miku");
         Assert.Single(app.Engine.Snapshot().Assignments, a => a.Sid == "s2" && a.CharId is null);
         Assert.Single(app.Save.NullSessions, n => n.Sid == "s2");
 
@@ -158,7 +158,7 @@ public sealed class F18_OffTests
 
         Assert.Equal(3, second.LastReport!.CurrencyCredited);
         Assert.Equal(3, second.Engine.Snapshot().Balance);
-        Assert.Equal(0, second.Save.Characters["miku"].Xp);
+        Assert.Equal(0, second.Save.Characters["hatsune_miku"].Xp);
         Assert.Single(second.Save.NullSessions, n => n.Sid == "s2");
     }
 
@@ -226,7 +226,7 @@ public sealed class F18_OffTests
         World second = G2Kit.SaveAndRestart(app, t0 + World.Hour);
         Assert.Equal(0, second.LastReport!.CurrencyCredited);
         Assert.Equal(0, second.Engine.Snapshot().Balance);
-        Assert.Equal(0, second.Save.Characters["miku"].Xp);
+        Assert.Equal(0, second.Save.Characters["hatsune_miku"].Xp);
         Assert.Empty(second.Save.FolderRegulars);
         Assert.Equal(new[] { "join" }, home.ChronicleTypes());
 
@@ -263,7 +263,7 @@ public sealed class F18_OffTests
 
         Assert.Equal(4, report.CurrencyCredited);
         Assert.Equal(1, report.AbsenceSessionCount);
-        Assert.Equal(0, app.Save.Characters["miku"].Xp);
+        Assert.Equal(0, app.Save.Characters["hatsune_miku"].Xp);
         Assert.Empty(app.Save.FolderRegulars);
         Assert.Equal(1, home.ChronicleTypes().Count(t => t == "absence_summary"));
         Assert.DoesNotContain(home.Chronicle(), l => l.Type == "session_end" && l.Ts == c + (6 * World.Min));
@@ -349,7 +349,7 @@ public sealed class F18_OffTests
         Assert.Null(app.Save.GateClosedAt);
         BandModel model = app.Engine.Snapshot();
         Assert.Equal(UnitState.Humming, World.Shown(Assert.Single(model.Sessions)));
-        Assert.Equal(("s1", "miku", 1), (model.Assignments[0].Sid, model.Assignments[0].CharId, model.Assignments[0].AssignSeq));
+        Assert.Equal(("s1", "hatsune_miku", 1), (model.Assignments[0].Sid, model.Assignments[0].CharId, model.Assignments[0].AssignSeq));
         Assert.Equal(1, home.ChronicleTypes().Count(t => t == "session_start"));
 
         // The worker is created only now: its "last sent" cursor is the one the catch-up left, so it sends nothing until

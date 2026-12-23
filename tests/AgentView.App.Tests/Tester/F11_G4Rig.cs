@@ -33,7 +33,7 @@ internal static class G4
         var save = new SaveModel { FirstRunMs = T0, LastGameDay = 1, Onboarded = true };
         save.Economy.Balance = balance;
         int seq = 1;
-        foreach (string id in roster.Length == 0 ? new[] { "miku" } : roster)
+        foreach (string id in roster.Length == 0 ? new[] { "hatsune_miku" } : roster)
         {
             save.Roster.Add(new SaveRosterMember { CharId = id, JoinSeq = seq++, JoinedAt = T0, SkinId = "default" });
             save.Characters[id] = new SaveCharacterState { Mood = 50, Affection = 0, GResetSimMs = 0, Xp = 0 };

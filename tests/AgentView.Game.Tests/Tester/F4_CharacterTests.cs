@@ -15,7 +15,7 @@ namespace AgentView.Game.Tests.Tester;
 public sealed class F4_CharacterTests
 {
     private static readonly string[] Pool =
-        { "miku", "rin", "len", "luka", "kaito", "meiko", "teto", "neru", "una", "adachi_rei" };
+        { "hatsune_miku", "kagamine_rin", "kagamine_len", "megurine_luka", "kaito", "meiko", "kasane_teto", "akita_neru", "otomachi_una", "adachi_rei" };
 
     [Fact]
     public void FirstRun_RosterIsMikuOnly()
@@ -25,8 +25,8 @@ public sealed class F4_CharacterTests
 
         g.E.CompleteOnboarding(g.Wall);
 
-        Assert.Equal(new[] { "miku" }, g.Snap.Roster.Select(r => r.CharId));
-        Assert.Equal(new[] { "miku" }, g.Snap.Characters!.Select(c => c.CharId));
+        Assert.Equal(new[] { "hatsune_miku" }, g.Snap.Roster.Select(r => r.CharId));
+        Assert.Equal(new[] { "hatsune_miku" }, g.Snap.Characters!.Select(c => c.CharId));
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public sealed class F4_CharacterTests
         using var g = new G3Rig(save);
 
         TxResult preview = g.Preview(CommandKinds.Recruit);
-        TxResult cmd = g.Do(CommandKinds.Recruit, target: "rin");
+        TxResult cmd = g.Do(CommandKinds.Recruit, target: "kagamine_rin");
 
         Assert.False(preview.Ok);
         Assert.Equal("recruit.no_candidates", preview.ReasonKey);
@@ -68,11 +68,11 @@ public sealed class F4_CharacterTests
     public void PoolDataChange_AddAndRemove_ChangesPoolSizeAndCandidates()
     {
         using var dir = new TempDirectory();
-        // Remove "una" and add "test_x" (a copy of the rin row with a new id): pool stays 10, candidates change.
+        // Remove "otomachi_una" and add "test_x" (a copy of the rin row with a new id): pool stays 10, candidates change.
         string removed = G3.Edited("characters.json", n =>
         {
             JsonArray arr = n["characters"]!.AsArray();
-            JsonNode una = arr.Single(c => c!["id"]!.GetValue<string>() == "una")!;
+            JsonNode una = arr.Single(c => c!["id"]!.GetValue<string>() == "otomachi_una")!;
             arr.Remove(una);
         });
         GameData smaller;
@@ -82,7 +82,7 @@ public sealed class F4_CharacterTests
         }
         catch (InvalidOperationException ex)
         {
-            // Cross validation of the data set (credits group lists "una") may reject the override; report as BLOCKED reason.
+            // Cross validation of the data set (credits group lists "otomachi_una") may reject the override; report as BLOCKED reason.
             Assert.Fail("Removing a pool entry through a user override was rejected: " + ex.Message);
             return;
         }
@@ -91,10 +91,10 @@ public sealed class F4_CharacterTests
         using var g = new G3Rig(new SaveModel(), smaller);
         g.E.CompleteOnboarding(g.Wall);
         Assert.Equal(8, g.Snap.RecruitCandidates!.Count);
-        Assert.DoesNotContain("una", g.Snap.RecruitCandidates!);
+        Assert.DoesNotContain("otomachi_una", g.Snap.RecruitCandidates!);
 
         // With the full 9 on the roster no recruit is possible: cap = pool size 9.
-        SaveModel full = Fx.Save(1_000_000, Pool.Where(p => p != "una").ToArray());
+        SaveModel full = Fx.Save(1_000_000, Pool.Where(p => p != "otomachi_una").ToArray());
         full.Dorm.Grade = 5;
         using var g2 = new G3Rig(full, smaller);
         Assert.False(g2.Preview(CommandKinds.Recruit).Ok);
@@ -108,7 +108,7 @@ public sealed class F4_CharacterTests
         string added = G3.Edited("characters.json", n =>
         {
             JsonArray arr = n["characters"]!.AsArray();
-            JsonNode copy = JsonNode.Parse(arr.Single(c => c!["id"]!.GetValue<string>() == "rin")!.ToJsonString())!;
+            JsonNode copy = JsonNode.Parse(arr.Single(c => c!["id"]!.GetValue<string>() == "kagamine_rin")!.ToJsonString())!;
             copy["id"] = "test_x";
             arr.Add(copy);
         });
@@ -135,19 +135,19 @@ public sealed class F4_CharacterTests
     [Fact]
     public void RinAndLen_AreSeparateCharacters_OwnAffectionAndSession()
     {
-        SaveModel save = Fx.Save(0, "miku", "rin", "len");
+        SaveModel save = Fx.Save(0, "hatsune_miku", "kagamine_rin", "kagamine_len");
         using var g = new G3Rig(save);
         g.Open("A", @"C:\work\a");
         g.Open("B", @"C:\work\b");
         g.Open("C", @"C:\work\c");
 
-        Assert.Equal(new[] { "miku", "rin", "len" }, g.Snap.Assignments.OrderBy(a => a.AssignSeq).Select(a => a.CharId!));
-        double lenBefore = g.Char("len").Affection;
-        g.Do(CommandKinds.Pet, "rin");
+        Assert.Equal(new[] { "hatsune_miku", "kagamine_rin", "kagamine_len" }, g.Snap.Assignments.OrderBy(a => a.AssignSeq).Select(a => a.CharId!));
+        double lenBefore = g.Char("kagamine_len").Affection;
+        g.Do(CommandKinds.Pet, "kagamine_rin");
 
-        Assert.Equal(lenBefore, g.Char("len").Affection);
-        Assert.Equal(2d, g.Save.Characters["rin"].Affection, 6);
-        Assert.Equal(0d, g.Save.Characters["len"].Affection, 6);
+        Assert.Equal(lenBefore, g.Char("kagamine_len").Affection);
+        Assert.Equal(2d, g.Save.Characters["kagamine_rin"].Affection, 6);
+        Assert.Equal(0d, g.Save.Characters["kagamine_len"].Affection, 6);
     }
 
     [Fact]
@@ -159,9 +159,9 @@ public sealed class F4_CharacterTests
             Assert.Equal(def.DefaultSkin, def.Skins[0].Id);
         }
 
-        SaveModel save = Fx.Save(100_000, "miku");
+        SaveModel save = Fx.Save(100_000, "hatsune_miku");
         using var g = new G3Rig(save);
-        Assert.True(g.Do(CommandKinds.Recruit, target: "rin").Ok);
+        Assert.True(g.Do(CommandKinds.Recruit, target: "kagamine_rin").Ok);
 
         Assert.All(g.Save.Roster, m => Assert.Equal("default", m.SkinId));
         Assert.Contains(typeof(SaveRosterMember).GetProperties(), p => p.Name == "SkinId");
@@ -171,8 +171,8 @@ public sealed class F4_CharacterTests
     public void NoSkinShop_NoSkinCommand_NoSkinItemsOrFurniture()
     {
         using var g = new G3Rig(Fx.Save(1_000_000));
-        Assert.Equal("command.unknown", g.Do("buy_skin", "miku", "default").ReasonKey);
-        Assert.Equal("command.unknown", g.Do("skin", "miku", "default").ReasonKey);
+        Assert.Equal("command.unknown", g.Do("buy_skin", "hatsune_miku", "default").ReasonKey);
+        Assert.Equal("command.unknown", g.Do("skin", "hatsune_miku", "default").ReasonKey);
         Assert.DoesNotContain(typeof(CommandKinds).GetFields(BindingFlags.Public | BindingFlags.Static),
                               f => f.Name.Contains("skin", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(Fx.Data.Items.Items, i => i.Id.Contains("skin", StringComparison.OrdinalIgnoreCase));
@@ -183,61 +183,61 @@ public sealed class F4_CharacterTests
     [Fact]
     public void Rename_DoesNotChangeIdentity_SameDialogueAndSkin()
     {
-        SaveModel save = Fx.Save(0, "miku");
+        SaveModel save = Fx.Save(0, "hatsune_miku");
         using var g = new G3Rig(save);
-        g.Do(CommandKinds.Talk, "miku");
+        g.Do(CommandKinds.Talk, "hatsune_miku");
         string firstLine = g.Last!.LineKey;
         string firstPose = g.Last!.PoseKey;
 
-        Assert.True(g.Do(CommandKinds.Rename, "miku", text: "Hachi").Ok);
-        g.Do(CommandKinds.Talk, "miku");
+        Assert.True(g.Do(CommandKinds.Rename, "hatsune_miku", text: "Hachi").Ok);
+        g.Do(CommandKinds.Talk, "hatsune_miku");
 
         Assert.Equal("Hachi", g.Snap.Characters!.Single().DisplayName);
-        Assert.Equal("miku", g.Snap.Roster.Single().CharId);
+        Assert.Equal("hatsune_miku", g.Snap.Roster.Single().CharId);
         Assert.Equal("default", g.Snap.Roster.Single().SkinId);
         Assert.Equal(firstLine, g.Last!.LineKey);
         Assert.Equal(firstPose, g.Last!.PoseKey);
-        Assert.Contains(Fx.Data.Characters.Characters, c => c.Id == "miku");
+        Assert.Contains(Fx.Data.Characters.Characters, c => c.Id == "hatsune_miku");
     }
 
     [Fact]
     public void Orphan_SaveKept_HiddenFromSnapshot_NotACandidate_CommandsRefused()
     {
-        // The pool without "rin" while the save still lists rin (R14).
+        // The pool without "kagamine_rin" while the save still lists rin (R14).
         using var dir = new TempDirectory();
-        GameData data = TryPoolWithout(dir, "rin");
-        SaveModel save = Fx.Save(1_000_000, "miku", "rin");
-        save.Characters["rin"].Affection = 123;
+        GameData data = TryPoolWithout(dir, "kagamine_rin");
+        SaveModel save = Fx.Save(1_000_000, "hatsune_miku", "kagamine_rin");
+        save.Characters["kagamine_rin"].Affection = 123;
         using var g = new G3Rig(save, data);
 
-        Assert.Equal(new[] { "miku" }, g.Snap.Roster.Select(r => r.CharId));
-        Assert.Equal(new[] { "miku" }, g.Snap.Characters!.Select(c => c.CharId));
-        Assert.Contains(g.Save.Roster, m => m.CharId == "rin");
-        Assert.Equal(123, g.Save.Characters["rin"].Affection);
-        Assert.DoesNotContain("rin", g.Snap.RecruitCandidates!);
-        Assert.False(g.Preview(CommandKinds.Recruit, target: "rin").Ok);
-        Assert.Equal("tx.invalid_target", g.Do(CommandKinds.Talk, "rin").ReasonKey);
+        Assert.Equal(new[] { "hatsune_miku" }, g.Snap.Roster.Select(r => r.CharId));
+        Assert.Equal(new[] { "hatsune_miku" }, g.Snap.Characters!.Select(c => c.CharId));
+        Assert.Contains(g.Save.Roster, m => m.CharId == "kagamine_rin");
+        Assert.Equal(123, g.Save.Characters["kagamine_rin"].Affection);
+        Assert.DoesNotContain("kagamine_rin", g.Snap.RecruitCandidates!);
+        Assert.False(g.Preview(CommandKinds.Recruit, target: "kagamine_rin").Ok);
+        Assert.Equal("tx.invalid_target", g.Do(CommandKinds.Talk, "kagamine_rin").ReasonKey);
         // Orphans do not count toward n (dorm cap / cost band): one active member, so the next recruit is n = 2 (free).
-        Assert.Equal(0, g.Preview(CommandKinds.Recruit, target: "len").Cost);
-        Assert.True(g.Do(CommandKinds.Recruit, target: "len").Ok);
-        Assert.Contains(g.Save.Roster, m => m.CharId == "rin");
+        Assert.Equal(0, g.Preview(CommandKinds.Recruit, target: "kagamine_len").Cost);
+        Assert.True(g.Do(CommandKinds.Recruit, target: "kagamine_len").Ok);
+        Assert.Contains(g.Save.Roster, m => m.CharId == "kagamine_rin");
     }
 
     [Fact]
     public void Orphan_ReturnToPool_RestoresAffectionAndChronicleIntact()
     {
         using var dir = new TempDirectory();
-        GameData without = TryPoolWithout(dir, "rin");
-        SaveModel save = Fx.Save(0, "miku", "rin");
-        save.Characters["rin"].Affection = 321;
+        GameData without = TryPoolWithout(dir, "kagamine_rin");
+        SaveModel save = Fx.Save(0, "hatsune_miku", "kagamine_rin");
+        save.Characters["kagamine_rin"].Affection = 321;
         using (var hidden = new G3Rig(save, without))
         {
-            Assert.DoesNotContain(hidden.Snap.Characters!, c => c.CharId == "rin");
+            Assert.DoesNotContain(hidden.Snap.Characters!, c => c.CharId == "kagamine_rin");
         }
 
         using var back = new G3Rig(save, Fx.Data);
 
-        CharacterView rin = back.Char("rin");
+        CharacterView rin = back.Char("kagamine_rin");
         Assert.Equal(321, rin.Affection);
         Assert.Equal(3, rin.Stage); // affection.json stage_thresholds [0,100,300,...]: 321 -> stage 3
     }
@@ -245,7 +245,7 @@ public sealed class F4_CharacterTests
     [Fact]
     public void NullCharacter_NotInPoolRosterOrCap_NoPoolEntry()
     {
-        SaveModel save = Fx.Save(0, "miku");
+        SaveModel save = Fx.Save(0, "hatsune_miku");
         using var g = new G3Rig(save);
         g.Open("A", @"C:\work\a");
         g.Open("B", @"C:\work\b");
@@ -262,22 +262,22 @@ public sealed class F4_CharacterTests
     public void Orphan_WithOpenSession_StaysAssignedUntilSessionEnds()
     {
         using var dir = new TempDirectory();
-        GameData data = TryPoolWithout(dir, "rin");
+        GameData data = TryPoolWithout(dir, "kagamine_rin");
         long now = Fx.T0 + Fx.Hour;
-        SaveModel save = Fx.Save(0, "miku", "rin");
+        SaveModel save = Fx.Save(0, "hatsune_miku", "kagamine_rin");
         save.Ingest.EventCursor = new EventCursor("events-2023-11-14.jsonl", 500, null, null);
-        save.SessionLinks["OPEN"] = new SessionLink("rin", 1, Fx.T0, null, true, false, "c:\\work\\alpha");
+        save.SessionLinks["OPEN"] = new SessionLink("kagamine_rin", 1, Fx.T0, null, true, false, "c:\\work\\alpha");
         var rig = new EngineRig(save, data);
         rig.Events.Replay.Add(Fx.Ev("UserPromptSubmit", "OPEN", now - Fx.Min, cwd: @"C:\work\alpha"));
         rig.Engine.Startup(now);
         rig.Engine.Tick(now, 0);
 
-        Assert.Equal("rin", rig.Engine.State.Assignments["OPEN"].CharId);
-        Assert.Contains(rig.Save.Roster, m => m.CharId == "rin");
+        Assert.Equal("kagamine_rin", rig.Engine.State.Assignments["OPEN"].CharId);
+        Assert.Contains(rig.Save.Roster, m => m.CharId == "kagamine_rin");
 
         rig.Engine.Ingest(Fx.Batch(events: new[] { Fx.Ev("SessionEnd", "OPEN", now + Fx.Sec) }));
         Assert.DoesNotContain("OPEN", rig.Engine.State.Assignments.Keys);
-        Assert.Contains(rig.Save.Roster, m => m.CharId == "rin");
+        Assert.Contains(rig.Save.Roster, m => m.CharId == "kagamine_rin");
         rig.Dispose();
     }
 

@@ -59,7 +59,7 @@ public partial class OnboardingWindow : Window
     {
         ArgumentNullException.ThrowIfNull(host);
         GameData data = host.Data;
-        string first = data.Characters.Characters.Any(c => c.Id == "miku") ? "miku" : data.Characters.Characters[0].Id;
+        string first = data.Characters.Characters.Any(c => c.Id == "hatsune_miku") ? "hatsune_miku" : data.Characters.Characters[0].Id;
         CharacterDef def = data.Characters.Characters.First(c => c.Id == first);
         var roster = new List<RosterEntry> { new(first, 1, 0, def.DefaultSkin, null, false) };
         var furniture = data.Furniture.Defaults.Select((d, i) => new FurnitureView("preview-" + i, d.DefId, d.Placed, null, true)).ToList();

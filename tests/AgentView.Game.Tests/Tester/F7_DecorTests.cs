@@ -106,7 +106,7 @@ public sealed class F7_DecorTests
         using G3Rig g = FirstRun(1_000_000);
         Assert.Equal("tx.invalid_target", g.Do(CommandKinds.BuyItem, target: "sofa").ReasonKey);
         Assert.Equal("tx.invalid_target", g.Do(CommandKinds.BuyFurniture, target: "baguette").ReasonKey);
-        Assert.Equal("command.unknown", g.Do("buy_skin", "miku", "default").ReasonKey);
+        Assert.Equal("command.unknown", g.Do("buy_skin", "hatsune_miku", "default").ReasonKey);
     }
 
     [Fact]
@@ -304,7 +304,7 @@ public sealed class F7_DecorTests
     [Fact]
     public void NoFloorFurniture_RestingCharacterWalks_WorkingOnesSitOnFloor()
     {
-        SaveModel save = Fx.Save(0, "miku", "rin"); // Fx.Save leaves the room empty
+        SaveModel save = Fx.Save(0, "hatsune_miku", "kagamine_rin"); // Fx.Save leaves the room empty
         using var g = new G3Rig(save);
         g.Open("A");
 
@@ -312,8 +312,8 @@ public sealed class F7_DecorTests
         IReadOnlyList<BodyPlacement> bodies = BodyLayout.PlaceBodies(snap, g.E.State.Economy.CurrentGrade(), snap.SortKey,
                                                                      Fx.Data.Furniture.Furniture, Fx.Data.Poses);
 
-        BodyPlacement working = bodies.Single(b => b.OverflowCount == 0 && b.CharId == "miku");
-        BodyPlacement resting = bodies.Single(b => b.OverflowCount == 0 && b.CharId == "rin");
+        BodyPlacement working = bodies.Single(b => b.OverflowCount == 0 && b.CharId == "hatsune_miku");
+        BodyPlacement resting = bodies.Single(b => b.OverflowCount == 0 && b.CharId == "kagamine_rin");
         Assert.Equal("floor_sit", working.PoseKey);
         Assert.Equal("walk", resting.PoseKey);
     }
@@ -322,14 +322,14 @@ public sealed class F7_DecorTests
     public void WithDefaultFurniture_WorkingUsesDeskPose_RestingUsesBedPose()
     {
         using G3Rig g = FirstRun(0);
-        g.Save.Roster.Add(new SaveRosterMember { CharId = "rin", JoinSeq = 2, JoinedAt = Fx.T0, SkinId = "default" });
+        g.Save.Roster.Add(new SaveRosterMember { CharId = "kagamine_rin", JoinSeq = 2, JoinedAt = Fx.T0, SkinId = "default" });
         g.Open("A");
         BandModel snap = g.Snap;
 
         IReadOnlyList<BodyPlacement> bodies = BodyLayout.PlaceBodies(snap, g.E.State.Economy.CurrentGrade(), snap.SortKey,
                                                                      Fx.Data.Furniture.Furniture, Fx.Data.Poses);
 
-        Assert.Equal("work", bodies.Single(b => b.OverflowCount == 0 && b.CharId == "miku").PoseKey);
-        Assert.Equal("sleep", bodies.Single(b => b.OverflowCount == 0 && b.CharId == "rin").PoseKey);
+        Assert.Equal("work", bodies.Single(b => b.OverflowCount == 0 && b.CharId == "hatsune_miku").PoseKey);
+        Assert.Equal("sleep", bodies.Single(b => b.OverflowCount == 0 && b.CharId == "kagamine_rin").PoseKey);
     }
 }

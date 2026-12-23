@@ -31,13 +31,13 @@ public sealed class F10_ChatterTests
     {
         for (int seed = 0; seed < 100; seed++)
         {
-            ChatLine line = DrawDue(new Chatter(Cfg, new Random(seed)), new[] { "miku", "rin" }, _ => 3);
+            ChatLine line = DrawDue(new Chatter(Cfg, new Random(seed)), new[] { "hatsune_miku", "kagamine_rin" }, _ => 3);
 
             Assert.Contains(line.Kind, ChatKinds);
             Assert.NotNull(line.CharB);
             Assert.NotEqual(line.CharA, line.CharB);
-            Assert.Contains(line.CharA, new[] { "miku", "rin" });
-            Assert.Contains(line.CharB!, new[] { "miku", "rin" });
+            Assert.Contains(line.CharA, new[] { "hatsune_miku", "kagamine_rin" });
+            Assert.Contains(line.CharB!, new[] { "hatsune_miku", "kagamine_rin" });
             Assert.False(string.IsNullOrEmpty(line.Icon));
             Assert.Contains(Cfg.Lines, r => r.Kind == line.Kind && r.Icon == line.Icon && r.TextKey == line.TextKey);
             string text = Fx.Defaults.Strings.Strings[line.TextKey];
@@ -52,7 +52,7 @@ public sealed class F10_ChatterTests
         var kinds = new HashSet<string>();
         for (int seed = 0; seed < 300; seed++)
         {
-            kinds.Add(DrawDue(new Chatter(Cfg, new Random(seed)), new[] { "miku", "rin" }, _ => 3).Kind);
+            kinds.Add(DrawDue(new Chatter(Cfg, new Random(seed)), new[] { "hatsune_miku", "kagamine_rin" }, _ => 3).Kind);
         }
 
         Assert.Equal(ChatKinds.OrderBy(k => k), kinds.OrderBy(k => k));
@@ -66,11 +66,11 @@ public sealed class F10_ChatterTests
         for (int seed = 0; seed < 200; seed++)
         {
             var chatter = new Chatter(Cfg, new Random(seed));
-            chatter.Tick(5_000, new[] { "miku", "rin" });
+            chatter.Tick(5_000, new[] { "hatsune_miku", "kagamine_rin" });
             long delay = chatter.NextAtMono!.Value - 5_000;
 
             Assert.InRange(delay, min, max);
-            Assert.Null(chatter.Tick(5_000 + min - 1, new[] { "miku", "rin" }));
+            Assert.Null(chatter.Tick(5_000 + min - 1, new[] { "hatsune_miku", "kagamine_rin" }));
         }
     }
 
@@ -80,11 +80,11 @@ public sealed class F10_ChatterTests
         var chatter = new Chatter(Cfg, new Random(7));
         long min = Cfg.IntervalSec[0] * 1_000L;
         long max = Cfg.IntervalSec[1] * 1_000L;
-        chatter.Tick(0, new[] { "miku", "rin" });
+        chatter.Tick(0, new[] { "hatsune_miku", "kagamine_rin" });
         long now = chatter.NextAtMono!.Value;
         for (int i = 0; i < 20; i++)
         {
-            Assert.NotNull(chatter.Tick(now, new[] { "miku", "rin" }, _ => 3));
+            Assert.NotNull(chatter.Tick(now, new[] { "hatsune_miku", "kagamine_rin" }, _ => 3));
             long gap = chatter.NextAtMono!.Value - now;
             Assert.InRange(gap, min, max);
             now = chatter.NextAtMono.Value;
@@ -98,11 +98,11 @@ public sealed class F10_ChatterTests
     {
         ChatterConfig cfg = Cfg with { IntervalSec = new[] { sec, sec2 } };
         var chatter = new Chatter(cfg, new Random(3));
-        chatter.Tick(0, new[] { "miku", "rin" });
+        chatter.Tick(0, new[] { "hatsune_miku", "kagamine_rin" });
 
         Assert.Equal(sec * 1_000L, chatter.NextAtMono);
-        Assert.Null(chatter.Tick((sec * 1_000L) - 1, new[] { "miku", "rin" }, _ => 3));
-        Assert.NotNull(chatter.Tick(sec * 1_000L, new[] { "miku", "rin" }, _ => 3));
+        Assert.Null(chatter.Tick((sec * 1_000L) - 1, new[] { "hatsune_miku", "kagamine_rin" }, _ => 3));
+        Assert.NotNull(chatter.Tick(sec * 1_000L, new[] { "hatsune_miku", "kagamine_rin" }, _ => 3));
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class F10_ChatterTests
             int n = 0;
             for (long t = 0; t <= 3_600_000; t += 1_000)
             {
-                if (chatter.Tick(t, new[] { "miku", "rin" }, _ => 3) is not null)
+                if (chatter.Tick(t, new[] { "hatsune_miku", "kagamine_rin" }, _ => 3) is not null)
                 {
                     n++;
                 }
@@ -127,9 +127,9 @@ public sealed class F10_ChatterTests
     }
 
     [Theory]
-    [InlineData("miku")]
-    [InlineData("miku", "miku")]
-    [InlineData("miku", "", "miku")]
+    [InlineData("hatsune_miku")]
+    [InlineData("hatsune_miku", "hatsune_miku")]
+    [InlineData("hatsune_miku", "", "hatsune_miku")]
     public void TA10_4_OneDistinctCharacter_MonologueNotDialogue(params string[] visible)
     {
         for (int seed = 0; seed < 50; seed++)
@@ -137,7 +137,7 @@ public sealed class F10_ChatterTests
             ChatLine line = DrawDue(new Chatter(Cfg, new Random(seed)), visible);
 
             Assert.Equal("solo", line.Kind);
-            Assert.Equal("miku", line.CharA);
+            Assert.Equal("hatsune_miku", line.CharA);
             Assert.Null(line.CharB);
             Assert.Contains(Cfg.Lines, r => r.Kind == "solo" && r.TextKey == line.TextKey && r.Icon == line.Icon);
         }
@@ -156,16 +156,16 @@ public sealed class F10_ChatterTests
     {
         for (int seed = 0; seed < 300; seed++)
         {
-            ChatLine low = DrawDue(new Chatter(Cfg, new Random(seed)), new[] { "miku", "rin" }, _ => 2);
+            ChatLine low = DrawDue(new Chatter(Cfg, new Random(seed)), new[] { "hatsune_miku", "kagamine_rin" }, _ => 2);
             Assert.NotEqual("chatter.praise.2", low.TextKey);
-            ChatLine none = DrawDue(new Chatter(Cfg, new Random(seed)), new[] { "miku", "rin" });
+            ChatLine none = DrawDue(new Chatter(Cfg, new Random(seed)), new[] { "hatsune_miku", "kagamine_rin" });
             Assert.NotEqual("chatter.praise.2", none.TextKey);
         }
 
         bool seen = false;
         for (int seed = 0; seed < 300 && !seen; seed++)
         {
-            seen = DrawDue(new Chatter(Cfg, new Random(seed)), new[] { "miku", "rin" }, _ => 3).TextKey == "chatter.praise.2";
+            seen = DrawDue(new Chatter(Cfg, new Random(seed)), new[] { "hatsune_miku", "kagamine_rin" }, _ => 3).TextKey == "chatter.praise.2";
         }
 
         Assert.True(seen);
@@ -180,8 +180,8 @@ public sealed class F10_ChatterTests
         };
         for (int seed = 0; seed < 50; seed++)
         {
-            ChatLine pair = DrawDue(new Chatter(only, new Random(seed)), new[] { "miku", "rin" });
-            ChatLine solo = DrawDue(new Chatter(only, new Random(seed)), new[] { "miku" });
+            ChatLine pair = DrawDue(new Chatter(only, new Random(seed)), new[] { "hatsune_miku", "kagamine_rin" });
+            ChatLine solo = DrawDue(new Chatter(only, new Random(seed)), new[] { "hatsune_miku" });
             Assert.Equal(("chat", "note", "chatter.chat.2"), (pair.Kind, pair.Icon, pair.TextKey));
             Assert.Equal(("solo", "zzz", "chatter.solo.2"), (solo.Kind, solo.Icon, solo.TextKey));
         }
@@ -204,8 +204,8 @@ public sealed class F10_ChatterTests
     {
         // Control run: identical inputs, but chatter.json has no rows, so no chat can ever be produced.
         GameData silent = Fx.Defaults with { Chatter = Cfg with { Lines = Array.Empty<ChatterLine>() } };
-        using var talking = new G4Rig(G4.Save(0, "miku", "rin"));
-        using var control = new G4Rig(G4.Save(0, "miku", "rin"), silent);
+        using var talking = new G4Rig(G4.Save(0, "hatsune_miku", "kagamine_rin"));
+        using var control = new G4Rig(G4.Save(0, "hatsune_miku", "kagamine_rin"), silent);
         talking.Open("A", G4.T0 + G4.Sec);
         control.Open("A", G4.T0 + G4.Sec);
         bool sawChat = false;
@@ -218,7 +218,7 @@ public sealed class F10_ChatterTests
         }
 
         Assert.True(sawChat);
-        foreach (string id in new[] { "miku", "rin" })
+        foreach (string id in new[] { "hatsune_miku", "kagamine_rin" })
         {
             Assert.Equal(control.Save.Characters[id].Affection, talking.Save.Characters[id].Affection);
             Assert.Equal(control.Save.Characters[id].Mood, talking.Save.Characters[id].Mood);
@@ -229,7 +229,7 @@ public sealed class F10_ChatterTests
     public void TA10_2_WorkingAndRestingCharactersAreBothChatPartners()
     {
         // miku works (session A), rin has no session (resting); the only possible pair is {miku, rin}.
-        using var rig = new G4Rig(G4.Save(0, "miku", "rin"));
+        using var rig = new G4Rig(G4.Save(0, "hatsune_miku", "kagamine_rin"));
         rig.Open("A", G4.T0 + G4.Sec);
         rig.Engine.Tick(G4.T0, 0);
         long mono = 400 * G4.Sec;
@@ -238,14 +238,14 @@ public sealed class F10_ChatterTests
         ChatLine chat = rig.Engine.Snapshot().Chat!;
 
         Assert.NotNull(chat);
-        Assert.Equal(new[] { "miku", "rin" }, new[] { chat.CharA, chat.CharB! }.OrderBy(x => x, StringComparer.Ordinal));
+        Assert.Equal(new[] { "hatsune_miku", "kagamine_rin" }, new[] { chat.CharA, chat.CharB! }.OrderBy(x => x, StringComparer.Ordinal));
         Assert.Equal(UnitState.Working, rig.Engine.Snapshot().Sessions.Single().MainState);
     }
 
     [Fact]
     public void TA10_4_EngineWithOneCharacterWhoHasSeveralUnits_ShowsAMonologue()
     {
-        using var rig = new G4Rig(G4.Save(0, "miku"));
+        using var rig = new G4Rig(G4.Save(0, "hatsune_miku"));
         rig.Engine.Tick(G4.T0, 0);
         rig.Open("A", G4.T0 + G4.Sec);
         rig.Event("SubagentStart", "A", G4.T0 + (2 * G4.Sec), aid: "sub1");
@@ -263,7 +263,7 @@ public sealed class F10_ChatterTests
     public void TA10_1_NullCharacterSession_IsNotAChatPartner()
     {
         // One real character plus a null-character session: still a single real person, so only a monologue.
-        using var rig = new G4Rig(G4.Save(0, "miku"));
+        using var rig = new G4Rig(G4.Save(0, "hatsune_miku"));
         rig.Engine.Tick(G4.T0, 0);
         rig.Open("A", G4.T0 + G4.Sec);
         rig.Open("B", G4.T0 + (2 * G4.Sec), @"D:\repo\beta");

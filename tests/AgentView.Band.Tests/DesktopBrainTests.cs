@@ -20,7 +20,7 @@ public sealed class DesktopBrainTests
 
     private static BodyState At(double x) => new(x, 1040, BodyMode.Standing, 0, 0, false, null, false);
 
-    private static ActorInput In(Situation s, string? sid = "s1") => new("miku", "miku", s, sid, null, null);
+    private static ActorInput In(Situation s, string? sid = "s1") => new("hatsune_miku", "hatsune_miku", s, sid, null, null);
 
     private static ActorBrain Brain(int seed = 1) => new(Cfg, new Random(seed));
 

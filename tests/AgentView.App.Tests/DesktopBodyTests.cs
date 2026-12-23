@@ -40,14 +40,14 @@ public sealed class DesktopBodyTests
     [Fact]
     public void A_character_without_art_uses_the_base_body() => Sta(() =>
     {
-        var body = Assert.IsType<PictureBody>(Load(Assets, "rin"));
+        var body = Assert.IsType<PictureBody>(Load(Assets, "kagamine_rin"));
         Assert.True(body.HasPicture);
     });
 
     [Fact]
     public void Sitting_and_lying_motions_are_lowered_onto_the_surface() => Sta(() =>
     {
-        var body = (RigBody)Load(Assets, "miku");
+        var body = (RigBody)Load(Assets, "hatsune_miku");
         double h = Fx.Defaults.Desktop.DisplayHeight;
 
         body.Play("sit");
@@ -70,8 +70,8 @@ public sealed class DesktopBodyTests
     }
 
     [Theory]
-    [InlineData("miku")]
-    [InlineData("teto")]
+    [InlineData("hatsune_miku")]
+    [InlineData("kasane_teto")]
     [InlineData("adachi_rei")]
     public void Shipped_characters_are_rigs_with_a_head_inside_the_art(string id) => Sta(() =>
     {
@@ -92,7 +92,7 @@ public sealed class DesktopBodyTests
         string skin = Path.Combine(temp.Path, "characters", "x", "default");
         Directory.CreateDirectory(Path.Combine(skin, "rig"));
         File.WriteAllText(Path.Combine(skin, "rig", "character.json"), "{");
-        File.Copy(Path.Combine(Assets, "characters", "miku", "default", "portrait.png"), Path.Combine(skin, "portrait.png"));
+        File.Copy(Path.Combine(Assets, "characters", "hatsune_miku", "default", "portrait.png"), Path.Combine(skin, "portrait.png"));
 
         Sta(() => Assert.True(Assert.IsType<PictureBody>(Load(temp.Path, "x")).HasPicture));
     }

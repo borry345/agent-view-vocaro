@@ -82,14 +82,14 @@ public sealed class ShopContentTests
     {
         var sent = new List<Command>();
         ShopContent shop = Shop(sent);
-        shop.Update(Model(1, "rin", "len"));
+        shop.Update(Model(1, "kagamine_rin", "kagamine_len"));
 
         Assert.Contains("명단 1 / 2", Texts(shop));
         Assert.Contains("무료", Texts(shop));
-        Click(Find(shop, "candidate:len")!);
+        Click(Find(shop, "candidate:kagamine_len")!);
         Click(Find(shop, "confirm")!);
 
-        Assert.Equal(new Command(CommandKinds.Recruit, TargetId: "len"), Assert.Single(sent));
+        Assert.Equal(new Command(CommandKinds.Recruit, TargetId: "kagamine_len"), Assert.Single(sent));
     });
 
     [Fact]
@@ -97,9 +97,9 @@ public sealed class ShopContentTests
     {
         var sent = new List<Command>();
         ShopContent shop = Shop(sent);
-        shop.Update(Model(5, "rin") with { DormGrade = 3 });
+        shop.Update(Model(5, "kagamine_rin") with { DormGrade = 3 });
 
-        Assert.False(Find(shop, "candidate:rin")!.IsEnabled);
+        Assert.False(Find(shop, "candidate:kagamine_rin")!.IsEnabled);
         Assert.Contains("4,000", Texts(shop));
         Click(Find(shop, "confirm")!);
 
@@ -110,9 +110,9 @@ public sealed class ShopContentTests
     public void F05_RosterAtCap_ShowsDormGuideInsteadOfCards() => Sta(() =>
     {
         ShopContent shop = Shop(new List<Command>());
-        shop.Update(Model(2, "rin"));
+        shop.Update(Model(2, "kagamine_rin"));
 
-        Assert.Null(Find(shop, "candidate:rin"));
+        Assert.Null(Find(shop, "candidate:kagamine_rin"));
         Assert.Null(Find(shop, "confirm"));
         Assert.Contains("1,500", Texts(shop));
         Click(Find(shop, "to_dorm")!);
@@ -123,10 +123,10 @@ public sealed class ShopContentTests
     public void Without_the_dorm_there_is_no_tab_and_no_member_limit() => Sta(() =>
     {
         ShopContent shop = Shop(new List<Command>(), dormTab: false);
-        shop.Update(Model(2, "rin"));
+        shop.Update(Model(2, "kagamine_rin"));
 
         Assert.Null(Find(shop, "tab:" + ShopTab.Dorm));
-        Assert.NotNull(Find(shop, "candidate:rin"));
+        Assert.NotNull(Find(shop, "candidate:kagamine_rin"));
         Assert.Contains("명단 2명", Texts(shop));
         shop.Select(ShopTab.Dorm);
         Assert.Null(Find(shop, "upgrade"));
@@ -146,7 +146,7 @@ public sealed class ShopContentTests
     public void F06_UpgradeShortOfFunds_ButtonDisabledWithShortage() => Sta(() =>
     {
         ShopContent shop = Shop(new List<Command>(), _ => new TxResult(false, "tx.insufficient_funds", 3000));
-        shop.Update(Model(1, "rin"));
+        shop.Update(Model(1, "kagamine_rin"));
         shop.Select(ShopTab.Dorm);
 
         Button upgrade = Find(shop, "upgrade")!;
@@ -159,7 +159,7 @@ public sealed class ShopContentTests
     {
         var sent = new List<Command>();
         ShopContent shop = Shop(sent, furnitureTab: true);
-        shop.Update(Model(1, "rin"));
+        shop.Update(Model(1, "kagamine_rin"));
         FurnitureDef furniture = Fx.Defaults.Furniture.Furniture[0];
         ItemDef item = Fx.Defaults.Items.Items[0];
 
@@ -180,7 +180,7 @@ public sealed class ShopContentTests
     public void Shop_hides_the_furniture_tab() => Sta(() =>
     {
         ShopContent shop = Shop(new List<Command>());
-        shop.Update(Model(1, "rin"));
+        shop.Update(Model(1, "kagamine_rin"));
 
         Assert.Null(Find(shop, "tab:Furniture"));
         shop.Select(ShopTab.Furniture);
@@ -192,7 +192,7 @@ public sealed class ShopContentTests
     public void Portrait_FileUnderAssets_IsLoaded_MissingIsNull() => Sta(() =>
     {
         string root = Path.Combine(Path.GetTempPath(), "agentview-portrait-" + Guid.NewGuid().ToString("N"));
-        string dir = Path.Combine(root, "assets", "characters", "miku", "default");
+        string dir = Path.Combine(root, "assets", "characters", "hatsune_miku", "default");
         Directory.CreateDirectory(dir);
         try
         {
@@ -203,8 +203,8 @@ public sealed class ShopContentTests
                 png.Save(file);
             }
 
-            Assert.NotNull(PortraitImages.Real(root, "miku", "default", false));
-            Assert.Null(PortraitImages.Real(root, "rin", "default", false));
+            Assert.NotNull(PortraitImages.Real(root, "hatsune_miku", "default", false));
+            Assert.Null(PortraitImages.Real(root, "kagamine_rin", "default", false));
             Assert.Null(PortraitImages.Real(root, null, "default", false));
         }
         finally

@@ -228,17 +228,17 @@ public sealed class F19_TimeTests
         app.Save.Items["baguette"] = 5;
         long first = t0 + World.Min;
         app.Tick(first);
-        Assert.True(app.Engine.Command(new Command(CommandKinds.Gift, "miku", "baguette")).Ok);
-        Assert.Equal(first, app.Save.LastBigGiftMs["miku"]);
+        Assert.True(app.Engine.Command(new Command(CommandKinds.Gift, "hatsune_miku", "baguette")).Ok);
+        Assert.Equal(first, app.Save.LastBigGiftMs["hatsune_miku"]);
         long limit = app.Data.Interactions.Gift.BigCooldownH * World.Hour;
         Assert.Equal(6 * World.Hour, limit);
 
         World second = G2Kit.SaveAndRestart(app, first + limit + offsetFromLimit);
         second.Save.Items["baguette"] = 5;
         long nowAt = first + limit + offsetFromLimit;
-        Assert.True(second.Engine.Command(new Command(CommandKinds.Gift, "miku", "baguette")).Ok);
+        Assert.True(second.Engine.Command(new Command(CommandKinds.Gift, "hatsune_miku", "baguette")).Ok);
 
-        Assert.Equal(bigAgain ? nowAt : first, second.Save.LastBigGiftMs["miku"]);
+        Assert.Equal(bigAgain ? nowAt : first, second.Save.LastBigGiftMs["hatsune_miku"]);
     }
 
     [Theory]
@@ -254,7 +254,7 @@ public sealed class F19_TimeTests
         int specialAt = app.Data.Interactions.Pet.SpecialAt;
         for (int i = 0; i < specialAt - 1; i++)
         {
-            Assert.True(app.Engine.Command(new Command(CommandKinds.Pet, "miku")).Ok);
+            Assert.True(app.Engine.Command(new Command(CommandKinds.Pet, "hatsune_miku")).Ok);
             Assert.Equal(ReactionKind.Normal, app.Engine.Snapshot().LastReaction!.Kind);
         }
 
@@ -262,7 +262,7 @@ public sealed class F19_TimeTests
         Assert.Equal(10 * World.Min, window);
 
         World second = G2Kit.SaveAndRestart(app, start + window + offsetFromWindowEnd);
-        Assert.True(second.Engine.Command(new Command(CommandKinds.Pet, "miku")).Ok);
+        Assert.True(second.Engine.Command(new Command(CommandKinds.Pet, "hatsune_miku")).Ok);
 
         ReactionKind kind = second.Engine.Snapshot().LastReaction!.Kind;
         Assert.Equal(specialPet, kind is ReactionKind.SpecialLike or ReactionKind.SpecialRefuse);

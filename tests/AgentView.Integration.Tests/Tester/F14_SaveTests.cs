@@ -31,7 +31,7 @@ public sealed class F14_SaveTests
 
         // One JSON file with an integer version field.
         JsonObject tree = Assert.IsType<JsonObject>(JsonNode.Parse(bytes));
-        Assert.Equal(3, tree["save_version"]!.GetValue<int>());
+        Assert.Equal(4, tree["save_version"]!.GetValue<int>());
         foreach (string key in new[] { "economy", "roster", "favorites", "characters", "dorm", "furniture", "items", "session_links",
                                        "null_sessions", "folder_regulars", "cheer_cooldowns", "last_big_gift_ms", "streaks",
                                        "ingest", "settings", "tucked", "on_leave", "hook", "first_run_ms", "last_game_day", "sim_clock_ms" })
@@ -53,26 +53,26 @@ public sealed class F14_SaveTests
         Assert.Equal(777, model.Balance);
         Assert.Equal(2, model.DormGrade);
         Assert.Equal(3, model.UpgradeToGrade);
-        Assert.Equal(new[] { "rin", "miku" }, model.FavoriteOrder);
+        Assert.Equal(new[] { "kagamine_rin", "hatsune_miku" }, model.FavoriteOrder);
         Assert.Equal("join_order", model.SortKey);
-        Assert.Equal(new[] { "miku", "rin" }, model.Roster.Select(r => r.CharId));
-        CharacterView rin = Assert.Single(model.Characters!, c => c.CharId == "rin");
+        Assert.Equal(new[] { "hatsune_miku", "kagamine_rin" }, model.Roster.Select(r => r.CharId));
+        CharacterView rin = Assert.Single(model.Characters!, c => c.CharId == "kagamine_rin");
         Assert.Equal("Starlight", rin.DisplayName);
         Assert.Equal(1.25, rin.Xp);
-        CharacterView miku = Assert.Single(model.Characters!, c => c.CharId == "miku");
+        CharacterView miku = Assert.Single(model.Characters!, c => c.CharId == "hatsune_miku");
         Assert.Equal(33.5, miku.Xp);
         Assert.Equal(4, model.Items!["baguette"]);
         Assert.Equal(new[] { "f1", "f2", "f3", "f4" }, model.Furniture!.Select(f => f.Iid));
         Assert.Contains(model.Furniture!, f => f.Iid == "f2" && f.Placed is null);
-        Assert.Contains(model.Furniture!, f => f.Iid == "f3" && f.OwnerChar == "rin");
+        Assert.Contains(model.Furniture!, f => f.Iid == "f3" && f.OwnerChar == "kagamine_rin");
         Assert.True(app.Save.Settings.BandStowed);
         Assert.False(app.Save.Settings.Tooltip);
-        Assert.Equal(new[] { "rin" }, app.Save.OnLeave);
+        Assert.Equal(new[] { "kagamine_rin" }, app.Save.OnLeave);
         Assert.True(app.Save.Settings.Autostart);
         Assert.True(app.Save.Hook.Installed);
-        Assert.Equal("rin", app.Save.FolderRegulars["demo"]);
-        Assert.Equal(b + 50_000, app.Save.LastBigGiftMs["miku"]);
-        Assert.Equal(3, app.Save.Streaks["miku"]["pet"].Count);
+        Assert.Equal("kagamine_rin", app.Save.FolderRegulars["demo"]);
+        Assert.Equal(b + 50_000, app.Save.LastBigGiftMs["hatsune_miku"]);
+        Assert.Equal(3, app.Save.Streaks["hatsune_miku"]["pet"].Count);
         Assert.Equal(300, app.Save.Ingest.SeenIds["msg_1"].Total);
         Assert.Single(app.Save.NullSessions, n => n.Sid == "s9");
 
@@ -272,11 +272,11 @@ public sealed class F14_SaveTests
         Assert.Equal(dayBefore, app.Engine.Snapshot().GameDay);
 
         // Stamps in the future of the turned back clock are clamped to it and never give a negative elapsed time.
-        app.Save.LastBigGiftMs["miku"] = back + World.Hour;
+        app.Save.LastBigGiftMs["hatsune_miku"] = back + World.Hour;
         app.Save.CheerCooldowns["x#m1"] = back + World.Hour;
         app.Clock.Mono += World.Sec;
         app.Engine.Tick(back + World.Sec, app.Clock.Mono);
-        Assert.True(app.Save.LastBigGiftMs["miku"] <= back + World.Sec);
+        Assert.True(app.Save.LastBigGiftMs["hatsune_miku"] <= back + World.Sec);
         Assert.True(app.Save.CheerCooldowns["x#m1"] <= back + World.Sec);
     }
 

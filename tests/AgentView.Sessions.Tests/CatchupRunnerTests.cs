@@ -37,7 +37,7 @@ public sealed class CatchupRunnerTests : IDisposable
     {
         _save = new SaveModel { FirstRunMs = T0 - Hour, LastGameDay = 1, Onboarded = true };
         _save.Ingest.EventCursor = SavedCursor;
-        AddMember("miku", 1);
+        AddMember("hatsune_miku", 1);
         _events = new FakeEvents(_calls);
         _flusher = new FakeFlusher(_calls);
     }
@@ -53,7 +53,7 @@ public sealed class CatchupRunnerTests : IDisposable
     [Fact]
     public void SessionEndIsBasePlusT_AfterUpgradeDone_InTimeOrder_TA18_1_TA6_3()
     {
-        Link("s1", "miku", seq: 1, startRecorded: true);
+        Link("s1", "hatsune_miku", seq: 1, startRecorded: true);
         _save.Dorm.Upgrade = new DormUpgrade(2, T0, 2 * Hour);
         _events.Before.Add(Ev("PreToolUse", "s1", T0 - Hour, cwd: DirA));
         _events.Before.Add(Ev("Stop", "s1", T0));
@@ -66,7 +66,7 @@ public sealed class CatchupRunnerTests : IDisposable
         Assert.Equal(State.Chronicle.DayOf(T0 + 2 * Hour), lines[0].GetProperty("day").GetInt64());
         Assert.Equal(T0 + T, lines[1].GetProperty("ts").GetInt64());
         Assert.Equal(2, _save.Dorm.Grade);
-        Assert.Equal("miku", _save.FolderRegulars[FolderKeys.CwdKey(DirA)]);
+        Assert.Equal("hatsune_miku", _save.FolderRegulars[FolderKeys.CwdKey(DirA)]);
         Assert.Empty(State.Assignments);
         Assert.Equal(1, report.SessionsClosed);
         Assert.Equal(0, report.AbsenceSessionCount);
@@ -77,7 +77,7 @@ public sealed class CatchupRunnerTests : IDisposable
     [Fact]
     public void ClosedThenNewActivityInGap_ReopensWithNewAssignSeq_TA18_2()
     {
-        Link("s1", "miku", seq: 1, startRecorded: true);
+        Link("s1", "hatsune_miku", seq: 1, startRecorded: true);
         _events.Before.Add(Ev("Stop", "s1", T0, cwd: DirA));
         _events.After.Add(Ev("PreToolUse", "s1", T0 + 4 * Hour));
         long now = T0 + 4 * Hour + Min;
@@ -85,7 +85,7 @@ public sealed class CatchupRunnerTests : IDisposable
         Run(now);
 
         Assignment reopened = State.Assignments["s1"];
-        Assert.Equal(new Assignment("s1", "miku", now, 2, now), reopened);
+        Assert.Equal(new Assignment("s1", "hatsune_miku", now, 2, now), reopened);
         Assert.Equal(new[] { "session_end", "session_start" }, Lines().Select(TypeOf));
         Assert.Equal(new[] { T0 + T, now }, Lines().Select(l => l.GetProperty("ts").GetInt64()));
         Assert.True(_save.SessionLinks["s1"].StartRecorded);
@@ -118,8 +118,8 @@ public sealed class CatchupRunnerTests : IDisposable
     {
         _events.Before.Add(Ev("PreToolUse", "s1", T0 - Min, cwd: DirA));
         Run(T0);
-        Assert.Equal("miku", State.Assignments["s1"].CharId);
-        double xpBefore = _save.Characters["miku"].Xp;
+        Assert.Equal("hatsune_miku", State.Assignments["s1"].CharId);
+        double xpBefore = _save.Characters["hatsune_miku"].Xp;
 
         // Gate closed for a while: a session g1 starts and ends, s1 keeps working; then the gate reopens.
         _events.After.Add(Ev("PreToolUse", "g1", T0 + Hour));
@@ -132,11 +132,11 @@ public sealed class CatchupRunnerTests : IDisposable
         Assert.Equal(1, _calls.Count(c => c == "ReplayAll"));
         Assert.Equal(5, report.CurrencyCredited);
         Assert.Equal(5, _save.Economy.Balance);
-        Assert.Equal(xpBefore, _save.Characters["miku"].Xp);
+        Assert.Equal(xpBefore, _save.Characters["hatsune_miku"].Xp);
         JsonElement absence = Assert.Single(Lines(), l => TypeOf(l) == "absence_summary");
         Assert.Equal(T0 + 2 * Hour, absence.GetProperty("ts").GetInt64());
         Assert.Equal(1, report.AbsenceSessionCount);
-        Assert.Equal(new Assignment("s1", "miku", T0, 1, T0 + 3 * Hour), State.Assignments["s1"]);
+        Assert.Equal(new Assignment("s1", "hatsune_miku", T0, 1, T0 + 3 * Hour), State.Assignments["s1"]);
         Assert.False(State.Assignments.ContainsKey("g1"));
     }
 
@@ -183,7 +183,7 @@ public sealed class CatchupRunnerTests : IDisposable
 
         Run(T0);
 
-        Assert.Equal(new Assignment("s1", "miku", T0, 1, T0), State.Assignments["s1"]);
+        Assert.Equal(new Assignment("s1", "hatsune_miku", T0, 1, T0), State.Assignments["s1"]);
         JsonElement start = Assert.Single(Lines());
         Assert.Equal("session_start", TypeOf(start));
         Assert.Equal(T0, start.GetProperty("ts").GetInt64());
@@ -195,16 +195,16 @@ public sealed class CatchupRunnerTests : IDisposable
     [Fact]
     public void ResumedSession_KeepsCharAndSeq_NoSecondStart_CutAtNow_TA2_8()
     {
-        AddMember("rin", 2);
-        _save.Favorites.Add(new Favorite("miku", 5));
-        Link("s1", "rin", seq: 3, startRecorded: true);
+        AddMember("kagamine_rin", 2);
+        _save.Favorites.Add(new Favorite("hatsune_miku", 5));
+        Link("s1", "kagamine_rin", seq: 3, startRecorded: true);
         _events.Before.Add(Ev("PreToolUse", "s1", T0 - 10 * Min, cwd: DirA));
         _events.After.Add(Ev("PreToolUse", "other", T0 - 5 * Min));
 
         Run(T0);
 
-        Assert.Equal(new Assignment("s1", "rin", T0 - Hour, 3, T0), State.Assignments["s1"]);
-        Assert.Equal("miku", State.Assignments["other"].CharId);
+        Assert.Equal(new Assignment("s1", "kagamine_rin", T0 - Hour, 3, T0), State.Assignments["s1"]);
+        Assert.Equal("hatsune_miku", State.Assignments["other"].CharId);
         Assert.Equal(T0, _save.SessionLinks["s1"].CutAt);
         Assert.True(_save.SessionLinks["s1"].StartRecorded);
         Assert.Equal(new[] { "session_start" }, Lines().Select(TypeOf));

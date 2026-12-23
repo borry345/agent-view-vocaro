@@ -38,7 +38,7 @@ public sealed class EngineTests
         Open(rig, "A", Fx.T0 + Fx.Sec);
 
         Assignment a = rig.Engine.State.Assignments["A"];
-        Assert.Equal("miku", a.CharId);
+        Assert.Equal("hatsune_miku", a.CharId);
         Assert.Null(a.CutAtMs);
         SessionLink link = rig.Save.SessionLinks["A"];
         Assert.True(link.StartRecorded);
@@ -83,11 +83,11 @@ public sealed class EngineTests
 
         long tr = Fx.T0 + (10 * Fx.Sec);
         rig.Engine.Tick(tr, 10 * Fx.Sec);
-        TxResult recruit = rig.Engine.Command(new Command("recruit", TargetId: "rin"));
+        TxResult recruit = rig.Engine.Command(new Command("recruit", TargetId: "kagamine_rin"));
 
         Assert.True(recruit.Ok);
         Assignment b = rig.Engine.State.Assignments["B"];
-        Assert.Equal("rin", b.CharId);
+        Assert.Equal("kagamine_rin", b.CharId);
         Assert.Equal(tr, b.CutAtMs);
         Assert.Equal(tr, rig.Save.SessionLinks["B"].CutAt);
         Assert.Empty(rig.Save.NullSessions);
@@ -106,8 +106,8 @@ public sealed class EngineTests
         Event(rig, "Stop", "B", stop);
         rig.Engine.Ingest(Fx.Batch(pollStart: stop + Fx.G));
 
-        Assert.Equal(Math.Log2(1 + 45_000), Xp(rig, "rin"), 9);
-        Assert.Equal(0, Xp(rig, "miku"));
+        Assert.Equal(Math.Log2(1 + 45_000), Xp(rig, "kagamine_rin"), 9);
+        Assert.Equal(0, Xp(rig, "hatsune_miku"));
         Assert.Equal(new[] { "session_start", "recruit", "session_start" }, rig.ChronicleTypes());
     }
 
@@ -126,15 +126,15 @@ public sealed class EngineTests
             Fx.Delta("A", s - Fx.Sec, 3_000),
             Fx.Delta("A", s + Fx.Sec, 500),
         }, pollStart: s + (2 * Fx.Sec)));
-        Assert.Equal(0, Xp(rig, "miku"));
+        Assert.Equal(0, Xp(rig, "hatsune_miku"));
 
         rig.Engine.Ingest(Fx.Batch(pollStart: s + Fx.G));
-        Assert.Equal(Math.Log2(1 + 4_000), Xp(rig, "miku"), 9);
+        Assert.Equal(Math.Log2(1 + 4_000), Xp(rig, "hatsune_miku"), 9);
 
         Open(rig, "A", s + (10 * Fx.Sec));
         long s2 = s + (20 * Fx.Sec);
         rig.Engine.Ingest(Fx.Batch(events: new[] { Fx.Ev("Stop", "A", s2) }, pollStart: s2 + Fx.G));
-        Assert.Equal(Math.Log2(1 + 4_000) + Math.Log2(1 + 500), Xp(rig, "miku"), 9);
+        Assert.Equal(Math.Log2(1 + 4_000) + Math.Log2(1 + 500), Xp(rig, "hatsune_miku"), 9);
     }
 
     [Fact]
@@ -155,20 +155,20 @@ public sealed class EngineTests
         long s = t0 + (5 * Fx.Sec);
         rig.Engine.Ingest(Fx.Batch(events: new[] { Fx.Ev("Stop", "A", s) }, pollStart: s + Fx.G));
 
-        Assert.Equal(Math.Log2(1 + 4_000), Xp(rig, "miku"), 9);
+        Assert.Equal(Math.Log2(1 + 4_000), Xp(rig, "hatsune_miku"), 9);
     }
 
     [Fact]
     public void SessionEndWithoutStop_SettlesOnce_PermissionThresholdClose_Discards_TA12_4()
     {
-        using EngineRig rig = Rig(0, "miku", "rin");
+        using EngineRig rig = Rig(0, "hatsune_miku", "kagamine_rin");
         long t0 = Fx.T0 + Fx.Sec;
         Open(rig, "A", t0);
         Open(rig, "B", t0 + (3 * Fx.Sec), CwdB);
-        Assert.Equal("rin", rig.Engine.State.Assignments["B"].CharId);
+        Assert.Equal("kagamine_rin", rig.Engine.State.Assignments["B"].CharId);
         rig.Engine.Ingest(Fx.Batch(deltas: new[] { Fx.Delta("A", t0 + Fx.Sec, 7_000) }));
         Event(rig, "SessionEnd", "A", t0 + (2 * Fx.Sec));
-        Assert.Equal(Math.Log2(1 + 7_000), Xp(rig, "miku"), 9);
+        Assert.Equal(Math.Log2(1 + 7_000), Xp(rig, "hatsune_miku"), 9);
 
         rig.Engine.Ingest(Fx.Batch(deltas: new[] { Fx.Delta("B", t0 + (4 * Fx.Sec), 20_000) }));
         long permissionAt = t0 + (5 * Fx.Sec);
@@ -176,7 +176,7 @@ public sealed class EngineTests
         rig.Engine.Tick(permissionAt + Fx.T, 1);
 
         Assert.False(rig.Engine.State.Assignments.ContainsKey("B"));
-        Assert.Equal(0, Xp(rig, "rin"));
+        Assert.Equal(0, Xp(rig, "kagamine_rin"));
         Assert.Equal(2, rig.Save.Economy.Balance);
     }
 
@@ -222,7 +222,7 @@ public sealed class EngineTests
             signals: new[] { Fx.Sig(SignalKind.Activity, "P", ts, aid: "a1") },
             cwdSeen: new Dictionary<string, string> { ["P"] = CwdA }));
 
-        Assert.Equal("miku", rig.Engine.State.Assignments["P"].CharId);
+        Assert.Equal("hatsune_miku", rig.Engine.State.Assignments["P"].CharId);
         Assert.Equal(0, rig.Engine.PendingDeltaCount);
         Assert.Equal(2, rig.Save.Economy.Balance);
         Assert.Equal(FolderKeys.CwdKey(CwdA), rig.Save.SessionLinks["P"].CwdKey);
@@ -237,11 +237,11 @@ public sealed class EngineTests
         Assert.Null(rig.Engine.State.Assignments["B"].CharId);
 
         Event(rig, "SessionEnd", "A", Fx.T0 + (3 * Fx.Sec));
-        Assert.Equal("miku", rig.Engine.State.Assignments["B"].CharId);
+        Assert.Equal("hatsune_miku", rig.Engine.State.Assignments["B"].CharId);
         Event(rig, "SessionEnd", "B", Fx.T0 + (4 * Fx.Sec));
 
-        Assert.Equal("miku", rig.Save.FolderRegulars[FolderKeys.CwdKey(CwdB)]);
-        Assert.Equal("miku", rig.Save.FolderRegulars[FolderKeys.CwdKey(CwdA)]);
+        Assert.Equal("hatsune_miku", rig.Save.FolderRegulars[FolderKeys.CwdKey(CwdB)]);
+        Assert.Equal("hatsune_miku", rig.Save.FolderRegulars[FolderKeys.CwdKey(CwdA)]);
     }
 
     [Fact]
@@ -273,7 +273,7 @@ public sealed class EngineTests
         long end = Fx.T0 + (2 * Fx.Sec);
         Event(rig, "SessionEnd", "A", end);
 
-        Assert.Equal(53, rig.Save.Characters["miku"].Mood, 9);
+        Assert.Equal(53, rig.Save.Characters["hatsune_miku"].Mood, 9);
         long keep = (10 + 180) * Fx.Min;
         rig.Engine.Tick(end + keep - 1, 1);
         Assert.True(rig.Save.SessionLinks.ContainsKey("A"));
@@ -308,8 +308,8 @@ public sealed class EngineTests
         rig.Engine.Command(new Command("start_upgrade"));
         rig.Engine.Tick(Fx.T0 + Fx.Sec, Fx.Sec);
         Assert.Equal(Fx.Sec, rig.Save.SimClockMs);
-        double mood = rig.Save.Characters["miku"].Mood;
-        double affection = rig.Save.Characters["miku"].Affection;
+        double mood = rig.Save.Characters["hatsune_miku"].Mood;
+        double affection = rig.Save.Characters["hatsune_miku"].Affection;
 
         long later = Fx.T0 + (13 * Fx.Hour);
         rig.Engine.Tick(later, Fx.Sec + (181 * Fx.Sec));
@@ -317,8 +317,8 @@ public sealed class EngineTests
         Assert.Equal(Fx.Sec, rig.Save.SimClockMs);
         Assert.Equal(2, rig.Save.LastGameDay);
         Assert.Equal(2, rig.Save.Dorm.Grade);
-        Assert.Equal(mood, rig.Save.Characters["miku"].Mood);
-        Assert.Equal(affection, rig.Save.Characters["miku"].Affection);
+        Assert.Equal(mood, rig.Save.Characters["hatsune_miku"].Mood);
+        Assert.Equal(affection, rig.Save.Characters["hatsune_miku"].Affection);
     }
 
     [Fact]
@@ -338,16 +338,16 @@ public sealed class EngineTests
     public void Startup_ClampsFutureTimes_TA19_3()
     {
         SaveModel save = Fx.Save();
-        save.LastBigGiftMs["miku"] = Fx.T0 + (10 * Fx.Hour);
+        save.LastBigGiftMs["hatsune_miku"] = Fx.T0 + (10 * Fx.Hour);
         save.CheerCooldowns["A#m1"] = Fx.T0 + Fx.Hour;
-        save.Streaks["miku"] = new Dictionary<string, StreakState> { ["talk"] = new(Fx.T0 + Fx.Hour, 3) };
+        save.Streaks["hatsune_miku"] = new Dictionary<string, StreakState> { ["talk"] = new(Fx.T0 + Fx.Hour, 3) };
         using var rig = new EngineRig(save);
 
         rig.Engine.Startup(Fx.T0);
 
-        Assert.Equal(Fx.T0, save.LastBigGiftMs["miku"]);
+        Assert.Equal(Fx.T0, save.LastBigGiftMs["hatsune_miku"]);
         Assert.Equal(Fx.T0, save.CheerCooldowns["A#m1"]);
-        Assert.Equal(new StreakState(Fx.T0, 3), save.Streaks["miku"]["talk"]);
+        Assert.Equal(new StreakState(Fx.T0, 3), save.Streaks["hatsune_miku"]["talk"]);
     }
 
     [Fact]
@@ -401,8 +401,8 @@ public sealed class EngineTests
 
         Assert.True(save.Onboarded);
         Assert.Equal(Fx.T0, save.FirstRunMs);
-        Assert.Equal(new[] { "miku" }, save.Roster.Select(m => m.CharId));
-        Assert.Equal(50, save.Characters["miku"].Mood);
+        Assert.Equal(new[] { "hatsune_miku" }, save.Roster.Select(m => m.CharId));
+        Assert.Equal(50, save.Characters["hatsune_miku"].Mood);
         Assert.Equal(new[] { "desk_basic", "bed_basic" }, save.Furniture.Select(f => f.DefId));
         Assert.All(save.Furniture, f => Assert.True(f.IsDefault));
         Assert.Equal(new[] { "join" }, rig.ChronicleTypes());
@@ -435,12 +435,12 @@ public sealed class EngineTests
     {
         using EngineRig rig = Rig();
 
-        Assert.Equal("command.unknown", rig.Engine.Command(new Command("photo", CharId: "miku")).ReasonKey);
+        Assert.Equal("command.unknown", rig.Engine.Command(new Command("photo", CharId: "hatsune_miku")).ReasonKey);
         Assert.Equal("tx.invalid_target", rig.Engine.Command(new Command("talk")).ReasonKey);
-        Assert.Equal("tx.invalid_target", rig.Engine.Command(new Command("talk", CharId: "rin")).ReasonKey);
+        Assert.Equal("tx.invalid_target", rig.Engine.Command(new Command("talk", CharId: "kagamine_rin")).ReasonKey);
         Assert.Null(rig.Engine.Snapshot().LastReaction);
 
-        Assert.True(rig.Engine.Command(new Command("talk", CharId: "miku")).Ok);
+        Assert.True(rig.Engine.Command(new Command("talk", CharId: "hatsune_miku")).Ok);
         Assert.Equal(ReactionKind.Normal, rig.Engine.Snapshot().LastReaction!.Kind);
     }
 
@@ -449,9 +449,9 @@ public sealed class EngineTests
     {
         using EngineRig rig = Rig(1_000);
 
-        Assert.Equal(50, rig.Engine.Command(new Command("snack", CharId: "miku")).Cost);
-        Assert.Equal(50, rig.Engine.Command(new Command("snack", CharId: "miku")).Cost);
-        TxResult full = rig.Engine.Command(new Command("snack", CharId: "miku"));
+        Assert.Equal(50, rig.Engine.Command(new Command("snack", CharId: "hatsune_miku")).Cost);
+        Assert.Equal(50, rig.Engine.Command(new Command("snack", CharId: "hatsune_miku")).Cost);
+        TxResult full = rig.Engine.Command(new Command("snack", CharId: "hatsune_miku"));
 
         Assert.True(full.Ok);
         Assert.Equal(0, full.Cost);
@@ -459,8 +459,8 @@ public sealed class EngineTests
         Assert.Equal(900, rig.Save.Economy.Balance);
 
         using EngineRig poor = Rig(10);
-        Assert.Equal("tx.insufficient_funds", poor.Engine.Command(new Command("snack", CharId: "miku")).ReasonKey);
-        Assert.Equal(50, poor.Save.Characters["miku"].Mood);
+        Assert.Equal("tx.insufficient_funds", poor.Engine.Command(new Command("snack", CharId: "hatsune_miku")).ReasonKey);
+        Assert.Equal(50, poor.Save.Characters["hatsune_miku"].Mood);
     }
 
     [Fact]
@@ -468,21 +468,21 @@ public sealed class EngineTests
     {
         using EngineRig rig = Rig(1_000);
         rig.Engine.Command(new Command("buy_item", TargetId: "baguette"));
-        rig.Engine.Command(new Command("snack", CharId: "miku"));
-        rig.Engine.Command(new Command("snack", CharId: "miku"));
-        double affection = rig.Save.Characters["miku"].Affection;
+        rig.Engine.Command(new Command("snack", CharId: "hatsune_miku"));
+        rig.Engine.Command(new Command("snack", CharId: "hatsune_miku"));
+        double affection = rig.Save.Characters["hatsune_miku"].Affection;
 
-        Assert.True(rig.Engine.Command(new Command("gift", CharId: "miku", TargetId: "baguette")).Ok);
+        Assert.True(rig.Engine.Command(new Command("gift", CharId: "hatsune_miku", TargetId: "baguette")).Ok);
         Assert.Equal(ReactionKind.Full, rig.Engine.Snapshot().LastReaction!.Kind);
         Assert.Equal(1, rig.Save.Items["baguette"]);
-        Assert.Equal(affection, rig.Save.Characters["miku"].Affection);
-        Assert.False(rig.Save.LastBigGiftMs.ContainsKey("miku"));
+        Assert.Equal(affection, rig.Save.Characters["hatsune_miku"].Affection);
+        Assert.False(rig.Save.LastBigGiftMs.ContainsKey("hatsune_miku"));
 
         rig.Engine.Tick(Fx.T0 + (10 * Fx.Min), 1);
-        Assert.True(rig.Engine.Command(new Command("gift", CharId: "miku", TargetId: "baguette")).Ok);
+        Assert.True(rig.Engine.Command(new Command("gift", CharId: "hatsune_miku", TargetId: "baguette")).Ok);
         Assert.Equal(0, rig.Save.Items["baguette"]);
-        Assert.Equal(Fx.T0 + (10 * Fx.Min), rig.Save.LastBigGiftMs["miku"]);
-        Assert.Equal("gift.not_allowed", rig.Engine.Command(new Command("gift", CharId: "miku", TargetId: "baguette")).ReasonKey);
+        Assert.Equal(Fx.T0 + (10 * Fx.Min), rig.Save.LastBigGiftMs["hatsune_miku"]);
+        Assert.Equal("gift.not_allowed", rig.Engine.Command(new Command("gift", CharId: "hatsune_miku", TargetId: "baguette")).ReasonKey);
     }
 
     [Fact]
@@ -508,15 +508,15 @@ public sealed class EngineTests
     {
         using EngineRig rig = Rig(5_000);
 
-        Assert.True(rig.Engine.Command(new Command("rename", CharId: "miku", Text: "Hatsune")).Ok);
-        Assert.Equal("rename.error.empty", rig.Engine.Command(new Command("rename", CharId: "miku", Text: " ")).ReasonKey);
+        Assert.True(rig.Engine.Command(new Command("rename", CharId: "hatsune_miku", Text: "Hatsune")).Ok);
+        Assert.Equal("rename.error.empty", rig.Engine.Command(new Command("rename", CharId: "hatsune_miku", Text: " ")).ReasonKey);
         Assert.True(rig.Engine.Command(new Command("buy_furniture", TargetId: "sofa")).Ok);
-        Assert.True(rig.Engine.Command(new Command("favorite", CharId: "miku")).Ok);
+        Assert.True(rig.Engine.Command(new Command("favorite", CharId: "hatsune_miku")).Ok);
 
         Assert.Equal(new[] { "rename", "furniture_buy" }, rig.ChronicleTypes());
-        Assert.Equal(new[] { "miku" }, rig.Engine.Snapshot().FavoriteOrder);
+        Assert.Equal(new[] { "hatsune_miku" }, rig.Engine.Snapshot().FavoriteOrder);
         JsonElement rename = Fx.Lines(rig.ChroniclePath)[0];
-        string expected = Fx.Str("chronicle.rename").Replace("{char}", Fx.Str("char.miku.name"), StringComparison.Ordinal)
+        string expected = Fx.Str("chronicle.rename").Replace("{char}", Fx.Str("char.hatsune_miku.name"), StringComparison.Ordinal)
                                                     .Replace("{name}", "Hatsune", StringComparison.Ordinal);
         Assert.Equal(expected, rename.GetProperty("text").GetString());
     }
@@ -540,9 +540,9 @@ public sealed class EngineTests
     public void AffectionStageUp_IsChronicled()
     {
         using EngineRig rig = Rig();
-        rig.Save.Characters["miku"].Affection = 99;
+        rig.Save.Characters["hatsune_miku"].Affection = 99;
 
-        rig.Engine.Command(new Command("talk", CharId: "miku"));
+        rig.Engine.Command(new Command("talk", CharId: "hatsune_miku"));
 
         JsonElement line = Fx.Lines(rig.ChroniclePath).Single();
         Assert.Equal("affection_stage_up", line.GetProperty("type").GetString());
@@ -558,14 +558,14 @@ public sealed class EngineTests
         rig.Engine.Tick(Fx.T0 + Fx.Sec, Fx.Sec);
 
         Assert.Equal(Fx.Sec, rig.Save.SimClockMs);
-        Assert.True(rig.Save.Characters["miku"].Mood > 50);
-        Assert.True(rig.Save.Characters["miku"].Affection > 0);
+        Assert.True(rig.Save.Characters["hatsune_miku"].Mood > 50);
+        Assert.True(rig.Save.Characters["hatsune_miku"].Affection > 0);
     }
 
     [Fact]
     public void Snapshot_ReflectsState()
     {
-        using EngineRig rig = Rig(3_000, "miku", "rin");
+        using EngineRig rig = Rig(3_000, "hatsune_miku", "kagamine_rin");
         Open(rig, "A", Fx.T0 + Fx.Sec);
         rig.Engine.Command(new Command("start_upgrade"));
 
@@ -573,9 +573,9 @@ public sealed class EngineTests
 
         Assert.Equal(0, model.Balance);
         Assert.Equal(1, model.DormGrade);
-        Assert.Equal(new[] { "miku", "rin" }, model.Roster.Select(r => r.CharId));
+        Assert.Equal(new[] { "hatsune_miku", "kagamine_rin" }, model.Roster.Select(r => r.CharId));
         Assert.Equal("A", model.Sessions.Single().Sid);
-        Assert.Equal("miku", model.Assignments.Single().CharId);
+        Assert.Equal("hatsune_miku", model.Assignments.Single().CharId);
         Assert.Equal(2, model.UpgradeToGrade);
         Assert.Equal(Fx.T0 + (120 * Fx.Min), model.UpgradeDoneAtMs);
     }
@@ -600,9 +600,9 @@ public sealed class EngineTests
         (EngineRig rig, long stop) = ClosingTurn(3_000);
         using (rig)
         {
-            Assert.Equal(0, Xp(rig, "miku"));
+            Assert.Equal(0, Xp(rig, "hatsune_miku"));
             rig.Engine.Tick(stop + CloseFallback, 20 * Fx.Sec);
-            Assert.Equal(Math.Log2(1 + 3_000), Xp(rig, "miku"), 9);
+            Assert.Equal(Math.Log2(1 + 3_000), Xp(rig, "hatsune_miku"), 9);
         }
     }
 
@@ -613,12 +613,12 @@ public sealed class EngineTests
         using (rig)
         {
             rig.Engine.Tick(stop + CloseFallback - 1, 20 * Fx.Sec);
-            Assert.Equal(0, Xp(rig, "miku"));
+            Assert.Equal(0, Xp(rig, "hatsune_miku"));
 
             // A late delta (ts <= Stop) still joins the closing turn before the fallback settles it.
             rig.Engine.Ingest(Fx.Batch(deltas: new[] { Fx.Delta("A", stop - 1, 1_000) }));
             rig.Engine.Tick(stop + CloseFallback, 21 * Fx.Sec);
-            Assert.Equal(Math.Log2(1 + 4_000), Xp(rig, "miku"), 9);
+            Assert.Equal(Math.Log2(1 + 4_000), Xp(rig, "hatsune_miku"), 9);
         }
     }
 
@@ -629,28 +629,28 @@ public sealed class EngineTests
         using (rig)
         {
             rig.Engine.Ingest(Fx.Batch(pollStart: stop + Fx.G));
-            double settled = Xp(rig, "miku");
+            double settled = Xp(rig, "hatsune_miku");
             Assert.Equal(Math.Log2(1 + 3_000), settled, 9);
 
             rig.Engine.Tick(stop + CloseFallback, 20 * Fx.Sec);
             rig.Engine.Tick(stop + (2 * CloseFallback), 21 * Fx.Sec);
-            Assert.Equal(settled, Xp(rig, "miku"));
+            Assert.Equal(settled, Xp(rig, "hatsune_miku"));
         }
     }
 
     [Fact]
     public void Snapshot_FillsDisplayFields_OrphansExcluded()
     {
-        SaveModel save = Fx.Save(5_000, "miku", "kiritan");
-        save.Characters["miku"].Affection = 2_000;
+        SaveModel save = Fx.Save(5_000, "hatsune_miku", "kiritan");
+        save.Characters["hatsune_miku"].Affection = 2_000;
         save.LastGameDay = 3;
         save.Furniture.Add(new SaveFurnitureItem { Iid = "f1", DefId = "sofa", Placed = new SlotRef("floor", 1) });
         save.Furniture.Add(new SaveFurnitureItem { Iid = "f2", DefId = "gone_table" });
         save.Items["negi"] = 2;
         using var rig = new EngineRig(save);
         rig.Engine.Tick(Fx.T0, 0);
-        rig.Engine.Command(new Command("rename", CharId: "miku", Text: "Hatsune"));
-        rig.Engine.Command(new Command("talk", CharId: "miku"));
+        rig.Engine.Command(new Command("rename", CharId: "hatsune_miku", Text: "Hatsune"));
+        rig.Engine.Command(new Command("talk", CharId: "hatsune_miku"));
 
         BandModel model = rig.Engine.Snapshot();
 
@@ -664,14 +664,14 @@ public sealed class EngineTests
         Assert.Equal(2, model.Items!["negi"]);
         Assert.Equal(new[] { rig.Engine.State.Chronicle.Subtitles.Current! }, model.Subtitles);
         Assert.Equal(ReactionKind.Normal, model.LastReaction!.Kind);
-        Assert.Equal("miku", model.LastReactionCharId);
+        Assert.Equal("hatsune_miku", model.LastReactionCharId);
         Assert.Equal(3, model.GameDay);
     }
 
     [Fact]
     public void Snapshot_Chat_AppearsWhenDue_ClearsAfterDisplaySeconds()
     {
-        using EngineRig rig = Rig(0, "miku", "rin");
+        using EngineRig rig = Rig(0, "hatsune_miku", "kagamine_rin");
         Assert.Null(rig.Engine.Snapshot().Chat);
 
         long mono = 400 * Fx.Sec;
@@ -722,16 +722,16 @@ public sealed class EngineTests
         Assert.Equal(CwdA, rig.Engine.Snapshot().Sessions.Single().Cwd);
         Assert.Equal(FolderKeys.CwdKey(CwdA), rig.Save.SessionLinks["A"].CwdKey);
         Event(rig, "SessionEnd", "A", Fx.T0 + (2 * Fx.Sec));
-        Assert.Equal("miku", rig.Save.FolderRegulars[FolderKeys.CwdKey(CwdA)]);
+        Assert.Equal("hatsune_miku", rig.Save.FolderRegulars[FolderKeys.CwdKey(CwdA)]);
     }
 
     private static EngineRig RestartWithLinks(out long now)
     {
         now = Fx.T0 + Fx.Hour;
-        SaveModel save = Fx.Save(0, "miku", "rin");
+        SaveModel save = Fx.Save(0, "hatsune_miku", "kagamine_rin");
         save.Ingest.EventCursor = new EventCursor("events-2023-11-14.jsonl", 500, null, null);
-        save.SessionLinks["OPEN"] = new SessionLink("miku", 1, Fx.T0, null, true, false, FolderKeys.CwdKey(CwdA));
-        save.SessionLinks["GONE"] = new SessionLink("rin", 1, Fx.T0, null, true, false, FolderKeys.CwdKey(CwdB));
+        save.SessionLinks["OPEN"] = new SessionLink("hatsune_miku", 1, Fx.T0, null, true, false, FolderKeys.CwdKey(CwdA));
+        save.SessionLinks["GONE"] = new SessionLink("kagamine_rin", 1, Fx.T0, null, true, false, FolderKeys.CwdKey(CwdB));
         var rig = new EngineRig(save);
         rig.Events.Replay.Add(Fx.Ev("UserPromptSubmit", "OPEN", now - Fx.Min, cwd: CwdA));
         rig.Engine.Startup(now);
@@ -743,7 +743,7 @@ public sealed class EngineTests
     public void Startup_SchedulesClosedLinkDeletion_DeletedAfterKeep_OpenLinkKept()
     {
         using EngineRig rig = RestartWithLinks(out long now);
-        Assert.Equal("miku", rig.Engine.State.Assignments["OPEN"].CharId);
+        Assert.Equal("hatsune_miku", rig.Engine.State.Assignments["OPEN"].CharId);
         long keep = rig.Engine.State.LinkKeepMs;
 
         rig.Engine.Tick(now + keep, 1);
@@ -773,7 +773,7 @@ public sealed class EngineTests
         Event(rig, "SessionEnd", "A", end);
 
         ClosedSessionView closed = Assert.Single(rig.Engine.Snapshot().RecentlyClosed!);
-        Assert.Equal(new ClosedSessionView("A", "miku", CwdA, end), closed);
+        Assert.Equal(new ClosedSessionView("A", "hatsune_miku", CwdA, end), closed);
 
         long overlay = Fx.Data.Timing.OffDutyCardMin * Fx.Min;
         rig.Engine.Tick(end + overlay - 1, 1);
@@ -801,7 +801,7 @@ public sealed class EngineTests
     {
         using EngineRig rig = Rig(10);
         rig.Engine.Ingest(Fx.Batch(deltas: new[] { Fx.Delta("X", Fx.T0, 10_000) }));
-        var snack = new Command("snack", CharId: "miku");
+        var snack = new Command("snack", CharId: "hatsune_miku");
         int lines = Fx.Lines(rig.ChroniclePath).Count;
 
         TxResult preview = rig.Engine.Preview(snack);
@@ -810,13 +810,13 @@ public sealed class EngineTests
         Assert.Equal(10, rig.Save.Economy.Balance);
         Assert.Equal(1, rig.Engine.PendingDeltaCount);
         Assert.Equal(lines, Fx.Lines(rig.ChroniclePath).Count);
-        Assert.Equal(50, rig.Save.Characters["miku"].Mood);
-        Assert.False(rig.Save.Streaks.ContainsKey("miku"));
+        Assert.Equal(50, rig.Save.Characters["hatsune_miku"].Mood);
+        Assert.False(rig.Save.Streaks.ContainsKey("hatsune_miku"));
         Assert.Null(rig.Engine.Snapshot().LastReaction);
         Assert.Equal(preview, rig.Engine.Command(snack));
 
         // Gacha recruits: previewing many times must not move the random sequence.
-        string[] five = { "miku", "rin", "len", "luka", "kaito" };
+        string[] five = { "hatsune_miku", "kagamine_rin", "kagamine_len", "megurine_luka", "kaito" };
         string Recruited(bool withPreview)
         {
             SaveModel save = Fx.Save(100_000, five);
@@ -863,7 +863,7 @@ public sealed class EngineTests
     public void Preview_MatchesCommand_ForStreakAndRefusals()
     {
         using EngineRig rig = Rig(100);
-        var pet = new Command("pet", CharId: "miku");
+        var pet = new Command("pet", CharId: "hatsune_miku");
         for (int i = 0; i < 6; i++)
         {
             TxResult preview = rig.Engine.Preview(pet);
@@ -873,13 +873,13 @@ public sealed class EngineTests
         Assert.Equal(ReactionKind.SpecialRefuse, rig.Engine.Snapshot().LastReaction!.Kind);
         Command[] refused =
         {
-            new("talk", CharId: "rin"),
-            new("photo", CharId: "miku"),
+            new("talk", CharId: "kagamine_rin"),
+            new("photo", CharId: "hatsune_miku"),
             new("buy_furniture", TargetId: "sofa"),
             new("start_upgrade"),
             new("recruit"),
-            new("rename", CharId: "miku", Text: " "),
-            new("gift", CharId: "miku", TargetId: "baguette"),
+            new("rename", CharId: "hatsune_miku", Text: " "),
+            new("gift", CharId: "hatsune_miku", TargetId: "baguette"),
             new("place", TargetId: "nope", Slot: new SlotRef("floor", 0)),
         };
         foreach (Command cmd in refused)
@@ -895,14 +895,14 @@ public sealed class EngineTests
     {
         using EngineRig rig = Rig();
         IReadOnlyList<string> before = rig.Engine.Snapshot().RecruitCandidates!;
-        Assert.DoesNotContain("miku", before);
-        Assert.Contains("rin", before);
+        Assert.DoesNotContain("hatsune_miku", before);
+        Assert.Contains("kagamine_rin", before);
         Assert.Equal(9, before.Count);
 
-        Assert.True(rig.Engine.Command(new Command("recruit", TargetId: "rin")).Ok);
+        Assert.True(rig.Engine.Command(new Command("recruit", TargetId: "kagamine_rin")).Ok);
 
         IReadOnlyList<string> after = rig.Engine.Snapshot().RecruitCandidates!;
-        Assert.DoesNotContain("rin", after);
+        Assert.DoesNotContain("kagamine_rin", after);
         Assert.Equal(8, after.Count);
     }
 }

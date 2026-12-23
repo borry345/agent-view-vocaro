@@ -37,7 +37,7 @@ public sealed class RestartCatchupTests
         Assert.Equal("s1", view.Sid);
         Assert.Equal(UnitState.Working, World.Shown(view));
         Assignment resumed = Assert.Single(model.Assignments);
-        Assert.Equal(("s1", "miku", 1, (long?)now), (resumed.Sid, resumed.CharId, resumed.AssignSeq, resumed.CutAtMs));
+        Assert.Equal(("s1", "hatsune_miku", 1, (long?)now), (resumed.Sid, resumed.CharId, resumed.AssignSeq, resumed.CutAtMs));
         Assert.Equal(now, second.Save.SessionLinks["s1"].CutAt);
         Assert.Equal(new[] { ("join", t0), ("session_start", t0 + World.Sec) }, home.Chronicle());
     }
@@ -63,7 +63,7 @@ public sealed class RestartCatchupTests
         Assert.Equal(3, report.EventsReplayed);
         Assert.Equal(1, report.SessionsClosed);
         BandModel model = second.Engine.Snapshot();
-        Assert.Equal(new Assignment("s1", "miku", now, 2, now), Assert.Single(model.Assignments));
+        Assert.Equal(new Assignment("s1", "hatsune_miku", now, 2, now), Assert.Single(model.Assignments));
         Assert.Equal(UnitState.Working, World.Shown(Assert.Single(model.Sessions)));
         Assert.Equal(
             new[] { ("join", t0), ("session_start", t0 + World.Sec), ("session_end", t0 + (2 * World.Sec) + T), ("session_start", now) },

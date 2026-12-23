@@ -59,15 +59,15 @@ public sealed class F12_XpTests
 
         StopAndSettle(rig, "A", Fx.T0 + (5 * Fx.Sec));
 
-        Assert.Equal(Expected(tokens), Xp(rig, "miku"), 9);
-        Assert.True(Xp(rig, "miku") <= Cap);
+        Assert.Equal(Expected(tokens), Xp(rig, "hatsune_miku"), 9);
+        Assert.True(Xp(rig, "hatsune_miku") <= Cap);
         if (tokens >= 1_048_575)
         {
-            Assert.Equal(Cap, Xp(rig, "miku"), 9);
+            Assert.Equal(Cap, Xp(rig, "hatsune_miku"), 9);
         }
         else
         {
-            Assert.True(Xp(rig, "miku") < Cap);
+            Assert.True(Xp(rig, "hatsune_miku") < Cap);
         }
     }
 
@@ -87,7 +87,7 @@ public sealed class F12_XpTests
 
         StopAndSettle(rig, "A", Fx.T0 + (10 * Fx.Sec));
 
-        Assert.Equal(Math.Log2(1 + 300_000), Xp(rig, "miku"), 9);
+        Assert.Equal(Math.Log2(1 + 300_000), Xp(rig, "hatsune_miku"), 9);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public sealed class F12_XpTests
 
         StopAndSettle(rig, "A", Fx.T0 + (10 * Fx.Sec));
 
-        Assert.Equal(Cap, Xp(rig, "miku"), 9);
+        Assert.Equal(Cap, Xp(rig, "hatsune_miku"), 9);
     }
 
     [Fact]
@@ -116,31 +116,31 @@ public sealed class F12_XpTests
         Tokens(rig, "A", Fx.T0 + (2 * Fx.Sec), 2_000_000);
         long s1 = Fx.T0 + (5 * Fx.Sec);
         StopAndSettle(rig, "A", s1);
-        Assert.Equal(Cap, Xp(rig, "miku"), 9);
+        Assert.Equal(Cap, Xp(rig, "hatsune_miku"), 9);
 
         Event(rig, "UserPromptSubmit", "A", s1 + (10 * Fx.Sec));
         Tokens(rig, "A", s1 + (11 * Fx.Sec), 2_000_000);
         StopAndSettle(rig, "A", s1 + (20 * Fx.Sec));
 
-        Assert.Equal(2 * Cap, Xp(rig, "miku"), 9);
+        Assert.Equal(2 * Cap, Xp(rig, "hatsune_miku"), 9);
     }
 
     [Fact]
     public void TotalXp_IsStoredPerCharacter()
     {
-        using EngineRig rig = Rig("miku", "rin");
+        using EngineRig rig = Rig("hatsune_miku", "kagamine_rin");
         Open(rig, "A", Fx.T0 + Fx.Sec, CwdA);
         Open(rig, "B", Fx.T0 + (2 * Fx.Sec), CwdB);
-        Assert.Equal("miku", rig.Engine.State.Assignments["A"].CharId);
-        Assert.Equal("rin", rig.Engine.State.Assignments["B"].CharId);
+        Assert.Equal("hatsune_miku", rig.Engine.State.Assignments["A"].CharId);
+        Assert.Equal("kagamine_rin", rig.Engine.State.Assignments["B"].CharId);
         Tokens(rig, "A", Fx.T0 + (3 * Fx.Sec), 1_000);
         Tokens(rig, "B", Fx.T0 + (4 * Fx.Sec), 5_000);
 
         StopAndSettle(rig, "A", Fx.T0 + (10 * Fx.Sec));
         StopAndSettle(rig, "B", Fx.T0 + (11 * Fx.Sec));
 
-        Assert.Equal(Math.Log2(1_001), Xp(rig, "miku"), 9);
-        Assert.Equal(Math.Log2(5_001), Xp(rig, "rin"), 9);
+        Assert.Equal(Math.Log2(1_001), Xp(rig, "hatsune_miku"), 9);
+        Assert.Equal(Math.Log2(5_001), Xp(rig, "kagamine_rin"), 9);
     }
 
     [Fact]
@@ -157,13 +157,13 @@ public sealed class F12_XpTests
 
         using var second = new EngineRig(save);
         second.Engine.Tick(Fx.T0 + Fx.Hour, 0);
-        Assert.Equal(Math.Log2(1_001), Xp(second, "miku"), 9);
+        Assert.Equal(Math.Log2(1_001), Xp(second, "hatsune_miku"), 9);
 
         Open(second, "B", Fx.T0 + Fx.Hour + Fx.Sec);
         Tokens(second, "B", Fx.T0 + Fx.Hour + (2 * Fx.Sec), 3_000);
         StopAndSettle(second, "B", Fx.T0 + Fx.Hour + (5 * Fx.Sec));
 
-        Assert.Equal(Math.Log2(1_001) + Math.Log2(3_001), Xp(second, "miku"), 9);
+        Assert.Equal(Math.Log2(1_001) + Math.Log2(3_001), Xp(second, "hatsune_miku"), 9);
     }
 
     // ---- unfinished turns in "?" and "!" ----
@@ -181,12 +181,12 @@ public sealed class F12_XpTests
 
         rig.Engine.Ingest(Fx.Batch(pollStart: t0 + Fx.Hour));
         rig.Engine.Tick(t0 + (30 * Fx.Min), 1);
-        Assert.Equal(0, Xp(rig, "miku"));
+        Assert.Equal(0, Xp(rig, "hatsune_miku"));
 
         rig.Engine.Ingest(Fx.Batch(signals: new[] { new TranscriptSignal("A", null, t0 + Fx.Min, SignalKind.AskClose, "q1") }));
         StopAndSettle(rig, "A", t0 + (2 * Fx.Min));
 
-        Assert.Equal(Math.Log2(1 + 5_000), Xp(rig, "miku"), 9);
+        Assert.Equal(Math.Log2(1 + 5_000), Xp(rig, "hatsune_miku"), 9);
     }
 
     [Fact]
@@ -201,7 +201,7 @@ public sealed class F12_XpTests
         rig.Engine.Tick(t0 + (2 * Fx.Sec) + Fx.T, 1);
 
         Assert.False(rig.Engine.State.Assignments.ContainsKey("A"));
-        Assert.Equal(0, Xp(rig, "miku"));
+        Assert.Equal(0, Xp(rig, "hatsune_miku"));
         Assert.Equal(25_000 / Fx.Data.Economy.Conversion.TokensPerUnit, rig.Save.Economy.Balance);
     }
 
@@ -217,7 +217,7 @@ public sealed class F12_XpTests
         Event(rig, "SessionEnd", "A", t0 + Fx.Min);
 
         Assert.False(rig.Engine.State.Assignments.ContainsKey("A"));
-        Assert.Equal(0, Xp(rig, "miku"));
+        Assert.Equal(0, Xp(rig, "hatsune_miku"));
         Assert.Equal(30_000 / Fx.Data.Economy.Conversion.TokensPerUnit, rig.Save.Economy.Balance);
     }
 
@@ -234,7 +234,7 @@ public sealed class F12_XpTests
 
         StopAndSettle(rig, "A", t0 + (10 * Fx.Sec));
 
-        Assert.Equal(Math.Log2(3_001), Xp(rig, "miku"), 9);
+        Assert.Equal(Math.Log2(3_001), Xp(rig, "hatsune_miku"), 9);
     }
 
     [Fact]
@@ -249,7 +249,7 @@ public sealed class F12_XpTests
         StopAndSettle(rig, "A", t0 + (10 * Fx.Sec));
 
         Assert.Equal(UnitState.Humming, rig.Engine.Snapshot().Sessions.Single().MainState);
-        Assert.Equal(Math.Log2(2_001), Xp(rig, "miku"), 9);
+        Assert.Equal(Math.Log2(2_001), Xp(rig, "hatsune_miku"), 9);
     }
 
     // ---- settlement at off duty ----
@@ -264,14 +264,14 @@ public sealed class F12_XpTests
         rig.Engine.Ingest(Fx.Batch(
             events: new[] { Fx.Ev("Stop", "A", stop) },
             deltas: new[] { Fx.Delta("A", stop - Fx.Sec, 7_000) }));
-        Assert.Equal(0, Xp(rig, "miku"));
+        Assert.Equal(0, Xp(rig, "hatsune_miku"));
 
         rig.Engine.Tick(stop + Fx.T, 1);
 
         Assert.False(rig.Engine.State.Assignments.ContainsKey("A"));
-        Assert.Equal(Math.Log2(7_001), Xp(rig, "miku"), 9);
+        Assert.Equal(Math.Log2(7_001), Xp(rig, "hatsune_miku"), 9);
         rig.Engine.Tick(stop + Fx.T + Fx.Hour, 2);
-        Assert.Equal(Math.Log2(7_001), Xp(rig, "miku"), 9);
+        Assert.Equal(Math.Log2(7_001), Xp(rig, "hatsune_miku"), 9);
     }
 
     [Fact]
@@ -288,7 +288,7 @@ public sealed class F12_XpTests
         Tokens(rig, "A", stop + (11 * Fx.Sec), 3_000);
         Event(rig, "SessionEnd", "A", stop + Fx.Min);
 
-        Assert.Equal(Math.Log2(1_001) + Math.Log2(3_001), Xp(rig, "miku"), 9);
+        Assert.Equal(Math.Log2(1_001) + Math.Log2(3_001), Xp(rig, "hatsune_miku"), 9);
     }
 
     [Fact]
@@ -302,12 +302,12 @@ public sealed class F12_XpTests
             events: new[] { Fx.Ev("Stop", "A", stop) },
             deltas: new[] { Fx.Delta("A", stop - 1, 1_000), Fx.Delta("A", stop, 2_000), Fx.Delta("A", stop + 1, 4_000) },
             pollStart: stop + Fx.G));
-        Assert.Equal(Math.Log2(3_001), Xp(rig, "miku"), 9);
+        Assert.Equal(Math.Log2(3_001), Xp(rig, "hatsune_miku"), 9);
 
         Event(rig, "UserPromptSubmit", "A", stop + (10 * Fx.Sec));
         StopAndSettle(rig, "A", stop + (20 * Fx.Sec));
 
-        Assert.Equal(Math.Log2(3_001) + Math.Log2(4_001), Xp(rig, "miku"), 9);
+        Assert.Equal(Math.Log2(3_001) + Math.Log2(4_001), Xp(rig, "hatsune_miku"), 9);
     }
 
     [Fact]
@@ -319,14 +319,14 @@ public sealed class F12_XpTests
         Tokens(rig, "A", t0 + Fx.Sec, 1_000);
         long stop = t0 + (5 * Fx.Sec);
         StopAndSettle(rig, "A", stop);
-        double once = Xp(rig, "miku");
+        double once = Xp(rig, "hatsune_miku");
 
         StopAndSettle(rig, "A", stop);
         rig.Engine.Ingest(Fx.Batch(pollStart: stop + Fx.Hour));
         rig.Engine.Tick(stop + Fx.Min, 1);
 
         Assert.Equal(Math.Log2(1_001), once, 9);
-        Assert.Equal(once, Xp(rig, "miku"));
+        Assert.Equal(once, Xp(rig, "hatsune_miku"));
     }
 
     [Fact]
@@ -338,7 +338,7 @@ public sealed class F12_XpTests
         StopAndSettle(rig, "A", t0 + (5 * Fx.Sec));
         Event(rig, "SessionEnd", "A", t0 + Fx.Min);
 
-        Assert.Equal(0d, Xp(rig, "miku"));
+        Assert.Equal(0d, Xp(rig, "hatsune_miku"));
     }
 
     // ---- null character ----
@@ -365,7 +365,7 @@ public sealed class F12_XpTests
         using EngineRig rig = Rig();
         Open(rig, "A", Fx.T0 + Fx.Sec);
         Tokens(rig, "A", Fx.T0 + (2 * Fx.Sec), 1_048_575);
-        SaveCharacterState miku = rig.Save.Characters["miku"];
+        SaveCharacterState miku = rig.Save.Characters["hatsune_miku"];
         double mood = miku.Mood;
         double affection = miku.Affection;
         long balance = rig.Save.Economy.Balance;
@@ -390,13 +390,13 @@ public sealed class F12_XpTests
         Assert.All(kinds, k => Assert.DoesNotContain(forbidden, f => k.Contains(f, StringComparison.OrdinalIgnoreCase)));
 
         using EngineRig rig = Rig();
-        rig.Save.Characters["miku"].Xp = 12.5;
+        rig.Save.Characters["hatsune_miku"].Xp = 12.5;
         foreach (string probe in new[] { "spend_xp", "allocate_xp", "level_up" })
         {
-            TxResult result = rig.Engine.Command(new Command(probe, CharId: "miku"));
+            TxResult result = rig.Engine.Command(new Command(probe, CharId: "hatsune_miku"));
             Assert.False(result.Ok, probe);
         }
 
-        Assert.Equal(12.5, rig.Save.Characters["miku"].Xp);
+        Assert.Equal(12.5, rig.Save.Characters["hatsune_miku"].Xp);
     }
 }

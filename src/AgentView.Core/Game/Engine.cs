@@ -608,7 +608,7 @@ public sealed class Engine
         _save.FirstRunMs = now;
         _save.Onboarded = true;
         _clocks = NewClocks();
-        string first = _data.Characters.Characters.Any(c => c.Id == "miku") ? "miku" : _data.Characters.Characters[0].Id;
+        string first = _data.Characters.Characters.Any(c => c.Id == "hatsune_miku") ? "hatsune_miku" : _data.Characters.Characters[0].Id;
         if (_save.Roster.Count == 0)
         {
             State.Roster.Add(first, now);

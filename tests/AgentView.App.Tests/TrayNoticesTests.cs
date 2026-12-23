@@ -8,10 +8,10 @@ namespace AgentView.App.Tests;
 public sealed class TrayNoticesTests
 {
     private static BandModel One(UnitState main, params (string Aid, int Number, UnitState State)[] subs) =>
-        Model(new[] { R("miku", 1) }, new[] { S("s1", main, null, subs) }, new[] { A("s1", "miku") });
+        Model(new[] { R("hatsune_miku", 1) }, new[] { S("s1", main, null, subs) }, new[] { A("s1", "hatsune_miku") });
 
-    private static BandModel Both() => Model(new[] { R("miku", 1), R("rin", 2) }, new[] { S("s1", UnitState.Asking), S("s2", UnitState.Permission) },
-                                             new[] { A("s1", "miku"), A("s2", "rin") });
+    private static BandModel Both() => Model(new[] { R("hatsune_miku", 1), R("kagamine_rin", 2) }, new[] { S("s1", UnitState.Asking), S("s2", UnitState.Permission) },
+                                             new[] { A("s1", "hatsune_miku"), A("s2", "kagamine_rin") });
 
     [Fact]
     public void Badge_UsesTheR20BubbleOfTheMostUrgentState_OnlyWhileHidden()

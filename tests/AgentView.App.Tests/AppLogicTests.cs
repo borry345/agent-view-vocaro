@@ -43,7 +43,7 @@ public sealed class AppLogicTests
     public void AffectionBar_RunsFromTheStageThresholdToTheNext()
     {
         AffectionConfig config = Fx.Defaults.Affection;
-        CharacterView half = new("miku", "Miku", "default", 50, MoodBand.Mid, 150, 2, false, 0);
+        CharacterView half = new("hatsune_miku", "Miku", "default", 50, MoodBand.Mid, 150, 2, false, 0);
         CharacterView max = half with { AffectionMax = true };
 
         Assert.Equal(0.25, AffectionGauge.Fraction(half, config), 6);

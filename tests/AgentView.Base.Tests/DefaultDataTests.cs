@@ -19,7 +19,7 @@ public sealed class DefaultDataTests
     public void CharacterPool_IsExactlyTheTenSpecCharacters()
     {
         Assert.Equal(
-            new[] { "miku", "rin", "len", "luka", "kaito", "meiko", "teto", "neru", "una", "adachi_rei" },
+            new[] { "hatsune_miku", "kagamine_rin", "kagamine_len", "megurine_luka", "kaito", "meiko", "kasane_teto", "akita_neru", "otomachi_una", "adachi_rei" },
             Data.Characters.Characters.Select(c => c.Id).ToArray());
         Assert.All(Data.Characters.Characters, c => Assert.Single(c.Skins));
     }

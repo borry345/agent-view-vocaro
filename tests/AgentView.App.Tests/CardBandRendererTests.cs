@@ -45,8 +45,8 @@ public sealed class CardBandRendererTests
 
     private static SessionCard Card(string sid, string badge = "badge_working", string label = "demo", bool translucent = false,
                                     bool calling = false, params SubagentRow[] rows) =>
-        new(CardKind.Session, sid, "miku", false, UnitState.Working, 0, badge, label, "demo", null, calling, translucent, null,
-            rows, new PortraitRef("miku", "default", false));
+        new(CardKind.Session, sid, "hatsune_miku", false, UnitState.Working, 0, badge, label, "demo", null, calling, translucent, null,
+            rows, new PortraitRef("hatsune_miku", "default", false));
 
     private static BandCards Cards(int overflow, HudModel hud, params SessionCard[] cards) => new(cards, overflow, hud);
 
@@ -132,8 +132,8 @@ public sealed class CardBandRendererTests
 
         var portrait = (System.Windows.Shapes.Ellipse)All(band, "portrait").Single();
         // Gray means the gray ring color, or the gray-converted review image when the sample portraits are available (never a color fill).
-        Assert.Same(PortraitImages.For("miku", true) ?? CardBandStyle.Ring, portrait.Fill);
-        Assert.NotSame(CardBandRenderer.PortraitFill("miku"), portrait.Fill);
+        Assert.Same(PortraitImages.For("hatsune_miku", true) ?? CardBandStyle.Ring, portrait.Fill);
+        Assert.NotSame(CardBandRenderer.PortraitFill("hatsune_miku"), portrait.Fill);
     });
 
     [Fact]

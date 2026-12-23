@@ -117,7 +117,7 @@ public sealed class F3_CurrencyTests
         Assert.Equal(0, rig.Save.Economy.Balance);
         Assert.Equal(0, rig.Save.Economy.TokenRemainder);
         Assert.Equal(0, rig.Engine.PendingDeltaCount);
-        Assert.Equal(0, rig.Save.Characters["miku"].Xp);
+        Assert.Equal(0, rig.Save.Characters["hatsune_miku"].Xp);
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public sealed class F3_CurrencyTests
         long closeAt = Fx.T0 + Fx.Min;
         Event(rig, "SessionEnd", "A", closeAt);
         Assert.False(rig.Engine.State.Assignments.ContainsKey("A"));
-        double xpBefore = rig.Save.Characters["miku"].Xp;
+        double xpBefore = rig.Save.Characters["hatsune_miku"].Xp;
 
         Tokens(rig, "A", closeAt - Fx.Sec, PerUnit);
         Tokens(rig, "A", closeAt, PerUnit);
@@ -137,7 +137,7 @@ public sealed class F3_CurrencyTests
         Tokens(rig, "A", closeAt + 1, 5 * PerUnit);
 
         Assert.Equal(2, rig.Save.Economy.Balance);
-        Assert.Equal(xpBefore, rig.Save.Characters["miku"].Xp);
+        Assert.Equal(xpBefore, rig.Save.Characters["hatsune_miku"].Xp);
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public sealed class F3_CurrencyTests
 
         Assert.Equal(0, rig.Save.Economy.Balance);
         Assert.Equal(0, rig.Save.Economy.TokenRemainder);
-        Assert.Equal(0, rig.Save.Characters["miku"].Xp);
+        Assert.Equal(0, rig.Save.Characters["hatsune_miku"].Xp);
     }
 
     [Fact]

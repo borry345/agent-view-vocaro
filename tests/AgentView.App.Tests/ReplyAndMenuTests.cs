@@ -60,8 +60,8 @@ public sealed class ReplyAndMenuTests
     }
 
     private static BandModel Model(SessionView session, IReadOnlyDictionary<string, AskContent>? asks = null) =>
-        new(1240, 1, 0, new[] { new RosterEntry("miku", 1, 0, "default", null, false) }, new[] { session },
-            new List<Assignment> { new(session.Sid, "miku", 0, 1, null) }, new List<string>(), "favorite_affection", null, null,
+        new(1240, 1, 0, new[] { new RosterEntry("hatsune_miku", 1, 0, "default", null, false) }, new[] { session },
+            new List<Assignment> { new(session.Sid, "hatsune_miku", 0, 1, null) }, new List<string>(), "favorite_affection", null, null,
             AskContents: asks);
 
     private static SessionView Session(UnitState state, params UnitStateView[] subs)
@@ -166,7 +166,7 @@ public sealed class ReplyAndMenuTests
         };
         var model = Model(Session(UnitState.Asking), asks) with
         {
-            Characters = new[] { new CharacterView("miku", "미쿠", "default", 0, default, 0, 0, false, 0) },
+            Characters = new[] { new CharacterView("hatsune_miku", "미쿠", "default", 0, default, 0, 0, false, 0) },
         };
 
         ResponseView v = View(model, data, text, null);

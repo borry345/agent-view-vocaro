@@ -20,14 +20,14 @@ public sealed class ChatterTests
     {
         var chatter = new Chatter(Fx.Data.Chatter, new Random(7));
         long mono = 0;
-        chatter.Tick(mono, new[] { "miku" });
+        chatter.Tick(mono, new[] { "hatsune_miku" });
         for (int i = 0; i < 1_000; i++)
         {
             long next = chatter.NextAtMono!.Value;
             Assert.InRange(next - mono, 120_000, 360_000);
-            Assert.Null(chatter.Tick(next - 1, new[] { "miku" }));
+            Assert.Null(chatter.Tick(next - 1, new[] { "hatsune_miku" }));
             mono = next;
-            chatter.Tick(mono, new[] { "miku" });
+            chatter.Tick(mono, new[] { "hatsune_miku" });
         }
     }
 
@@ -36,10 +36,10 @@ public sealed class ChatterTests
     {
         for (int seed = 0; seed < 50; seed++)
         {
-            ChatLine? line = FireOnce(new Chatter(Fx.Data.Chatter, new Random(seed)), new[] { "miku", "miku" });
+            ChatLine? line = FireOnce(new Chatter(Fx.Data.Chatter, new Random(seed)), new[] { "hatsune_miku", "hatsune_miku" });
             Assert.NotNull(line);
             Assert.Equal("solo", line!.Kind);
-            Assert.Equal("miku", line.CharA);
+            Assert.Equal("hatsune_miku", line.CharA);
             Assert.Null(line.CharB);
         }
 
@@ -51,7 +51,7 @@ public sealed class ChatterTests
     {
         for (int seed = 0; seed < 100; seed++)
         {
-            ChatLine? line = FireOnce(new Chatter(Fx.Data.Chatter, new Random(seed)), new[] { "miku", "rin", "len" });
+            ChatLine? line = FireOnce(new Chatter(Fx.Data.Chatter, new Random(seed)), new[] { "hatsune_miku", "kagamine_rin", "kagamine_len" });
             Assert.NotNull(line);
             Assert.NotEqual("solo", line!.Kind);
             Assert.NotNull(line.CharB);
@@ -65,9 +65,9 @@ public sealed class ChatterTests
         var picked = new HashSet<string>();
         for (int seed = 0; seed < 300; seed++)
         {
-            ChatLine? low = FireOnce(new Chatter(Fx.Data.Chatter, new Random(seed)), new[] { "miku", "rin" }, _ => 1);
+            ChatLine? low = FireOnce(new Chatter(Fx.Data.Chatter, new Random(seed)), new[] { "hatsune_miku", "kagamine_rin" }, _ => 1);
             Assert.NotEqual("chatter.praise.2", low!.TextKey);
-            ChatLine? high = FireOnce(new Chatter(Fx.Data.Chatter, new Random(seed)), new[] { "miku", "rin" }, _ => 3);
+            ChatLine? high = FireOnce(new Chatter(Fx.Data.Chatter, new Random(seed)), new[] { "hatsune_miku", "kagamine_rin" }, _ => 3);
             picked.Add(high!.TextKey);
         }
 
@@ -77,17 +77,17 @@ public sealed class ChatterTests
     [Fact]
     public void Chatter_ChangesNoGauge_TA10_3()
     {
-        SaveModel save = Fx.Save(0, "miku", "rin");
+        SaveModel save = Fx.Save(0, "hatsune_miku", "kagamine_rin");
         var sim = new CharacterSim(Fx.Data, save);
-        save.Characters["miku"].Affection = 321;
-        save.Characters["rin"].GResetSimMs = 42;
+        save.Characters["hatsune_miku"].Affection = 321;
+        save.Characters["kagamine_rin"].GResetSimMs = 42;
         string before = string.Join(";", save.Characters.Select(p => p.Key + ":" + p.Value.Mood + "," + p.Value.Affection + "," + p.Value.GResetSimMs));
 
         var chatter = new Chatter(Fx.Data.Chatter, new Random(3));
         int lines = 0;
         for (long mono = 0; mono < 100 * Fx.Hour; mono += 30 * Fx.Sec)
         {
-            if (chatter.Tick(mono, new[] { "miku", "rin" }, sim.StageOf) is not null)
+            if (chatter.Tick(mono, new[] { "hatsune_miku", "kagamine_rin" }, sim.StageOf) is not null)
             {
                 lines++;
             }

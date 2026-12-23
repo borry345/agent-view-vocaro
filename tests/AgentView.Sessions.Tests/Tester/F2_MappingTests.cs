@@ -20,7 +20,7 @@ public sealed class F2_MappingTests
     private const string DirB = @"C:\g1\beta";
     private const string DirC = @"C:\g1\gamma";
 
-    private static readonly AssignableChar[] Three = { new("miku", 1), new("rin", 2), new("len", 3) };
+    private static readonly AssignableChar[] Three = { new("hatsune_miku", 1), new("kagamine_rin", 2), new("kagamine_len", 3) };
 
     /// <summary>Tracker plus Assigner with the Engine's change-handling order.</summary>
     private sealed class Rig
@@ -78,10 +78,10 @@ public sealed class F2_MappingTests
     [Fact]
     public void HummingAndBoredSessions_KeepTheirCharacter_NewSessionBecomesNull_UntilOffDuty_ThenOldestNullIsFilled()
     {
-        var rig = new Rig(new AssignableChar[] { new("miku", 1) });
+        var rig = new Rig(new AssignableChar[] { new("hatsune_miku", 1) });
         rig.Event("PreToolUse", "A", T0, DirA);
         rig.Event("Stop", "A", T0 + Sec);
-        Assert.Equal("miku", rig.CharOf("A"));
+        Assert.Equal("hatsune_miku", rig.CharOf("A"));
 
         // Humming (< 1 h): a new session cannot take the character.
         rig.Event("PreToolUse", "B", T0 + 10 * Min, DirB);
@@ -91,7 +91,7 @@ public sealed class F2_MappingTests
         rig.Tick(T0 + Sec + Hum + Min);
         Assert.Equal(UnitState.Bored, rig.Tracker.MainState("A"));
         rig.Event("PreToolUse", "C", T0 + Sec + Hum + 2 * Min, DirC);
-        Assert.Equal("miku", rig.CharOf("A"));
+        Assert.Equal("hatsune_miku", rig.CharOf("A"));
         Assert.Null(rig.CharOf("C"));
         Assert.Empty(rig.Replacements);
 
@@ -100,7 +100,7 @@ public sealed class F2_MappingTests
         rig.Event("PreToolUse", "C", T0 + Sec + T - Min, DirC);
         rig.Tick(T0 + Sec + T);
 
-        Assert.Equal("miku", rig.CharOf("B"));
+        Assert.Equal("hatsune_miku", rig.CharOf("B"));
         Assert.Null(rig.CharOf("C"));
         Assignment replaced = Assert.Single(rig.Replacements);
         Assert.Equal("B", replaced.Sid);
@@ -111,20 +111,20 @@ public sealed class F2_MappingTests
     [Fact]
     public void AbandonedAsking_HoldsTheCharacterUntilT_ThenReleasesIt()
     {
-        var rig = new Rig(new AssignableChar[] { new("miku", 1) });
+        var rig = new Rig(new AssignableChar[] { new("hatsune_miku", 1) });
         rig.Event("PreToolUse", "A", T0, DirA);
         rig.Tracker.LiveSig(Sig(SignalKind.AskOpen, "A", T0 + Min, reference: "q"));
         rig.Event("PreToolUse", "B", T0 + 2 * Min, DirB);
         Assert.Null(rig.CharOf("B"));
 
         rig.Tick(T0 + Min + T - 1);
-        Assert.Equal("miku", rig.CharOf("A"));
+        Assert.Equal("hatsune_miku", rig.CharOf("A"));
 
         // B stays alive by activity, A is closed at its last event + T.
         rig.Event("PreToolUse", "B", T0 + Min + T - Sec, DirB);
         rig.Tick(T0 + Min + T);
         Assert.Equal("(none)", rig.CharOf("A"));
-        Assert.Equal("miku", rig.CharOf("B"));
+        Assert.Equal("hatsune_miku", rig.CharOf("B"));
         Assert.Equal(T0 + Min + T, Assert.Single(rig.Replacements).AssignedAtMs);
     }
 
@@ -137,7 +137,7 @@ public sealed class F2_MappingTests
         rig.Event("PreToolUse", "x", T0, DirC);
         rig.Event("PreToolUse", "s1", T0 + Sec, DirA);
         rig.Event("PreToolUse", "y", T0 + 2 * Sec, DirB);
-        Assert.Equal(new[] { "miku", "rin", "len" }, new[] { rig.CharOf("x"), rig.CharOf("s1"), rig.CharOf("y") });
+        Assert.Equal(new[] { "hatsune_miku", "kagamine_rin", "kagamine_len" }, new[] { rig.CharOf("x"), rig.CharOf("s1"), rig.CharOf("y") });
 
         // x leaves: miku is free. s1 is /cleared: rin is free, and rin becomes the regular of DirA at that moment.
         rig.Event("SessionEnd", "x", T0 + Min);
@@ -145,7 +145,7 @@ public sealed class F2_MappingTests
         rig.Event("PreToolUse", "s2", T0 + 2 * Min, DirA);
 
         // Join order alone would pick miku; the folder regular (rin) wins, so the old session did not hold rin for an hour.
-        Assert.Equal("rin", rig.CharOf("s2"));
+        Assert.Equal("kagamine_rin", rig.CharOf("s2"));
         Assert.Equal("(none)", rig.CharOf("s1"));
         Assert.Equal(DirA, rig.Tracker.Session("s2")!.Cwd);
     }
@@ -156,7 +156,7 @@ public sealed class F2_MappingTests
         var rig = new Rig(Three);
         rig.Event("PreToolUse", "x", T0, DirC);
         rig.Event("PreToolUse", "s1", T0 + Sec, DirA);
-        Assert.Equal("rin", rig.CharOf("s1"));
+        Assert.Equal("kagamine_rin", rig.CharOf("s1"));
         int firstSeq = rig.Current["s1"].AssignSeq;
         rig.Event("SessionEnd", "x", T0 + Min);
         rig.Event("SessionEnd", "s1", T0 + 2 * Min);
@@ -164,7 +164,7 @@ public sealed class F2_MappingTests
         rig.Event("PreToolUse", "s1", T0 + 3 * Min);
 
         Assignment again = rig.Current["s1"];
-        Assert.Equal("rin", again.CharId);
+        Assert.Equal("kagamine_rin", again.CharId);
         Assert.Equal(firstSeq + 1, again.AssignSeq);
         Assert.Null(again.CutAtMs);
         Assert.Equal(T0 + 3 * Min, again.AssignedAtMs);
@@ -198,7 +198,7 @@ public sealed class F2_MappingTests
     [Fact]
     public void NullSession_SubagentsAppearAsNumberedUnits_AndVanishAtOffDuty()
     {
-        var rig = new Rig(new AssignableChar[] { new("miku", 1) });
+        var rig = new Rig(new AssignableChar[] { new("hatsune_miku", 1) });
         rig.Event("PreToolUse", "real", T0, DirA);
         rig.Event("PreToolUse", "ghost", T0 + Sec, DirB);
         Assert.Null(rig.CharOf("ghost"));
@@ -240,7 +240,7 @@ public sealed class F2_MappingTests
                 open.Remove(sid);
             }
 
-            foreach (string c in new[] { "miku", "rin", "len" })
+            foreach (string c in new[] { "hatsune_miku", "kagamine_rin", "kagamine_len" })
             {
                 Assert.True(rig.RealHolders(c) <= 1, "step " + step + ": " + c + " holds " + rig.RealHolders(c));
             }
@@ -254,20 +254,20 @@ public sealed class F2_MappingTests
     [Fact]
     public void ManyNullSessions_AreUnlimited_AndAreFilledOldestFirst_OneAtATime()
     {
-        var rig = new Rig(new AssignableChar[] { new("miku", 1) });
+        var rig = new Rig(new AssignableChar[] { new("hatsune_miku", 1) });
         for (int i = 0; i < 40; i++)
         {
             rig.Event("PreToolUse", "n" + i, T0 + (i * Sec), DirA);
         }
 
-        Assert.Equal("miku", rig.CharOf("n0"));
+        Assert.Equal("hatsune_miku", rig.CharOf("n0"));
         Assert.Equal(39, Enumerable.Range(1, 39).Count(i => rig.CharOf("n" + i) == null));
 
         // Each holder ends in turn: the character moves to the next-oldest null session, never skipping one.
         for (int i = 0; i < 39; i++)
         {
             rig.Event("SessionEnd", "n" + i, T0 + (100 * Sec) + (i * Sec));
-            Assert.Equal("miku", rig.CharOf("n" + (i + 1)));
+            Assert.Equal("hatsune_miku", rig.CharOf("n" + (i + 1)));
             Assert.Equal(i + 1, rig.Replacements.Count);
             Assert.Equal("n" + (i + 1), rig.Replacements[^1].Sid);
         }
@@ -276,7 +276,7 @@ public sealed class F2_MappingTests
     [Fact]
     public void CharacterFreedAtTheSameInstantAsANewSessionStart_OldestNullWins_NewSessionStaysNull()
     {
-        var rig = new Rig(new AssignableChar[] { new("miku", 1) });
+        var rig = new Rig(new AssignableChar[] { new("hatsune_miku", 1) });
         rig.Event("PreToolUse", "A", T0, DirA);
         rig.Event("PreToolUse", "C", T0 + Sec, DirB);
         long ts = T0 + Min;
@@ -285,14 +285,14 @@ public sealed class F2_MappingTests
         rig.Event("PreToolUse", "D", ts, DirC);
         rig.Event("SessionEnd", "A", ts);
 
-        Assert.Equal("miku", rig.CharOf("C"));
+        Assert.Equal("hatsune_miku", rig.CharOf("C"));
         Assert.Null(rig.CharOf("D"));
     }
 
     [Fact]
     public void NullSessionClosing_DoesNotWriteRegular_ReplacedSessionClosing_WritesTheRealCharacter()
     {
-        var rig = new Rig(new AssignableChar[] { new("miku", 1) });
+        var rig = new Rig(new AssignableChar[] { new("hatsune_miku", 1) });
         rig.Event("PreToolUse", "real", T0, DirA);
         rig.Event("PreToolUse", "ghost", T0 + Sec, DirB);
         rig.Event("PreToolUse", "ghost2", T0 + 2 * Sec, DirC);
@@ -305,17 +305,17 @@ public sealed class F2_MappingTests
 
         // real ends, ghost is replaced by miku; when ghost ends it holds miku, so DirB's regular becomes miku.
         rig.Event("SessionEnd", "real", T0 + 2 * Min);
-        Assert.Equal("miku", rig.CharOf("ghost"));
+        Assert.Equal("hatsune_miku", rig.CharOf("ghost"));
         rig.Event("SessionEnd", "ghost", T0 + 3 * Min);
         Release replacedRelease = rig.Releases.Single(r => r.Sid == "ghost");
-        Assert.Equal("miku", replacedRelease.CharId);
+        Assert.Equal("hatsune_miku", replacedRelease.CharId);
         Assert.Equal(FolderKeys.CwdKey(DirB), replacedRelease.RegularCwdKey);
     }
 
     [Fact]
     public void ReplacementCut_DropsMessagesBeforeTheReplacement_KeepsFromTheCutOn_UntilClose()
     {
-        var rig = new Rig(new AssignableChar[] { new("miku", 1) });
+        var rig = new Rig(new AssignableChar[] { new("hatsune_miku", 1) });
         rig.Event("PreToolUse", "real", T0, DirA);
         rig.Event("PreToolUse", "ghost", T0 + Sec, DirB);
         long cut = T0 + Min;
@@ -335,17 +335,17 @@ public sealed class F2_MappingTests
     public void FavoriteOrRegularChoiceOnlyDecidesWhichFreeCharacter_NotWhichNullSessionIsServed()
     {
         // Three real characters are busy with x, y, z; n1 (older) and n2 are null. rin (favourite) frees first.
-        var rig = new Rig(Three, new[] { new Favorite("rin", 50) });
+        var rig = new Rig(Three, new[] { new Favorite("kagamine_rin", 50) });
         rig.Event("PreToolUse", "x", T0, DirA);
         rig.Event("PreToolUse", "y", T0 + Sec, DirB);
         rig.Event("PreToolUse", "z", T0 + 2 * Sec, DirC);
         rig.Event("PreToolUse", "n1", T0 + 3 * Sec, DirA);
         rig.Event("PreToolUse", "n2", T0 + 4 * Sec, DirA);
-        string whoHoldsRin = rig.Current.Single(p => p.Value.CharId == "rin").Key;
+        string whoHoldsRin = rig.Current.Single(p => p.Value.CharId == "kagamine_rin").Key;
 
         rig.Event("SessionEnd", whoHoldsRin, T0 + Min);
 
-        Assert.Equal("rin", rig.CharOf("n1"));
+        Assert.Equal("kagamine_rin", rig.CharOf("n1"));
         Assert.Null(rig.CharOf("n2"));
     }
 }

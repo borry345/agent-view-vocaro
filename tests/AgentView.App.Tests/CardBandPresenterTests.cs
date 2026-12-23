@@ -58,8 +58,8 @@ public sealed class CardBandPresenterTests
     }
 
     private static BandModel Model(params SessionView[] sessions) =>
-        new(1240, 1, 0, new[] { new RosterEntry("miku", 1, 0, "default", null, false) }, sessions,
-            sessions.Select(s => new Assignment(s.Sid, "miku", 0, 1, null)).ToList(), new List<string>(), "favorite_affection", null, null);
+        new(1240, 1, 0, new[] { new RosterEntry("hatsune_miku", 1, 0, "default", null, false) }, sessions,
+            sessions.Select(s => new Assignment(s.Sid, "hatsune_miku", 0, 1, null)).ToList(), new List<string>(), "favorite_affection", null, null);
 
     private static SessionView Working(string sid, string cwd, int? pid = null, string? tool = null) =>
         new(sid, cwd, UnitState.Working, 1000,
@@ -140,13 +140,13 @@ public sealed class CardBandPresenterTests
 
         MenuItem tuck = CardOf(built.Element).ContextMenu!.Items.OfType<MenuItem>().Single(i => (string)i.Tag == "tuck_away");
         tuck.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        Assert.Equal(new[] { "tuck:miku" }, spy.Calls);
+        Assert.Equal(new[] { "tuck:hatsune_miku" }, spy.Calls);
     });
 
     [Fact]
     public void TuckedKey_HidesTheCard_AndCountsInTheHud() => Sta((data, text) =>
     {
-        BandUiState ui = Ui() with { Tucked = new HashSet<string> { "miku" } };
+        BandUiState ui = Ui() with { Tucked = new HashSet<string> { "hatsune_miku" } };
         var built = CardBandPresenter.Build(Model(Working("s1", @"C:\work\agentview")), Now, data, ui, text, new Spy());
 
         Assert.Empty(built.Cards.Visible);

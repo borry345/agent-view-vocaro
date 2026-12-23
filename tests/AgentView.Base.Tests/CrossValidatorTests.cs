@@ -34,7 +34,7 @@ public sealed class CrossValidatorTests
     public void Characters_DuplicateId_TA4_1()
     {
         var chars = Data.Characters.Characters.ToList();
-        chars[1] = chars[1] with { Id = "miku" };
+        chars[1] = chars[1] with { Id = "hatsune_miku" };
         DataIssue issue = CrossValidator.Validate(Data with { Characters = Data.Characters with { Characters = chars } }).First();
         Assert.Equal(new DataIssue(DataFiles.Characters, "/characters/1/id", null), issue);
     }
@@ -61,7 +61,7 @@ public sealed class CrossValidatorTests
     public void Credits_GroupWithoutCharacter_IsReportedWithPeer()
     {
         var groups = Data.Credits.Groups.ToList();
-        groups[0] = groups[0] with { Characters = groups[0].Characters.Where(c => c != "rin").ToList() };
+        groups[0] = groups[0] with { Characters = groups[0].Characters.Where(c => c != "kagamine_rin").ToList() };
         DataIssue issue = Only(Data with { Credits = Data.Credits with { Groups = groups } });
         Assert.Equal(new DataIssue(DataFiles.Characters, "/characters/1/credit_group", DataFiles.Credits), issue);
     }

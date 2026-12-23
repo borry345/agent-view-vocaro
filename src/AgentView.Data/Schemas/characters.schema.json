@@ -21,10 +21,6 @@
         "name_key": {
           "$ref": "#/$defs/key"
         },
-        "sprite_dir": {
-          "type": "string",
-          "minLength": 1
-        },
         "default_skin": {
           "$ref": "#/$defs/id"
         }
@@ -32,7 +28,6 @@
       "required": [
         "tint",
         "name_key",
-        "sprite_dir",
         "default_skin"
       ],
       "additionalProperties": false
@@ -90,10 +85,6 @@
           },
           "minItems": 1
         },
-        "sprite_dir": {
-          "type": "string",
-          "minLength": 1
-        },
         "credit_group": {
           "$ref": "#/$defs/id"
         },
@@ -106,7 +97,6 @@
         "name_key",
         "default_skin",
         "skins",
-        "sprite_dir",
         "credit_group",
         "dialogue_set"
       ],

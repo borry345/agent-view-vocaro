@@ -6,7 +6,7 @@ namespace AgentView.Core.Types;
 public sealed class SaveModel
 {
     /// <summary>Save format version.</summary>
-    public int SaveVersion { get; set; } = 3;
+    public int SaveVersion { get; set; } = 4;
 
     /// <summary>Baseline time (onboarding completion).</summary>
     public long FirstRunMs { get; set; }

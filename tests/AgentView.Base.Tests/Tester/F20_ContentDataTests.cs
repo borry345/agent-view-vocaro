@@ -224,7 +224,7 @@ public sealed class F20_ContentDataTests : IDisposable
 
         (GameData data, IReadOnlyList<DataIssue> issues) = GameDataLoader.Load(OverrideDir);
         Assert.Contains(issues, i => i.FileName == DataFiles.Characters);
-        Assert.Equal("miku", data.Characters.Characters[0].Id);
+        Assert.Equal("hatsune_miku", data.Characters.Characters[0].Id);
         Assert.Equal("crypton", data.Characters.Characters[0].CreditGroup);
         Assert.Equal(10, data.Characters.Characters.Count);
     }
@@ -261,7 +261,6 @@ public sealed class F20_ContentDataTests : IDisposable
         Assert.Equal(0, data.Affection.Initial);
         Assert.Equal(3, data.Mood.OffDutyBonus);
         Assert.Equal("(미배정)", data.Strings.Strings[data.Characters.NullCharacter.NameKey]);
-        Assert.False(string.IsNullOrEmpty(data.Characters.NullCharacter.SpriteDir));
         Assert.Equal(10, data.HookMapping.Rules.Count);
         Assert.NotEmpty(data.Poses.States);
         Assert.NotEmpty(data.Poses.Actions);
@@ -274,8 +273,8 @@ public sealed class F20_ContentDataTests : IDisposable
         GameData data = TestSupport.Defaults();
         var names = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["miku"] = "初音ミク", ["rin"] = "鏡音リン", ["len"] = "鏡音レン", ["luka"] = "巡音ルカ", ["kaito"] = "KAITO",
-            ["meiko"] = "MEIKO", ["neru"] = "亞北ネル", ["teto"] = "重音テト", ["una"] = "音街ウナ", ["adachi_rei"] = "足立レイ",
+            ["hatsune_miku"] = "初音ミク", ["kagamine_rin"] = "鏡音リン", ["kagamine_len"] = "鏡音レン", ["megurine_luka"] = "巡音ルカ", ["kaito"] = "KAITO",
+            ["meiko"] = "MEIKO", ["akita_neru"] = "亞北ネル", ["kasane_teto"] = "重音テト", ["otomachi_una"] = "音街ウナ", ["adachi_rei"] = "足立レイ",
         };
         Assert.Equal(10, data.Characters.Characters.Count);
         foreach (CharacterDef def in data.Characters.Characters)

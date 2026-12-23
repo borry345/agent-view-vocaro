@@ -76,7 +76,7 @@ internal static class CardPreview
             Live("s3", @"C:\work\api-server", UnitState.Bored),
             Live("s4", @"C:\work\docs-site", UnitState.Working, "Grep"),
         };
-        string[] chars = { "miku", "teto", "rin", "len" };
+        string[] chars = { "hatsune_miku", "kasane_teto", "kagamine_rin", "kagamine_len" };
         var model = new BandModel(1240, 1, 0, chars.Select((c, i) => new RosterEntry(c, i + 1, 0, "default", null, false)).ToList(),
                                   sessions, sessions.Select((s, i) => new Assignment(s.Sid, chars[i], 0, i + 1, null)).ToList(),
                                   new List<string>(), "favorite_affection", null, null,
@@ -123,18 +123,18 @@ internal static class CardPreview
     {
         var all = new[]
         {
-            Card("1", "miku", "badge_working", "일하는 중"),
-            Card("2", "teto", "badge_asking", "질문", calling: true),
-            Card("3", "miku", "badge_permission", "허락", calling: true),
-            Card("4", "teto", "badge_humming", "콧노래"),
-            Card("5", "miku", "badge_complete", "완료"),
-            Card("6", "teto", "badge_bored", "심심"),
-            Card("7", "miku", "badge_off_duty", "퇴근", translucent: true),
-            Card("8", "teto", "badge_unplugged", "플러그 뽑힘"),
-            Card("9", "miku", "badge_error", "오류"),
-            Card("10", "teto", "badge_subagent_wait", "하위 대기", rows: Rows()),
+            Card("1", "hatsune_miku", "badge_working", "일하는 중"),
+            Card("2", "kasane_teto", "badge_asking", "질문", calling: true),
+            Card("3", "hatsune_miku", "badge_permission", "허락", calling: true),
+            Card("4", "kasane_teto", "badge_humming", "콧노래"),
+            Card("5", "hatsune_miku", "badge_complete", "완료"),
+            Card("6", "kasane_teto", "badge_bored", "심심"),
+            Card("7", "hatsune_miku", "badge_off_duty", "퇴근", translucent: true),
+            Card("8", "kasane_teto", "badge_unplugged", "플러그 뽑힘"),
+            Card("9", "hatsune_miku", "badge_error", "오류"),
+            Card("10", "kasane_teto", "badge_subagent_wait", "하위 대기", rows: Rows()),
             Card("11", "null", "badge_working", "f00dbabe", isNull: true),
-            Card("12", "miku", "badge_idle", "휴식", translucent: true),
+            Card("12", "hatsune_miku", "badge_idle", "휴식", translucent: true),
         };
         var columns = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(16) };
         for (int i = 0; i < all.Length; i += 4)

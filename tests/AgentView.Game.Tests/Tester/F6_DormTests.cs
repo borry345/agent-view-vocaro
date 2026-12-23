@@ -235,7 +235,7 @@ public sealed class F6_DormTests
     [Fact]
     public void WhileUpgrading_RecruitFurnitureAndTargetedActionsStillWork()
     {
-        SaveModel save = Fx.Save(100_000, "miku", "rin");
+        SaveModel save = Fx.Save(100_000, "hatsune_miku", "kagamine_rin");
         save.Dorm.Grade = 1;
         using var g = new G3Rig(save);
         g.Open("A");
@@ -243,12 +243,12 @@ public sealed class F6_DormTests
         Assert.NotNull(g.Snap.UpgradeToGrade);
 
         // Grade 1 cap is 2 and the roster is full, so recruiting is refused for the cap, not for the upgrade.
-        Assert.Equal("recruit.roster_full", g.Do(CommandKinds.Recruit, target: "len").ReasonKey);
+        Assert.Equal("recruit.roster_full", g.Do(CommandKinds.Recruit, target: "kagamine_len").ReasonKey);
         Assert.True(g.Do(CommandKinds.BuyFurniture, target: "sofa").Ok);
         Assert.True(g.Do(CommandKinds.BuyItem, target: "baguette", qty: 2).Ok);
-        Assert.True(g.Do(CommandKinds.Talk, "miku").Ok);
-        Assert.True(g.Do(CommandKinds.Pet, "rin").Ok);
-        Assert.True(g.Do(CommandKinds.Snack, "miku").Ok);
+        Assert.True(g.Do(CommandKinds.Talk, "hatsune_miku").Ok);
+        Assert.True(g.Do(CommandKinds.Pet, "kagamine_rin").Ok);
+        Assert.True(g.Do(CommandKinds.Snack, "hatsune_miku").Ok);
         Assert.True(g.Do(CommandKinds.Cheer, target: g.MainUnitId("A")).Ok);
         Assert.NotNull(g.Snap.UpgradeToGrade);
     }
@@ -256,12 +256,12 @@ public sealed class F6_DormTests
     [Fact]
     public void WhileUpgrading_RecruitWorksWhenCapAllows()
     {
-        SaveModel save = Fx.Save(100_000, "miku", "rin");
+        SaveModel save = Fx.Save(100_000, "hatsune_miku", "kagamine_rin");
         save.Dorm.Grade = 2; // cap 4
         using var g = new G3Rig(save);
         Assert.True(g.Do(CommandKinds.StartUpgrade).Ok);
 
-        Assert.True(g.Do(CommandKinds.Recruit, target: "len").Ok);
+        Assert.True(g.Do(CommandKinds.Recruit, target: "kagamine_len").Ok);
         Assert.NotNull(g.Snap.UpgradeToGrade);
     }
 

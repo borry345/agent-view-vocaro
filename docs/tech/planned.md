@@ -48,11 +48,11 @@ ample_ratio 0.6, cramped_ratio 0.3      걸을 수 있는 비율이 0.3 미만�
 - 환산 배율 = `1 + bonus_max(0.10) × clamp(안락도, 0, cap) / cap`. 정수(만분율)로 계산한다.
 - 지금 코드는 `min(합, comfort_cap)`만 하고 기분 변화 속도에만 쓴다(`Core/Game/Economy`).
 
-세이브 4판:
+세이브 5판:
 
 - `furniture[].placed`: `{part:"floor", x, z, flipped}`, `{part:"wall", col, row}`, `{part:"carpet", x, z, w, d}`, null(보관함) 중 하나.
 - `dorm.surfaces{wallpaper, floor}`: 벽지와 바닥도 `furniture[]`의 한 개다.
-- 3 → 4: 시작 가구는 `start_layout`의 자리에 놓고(같은 가구는 첫 개만) 나머지는 보관함으로 보낸다. 빠진 시작 가구는 무료로 준다. 겹치면 보관함으로 보낸다. 주인과 id는 지키고 재화는 바꾸지 않는다. 원본은 `save.v3.bak.json`으로 남긴다.
+- 4 → 5: 시작 가구는 `start_layout`의 자리에 놓고(같은 가구는 첫 개만) 나머지는 보관함으로 보낸다. 빠진 시작 가구는 무료로 준다. 겹치면 보관함으로 보낸다. 주인과 id는 지키고 재화는 바꾸지 않는다. 원본은 `save.v4.bak.json`으로 남긴다.
 
 ## 숙소 창 (F21)
 

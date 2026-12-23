@@ -52,7 +52,7 @@ public sealed class SpriteSheetsTests
     [Fact]
     public void Placeholder_HasEveryRequiredPoseWithOneFrame()
     {
-        SpriteSheet sheet = SpriteSheets.MakePlaceholder("miku/default", "miku", Poses, false);
+        SpriteSheet sheet = SpriteSheets.MakePlaceholder("hatsune_miku/default", "hatsune_miku", Poses, false);
 
         Assert.True(sheet.IsPlaceholder);
         Assert.Equal(Poses.Required.OrderBy(k => k), sheet.Poses.Keys.OrderBy(k => k));
@@ -65,15 +65,15 @@ public sealed class SpriteSheetsTests
     [Fact]
     public void Placeholder_ColoursDifferPerCharacterAndAreStable()
     {
-        Assert.Equal(SpriteSheets.ColorFor("miku"), SpriteSheets.ColorFor("miku"));
-        Assert.NotEqual(SpriteSheets.ColorFor("miku"), SpriteSheets.ColorFor("rin"));
+        Assert.Equal(SpriteSheets.ColorFor("hatsune_miku"), SpriteSheets.ColorFor("hatsune_miku"));
+        Assert.NotEqual(SpriteSheets.ColorFor("hatsune_miku"), SpriteSheets.ColorFor("kagamine_rin"));
     }
 
     [Fact]
     public void NullPlaceholder_IsGreyWithTheSameKeys()
     {
         SpriteSheet nul = SpriteSheets.MakePlaceholder("_null/default", null, Poses, true);
-        SpriteSheet miku = SpriteSheets.MakePlaceholder("miku/default", "miku", Poses, false);
+        SpriteSheet miku = SpriteSheets.MakePlaceholder("hatsune_miku/default", "hatsune_miku", Poses, false);
 
         Assert.Equal(miku.Poses.Keys.OrderBy(k => k), nul.Poses.Keys.OrderBy(k => k));
         uint body = nul.Image.Get(16, 20);
@@ -87,13 +87,13 @@ public sealed class SpriteSheetsTests
         using var temp = new TempDirectory();
         var sprites = new SpriteSheets(temp.Path, Fx.Defaults);
 
-        SpriteSheet sheet = sprites.For("miku", "default");
+        SpriteSheet sheet = sprites.For("hatsune_miku", "default");
         ArtImage? desk = sprites.Furniture("desk_basic");
 
         Assert.True(sheet.IsPlaceholder);
         Assert.NotNull(desk);
         Assert.Equal(40, desk!.Width);
-        Assert.Contains("miku/default", sprites.PlaceholderKeys);
+        Assert.Contains("hatsune_miku/default", sprites.PlaceholderKeys);
         Assert.Contains("furniture/desk_basic", sprites.PlaceholderKeys);
         Assert.Null(sprites.Furniture("no_such_furniture"));
     }

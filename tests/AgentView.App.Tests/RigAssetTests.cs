@@ -8,8 +8,8 @@ namespace AgentView.App.Tests;
 public sealed class RigAssetTests
 {
     [Theory]
-    [InlineData("miku")]
-    [InlineData("teto")]
+    [InlineData("hatsune_miku")]
+    [InlineData("kasane_teto")]
     [InlineData("adachi_rei")]
     public void Shipped_rig_loads_with_every_desktop_motion_TA23_1(string id)
     {

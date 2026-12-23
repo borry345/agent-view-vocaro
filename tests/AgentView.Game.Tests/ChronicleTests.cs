@@ -21,7 +21,7 @@ public sealed class ChronicleTests
         string path = dir.Combine("chronicle.jsonl");
         var chronicle = new Chronicle(Fx.Data, Fx.Save(), path);
 
-        chronicle.Record(ChronicleType.Join, Fx.T0 + (12 * Fx.Hour), "miku", None);
+        chronicle.Record(ChronicleType.Join, Fx.T0 + (12 * Fx.Hour), "hatsune_miku", None);
 
         JsonElement line = Fx.Lines(path).Single();
         Assert.Equal(new[] { "v", "ts", "day", "type", "char", "params", "text", "key" },
@@ -29,10 +29,10 @@ public sealed class ChronicleTests
         Assert.Equal(1, line.GetProperty("v").GetInt32());
         Assert.Equal(2, line.GetProperty("day").GetInt64());
         Assert.Equal("join", line.GetProperty("type").GetString());
-        Assert.Equal("miku", line.GetProperty("char").GetString());
-        string expected = Fx.Str("chronicle.join").Replace("{char}", Fx.Str("char.miku.name"), StringComparison.Ordinal);
+        Assert.Equal("hatsune_miku", line.GetProperty("char").GetString());
+        string expected = Fx.Str("chronicle.join").Replace("{char}", Fx.Str("char.hatsune_miku.name"), StringComparison.Ordinal);
         Assert.Equal(expected, line.GetProperty("text").GetString());
-        Assert.Equal("miku|join|" + (Fx.T0 + (12 * Fx.Hour)), line.GetProperty("key").GetString());
+        Assert.Equal("hatsune_miku|join|" + (Fx.T0 + (12 * Fx.Hour)), line.GetProperty("key").GetString());
         Assert.Equal(expected, chronicle.Subtitles.Current);
     }
 
@@ -83,7 +83,7 @@ public sealed class ChronicleTests
 
         for (int i = 0; i < 10; i++)
         {
-            chronicle.Record(ChronicleType.Recruit, Fx.T0 + (i * Fx.Sec), "rin", None);
+            chronicle.Record(ChronicleType.Recruit, Fx.T0 + (i * Fx.Sec), "kagamine_rin", None);
         }
 
         string[] rotated = Directory.GetFiles(dir.Path, "chronicle-*.jsonl");
@@ -102,13 +102,13 @@ public sealed class ChronicleTests
         var parameters = new Dictionary<string, object> { [Chronicle.ParamSid] = "sid-1" };
         var first = new Chronicle(Fx.Data, Fx.Save(), path);
 
-        first.Record(ChronicleType.SessionStart, Fx.T0, "miku", parameters);
-        first.Record(ChronicleType.SessionStart, Fx.T0, "miku", parameters);
+        first.Record(ChronicleType.SessionStart, Fx.T0, "hatsune_miku", parameters);
+        first.Record(ChronicleType.SessionStart, Fx.T0, "hatsune_miku", parameters);
         Assert.Single(Fx.Lines(path));
         Assert.Single(first.Subtitles.Pending);
 
         var second = new Chronicle(Fx.Data, Fx.Save(), path);
-        second.Record(ChronicleType.SessionStart, Fx.T0, "miku", parameters);
+        second.Record(ChronicleType.SessionStart, Fx.T0, "hatsune_miku", parameters);
         Assert.Single(Fx.Lines(path));
         Assert.Empty(second.Subtitles.Pending);
 
@@ -127,7 +127,7 @@ public sealed class ChronicleTests
         string path = dir.Combine("chronicle.jsonl");
         var chronicle = new Chronicle(Fx.Data, Fx.Save(), path);
 
-        chronicle.Record(ChronicleType.Rename, Fx.T0, "miku",
+        chronicle.Record(ChronicleType.Rename, Fx.T0, "hatsune_miku",
                          new Dictionary<string, object> { [Chronicle.ParamCharName] = "Old", [Chronicle.ParamName] = "New" });
 
         JsonElement line = Fx.Lines(path).Single();
@@ -166,7 +166,7 @@ public sealed class ChronicleTests
         File.WriteAllText(path, "{\"key\":\"x|join|1\"}\n{ torn line", new System.Text.UTF8Encoding(false));
 
         var chronicle = new Chronicle(Fx.Data, Fx.Save(), path);
-        chronicle.Record(ChronicleType.Join, Fx.T0, "miku", None);
+        chronicle.Record(ChronicleType.Join, Fx.T0, "hatsune_miku", None);
 
         string[] lines = RawLines(path);
         Assert.Equal(3, lines.Length);
@@ -182,12 +182,12 @@ public sealed class ChronicleTests
         using var dir = new TempDirectory();
         string path = dir.Combine("chronicle.jsonl");
         var first = new Chronicle(Fx.Data, Fx.Save(), path);
-        first.Record(ChronicleType.Join, Fx.T0, "miku", None);
+        first.Record(ChronicleType.Join, Fx.T0, "hatsune_miku", None);
         byte[] before = File.ReadAllBytes(path);
 
         var reopened = new Chronicle(Fx.Data, Fx.Save(), path);
         Assert.Equal(before, File.ReadAllBytes(path));
-        reopened.Record(ChronicleType.Recruit, Fx.T0 + 1, "rin", None);
+        reopened.Record(ChronicleType.Recruit, Fx.T0 + 1, "kagamine_rin", None);
 
         Assert.DoesNotContain("\n\n", File.ReadAllText(path), StringComparison.Ordinal);
         Assert.Equal(2, Fx.Lines(path).Count);

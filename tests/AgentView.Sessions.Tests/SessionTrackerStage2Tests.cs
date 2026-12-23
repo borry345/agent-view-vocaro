@@ -56,7 +56,7 @@ public sealed class SessionTrackerStage2Tests
     [Fact]
     public void Release_RegularCwdKey_RealWithKey_Else_Null_A3()
     {
-        var assigner = new Assigner(new AssignableChar[] { new("miku", 1) }, Array.Empty<Favorite>(), new Dictionary<string, string>());
+        var assigner = new Assigner(new AssignableChar[] { new("hatsune_miku", 1) }, Array.Empty<Favorite>(), new Dictionary<string, string>());
         assigner.OnOpened("real", @"C:\work\a", T0, AssignOrigin.LiveNew);
         assigner.OnOpened("null", @"C:\work\b", T0, AssignOrigin.LiveNew);
 
@@ -65,19 +65,19 @@ public sealed class SessionTrackerStage2Tests
 
         assigner.OnOpened("nocwd", string.Empty, T0 + 3, AssignOrigin.LiveNew);
         Release noCwd = assigner.OnClosed("nocwd", T0 + 4);
-        Assert.Equal("miku", noCwd.CharId);
+        Assert.Equal("hatsune_miku", noCwd.CharId);
         Assert.Null(noCwd.RegularCwdKey);
     }
 
     [Fact]
     public void SetFavorites_ReplacesList_A5()
     {
-        var assigner = new Assigner(new AssignableChar[] { new("miku", 1), new("rin", 2) },
-                                    new[] { new Favorite("miku", 1) }, new Dictionary<string, string>());
+        var assigner = new Assigner(new AssignableChar[] { new("hatsune_miku", 1), new("kagamine_rin", 2) },
+                                    new[] { new Favorite("hatsune_miku", 1) }, new Dictionary<string, string>());
 
-        assigner.SetFavorites(new[] { new Favorite("rin", 5) });
+        assigner.SetFavorites(new[] { new Favorite("kagamine_rin", 5) });
 
-        Assert.Equal("rin", assigner.OnOpened("s1", @"C:\work\a", T0, AssignOrigin.LiveNew).CharId);
+        Assert.Equal("kagamine_rin", assigner.OnOpened("s1", @"C:\work\a", T0, AssignOrigin.LiveNew).CharId);
     }
 
     [Fact]

@@ -97,7 +97,7 @@ public sealed class HookInstallTests
         BandModel model = app.Engine.Snapshot();
         SessionView view = Assert.Single(model.Sessions);
         Assert.Equal(("s-hook", Home.Cwd), (view.Sid, view.Cwd));
-        Assert.Equal("miku", Assert.Single(model.Assignments).CharId);
+        Assert.Equal("hatsune_miku", Assert.Single(model.Assignments).CharId);
         string eventText = string.Concat(Directory.EnumerateFiles(home.Paths.EventsDir, "events-*.jsonl").Select(File.ReadAllText));
         Assert.Contains("\"sid\":\"selftest\"", eventText);
         Assert.DoesNotContain("secret body", eventText);

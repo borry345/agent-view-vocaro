@@ -43,8 +43,8 @@ public sealed class GateTests
         Assert.Equal(restartReport.CurrencyCredited, gateReport.CurrencyCredited);
         Assert.Equal(6, gate.Engine.Snapshot().Balance);
         Assert.Equal(restart.Engine.Snapshot().Balance, gate.Engine.Snapshot().Balance);
-        Assert.Equal(xpBefore, gate.Save.Characters["miku"].Xp);
-        Assert.Equal(xpBefore, restart.Save.Characters["miku"].Xp);
+        Assert.Equal(xpBefore, gate.Save.Characters["hatsune_miku"].Xp);
+        Assert.Equal(xpBefore, restart.Save.Characters["hatsune_miku"].Xp);
         Assert.Equal(1, gateReport.AbsenceSessionCount);
         Assert.Equal(restartReport.AbsenceSessionCount, gateReport.AbsenceSessionCount);
         Assert.Equal(restartReport.SessionsClosed, gateReport.SessionsClosed);
@@ -70,7 +70,7 @@ public sealed class GateTests
         home.AppendEvent("Stop", "s1", t0 + (5 * World.Sec));
         app.Pump(t0 + (6 * World.Sec));
         app.Tick(t0 + (20 * World.Sec));
-        xp = app.Save.Characters["miku"].Xp;
+        xp = app.Save.Characters["hatsune_miku"].Xp;
         Assert.True(xp > 0);
         return app;
     }

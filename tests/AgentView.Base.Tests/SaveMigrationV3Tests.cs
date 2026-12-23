@@ -34,7 +34,7 @@ public sealed class SaveMigrationV3Tests : IDisposable
         return JsonNode.Parse(
             "{ \"save_version\": " + version + ", \"first_run_ms\": 5, \"onboarded\": " + (onboarded ? "true" : "false")
             + ", \"economy\": { \"balance\": 1234, \"token_remainder\": 7 }"
-            + ", \"roster\": [ { \"char_id\": \"miku\", \"join_seq\": 1 } ]"
+            + ", \"roster\": [ { \"char_id\": \"hatsune_miku\", \"join_seq\": 1 } ]"
             + ", \"furniture\": [ { \"iid\": \"f1\", \"def_id\": \"desk_basic\", \"placed\": { \"slot_type\": \"floor\", \"index\": 0 }, \"owner_char\": null, \"is_default\": true } ]"
             + ", \"my_extra\": { \"keep\": 1 }" + settingsPart + " }")!.AsObject();
     }
@@ -55,9 +55,9 @@ public sealed class SaveMigrationV3Tests : IDisposable
     private static string[] Strings(JsonNode node) => node.AsArray().Select(n => n!.GetValue<string>()).ToArray();
 
     [Fact]
-    public void CurrentVersion_Is3_AndNewModelMatches()
+    public void CurrentVersion_Is4_AndNewModelMatches()
     {
-        Assert.Equal(3, SaveMigrations.CurrentVersion);
+        Assert.Equal(4, SaveMigrations.CurrentVersion);
         Assert.Equal(SaveMigrations.CurrentVersion, new SaveModel().SaveVersion);
     }
 
@@ -67,7 +67,7 @@ public sealed class SaveMigrationV3Tests : IDisposable
         JsonObject result = SaveMigrations.Migrate(OldSave(2, V2Settings));
         JsonObject settings = result["settings"]!.AsObject();
 
-        Assert.Equal(3, (int)result["save_version"]!);
+        Assert.Equal(4, (int)result["save_version"]!);
         Assert.False(settings.ContainsKey("overlay"));
         Assert.Equal("sessions_only", (string)settings["bar_scope"]!);
         Assert.Equal("title", (string)settings["label_source"]!);
@@ -121,7 +121,7 @@ public sealed class SaveMigrationV3Tests : IDisposable
         JsonObject result = SaveMigrations.Migrate(original.DeepClone().AsObject());
         JsonObject settings = result["settings"]!.AsObject();
 
-        Assert.Equal(3, (int)result["save_version"]!);
+        Assert.Equal(4, (int)result["save_version"]!);
         Assert.False(settings.ContainsKey("scale"));
         Assert.False(settings.ContainsKey("overlay"));
         Assert.False((bool)settings["band_locked"]!);
@@ -166,7 +166,7 @@ public sealed class SaveMigrationV3Tests : IDisposable
         LoadResult result = NewStore().Load(_paths);
 
         Assert.Equal(LoadStatus.Restored, result.Status);
-        Assert.Equal(3, result.Save!.SaveVersion);
+        Assert.Equal(4, result.Save!.SaveVersion);
         Assert.Equal(1234, (long)JsonNode.Parse(File.ReadAllBytes(_paths.SavePath))!["economy"]!["balance"]!);
         Assert.Equal(bak, File.ReadAllBytes(SaveStore.BakPathOf(_paths.SavePath)));
     }
@@ -208,9 +208,9 @@ public sealed class SaveMigrationV3Tests : IDisposable
         model.Settings.LabelSource = "folder";
         model.Settings.Tooltip = false;
         model.Settings.HintsShown.Add("onboarding_idle_card");
-        model.Tucked.Chars.Add("miku");
+        model.Tucked.Chars.Add("hatsune_miku");
         model.Tucked.NullSids.Add("sid-1");
-        model.OnLeave.Add("rin");
+        model.OnLeave.Add("kagamine_rin");
         Assert.True(store.Save(model));
 
         SaveModel loaded = NewStore().Load(_paths).Save!;
@@ -224,8 +224,8 @@ public sealed class SaveMigrationV3Tests : IDisposable
         Assert.Equal("folder", loaded.Settings.LabelSource);
         Assert.False(loaded.Settings.Tooltip);
         Assert.Equal(new[] { "onboarding_idle_card" }, loaded.Settings.HintsShown);
-        Assert.Equal(new[] { "miku" }, loaded.Tucked.Chars);
+        Assert.Equal(new[] { "hatsune_miku" }, loaded.Tucked.Chars);
         Assert.Equal(new[] { "sid-1" }, loaded.Tucked.NullSids);
-        Assert.Equal(new[] { "rin" }, loaded.OnLeave);
+        Assert.Equal(new[] { "kagamine_rin" }, loaded.OnLeave);
     }
 }
