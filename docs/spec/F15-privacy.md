@@ -26,7 +26,7 @@
 
 #### cwd
 
-- 세션 라벨(폴더명일 때), 툴팁 머리글, 폴더 단골 판정(F2)에만 쓴다.
+- 세션 라벨(폴더명일 때), 툴팁 머리글, 응답 창 머리글(F22), 폴더 단골 판정(F2)에만 쓴다.
 
 #### 내용 표시
 
@@ -40,11 +40,11 @@
 - 주어진 세션 로그에서, 앱이 읽어 사용하는 정보는 usage 메타, 턴 경계, 툴 이름, 툴 결과 유무, 세션 ID, 메시지 ID, cwd, 타임스탬프, 부모·하위 연결, 도구 거부 표식(`toolDenialKind`의 키 존재 여부만), 인터럽트 표식(`interruptedMessageId`의 키 존재만), 세션 종류 메타(`entrypoint`), 터미널 호스트 PID(`host_pid`), 조상 사슬(`ancestors`), 세션 제목(`session_title`), 하위 에이전트 종류 이름(`agent_type`), 배경 하위 에이전트 개수(`bg_subagents`, 정수)뿐이어야 하며, 사용자·어시스턴트 메시지 본문과 툴 입출력 본문은 저장·표시·사용되지 않아야 한다. 단 "내용 표시"의 두 예외(질문, 허락 요청 요약)는 별도 기준을 따른다.
 - 주어진 `toolDenialKind`와 `interruptedMessageId`는, 키 존재 여부만 사용되고 그 값은 저장·해석되지 않아야 한다.
 - 주어진 훅 페이로드에서, 저장되는 필드는 이벤트명·session_id·cwd·tool_name·agent_id·타임스탬프·permission_mode·Notification 종류·host_pid·ancestors·session_title·agent_type·bg_subagents(정수)뿐이어야 하며 tool_input과 메시지 본문은 저장되지 않아야 한다.
-- 주어진 훅 페이로드의 `last_assistant_message`·`agent_transcript_path`·`background_tasks[].description`·`background_tasks[].command`는, 읽어 저장·표시·전송하지 않아야 하며 `background_tasks`에서 사용되는 값은 `type`·`agent_type`·개수뿐이어야 한다.
+- 주어진 훅 페이로드의 `last_assistant_message`·`agent_transcript_path`·`background_tasks[].description`·`background_tasks[].command`는, 읽어 저장·표시·전송하지 않아야 하며 `background_tasks`에서 사용되는 값은 `type`과 개수뿐이어야 한다.
 - 주어진 `agent_pid`는, 앱이 `ancestors`에서 고르는 런타임 값이어야 하고 이벤트 파일·세이브·로그 어디에도 쓰이지 않아야 하며 외부로 전송되지 않아야 한다. `agent_type`은 하위 에이전트 종류 이름(도구 이름과 같은 급의 메타)만 담아야 한다.
 - 주어진 조상 사슬(`ancestors`)은, 프로세스 번호와 생성 시각(정수·시각)만 담아야 하고 프로세스 이름·실행 파일 경로·명령줄은 이벤트 파일 어디에도 없어야 하며 외부로 전송되지 않아야 한다.
 - 주어진 세션 제목(`session_title`)은, 이벤트 파일과 앱 메모리에만 있어야 하고 세이브·연대기 로그·앱 로그 어디에도 쓰이지 않아야 한다.
-- 주어진 cwd는, 세션 라벨(`label_source`가 폴더명일 때)·툴팁 머리글 표시(F13)와 폴더 단골 판정(F2)에만 사용되어야 하고 외부로 전송되지 않아야 한다.
+- 주어진 cwd는, 세션 라벨(`label_source`가 폴더명일 때)·툴팁 머리글 표시(F13)·응답 창 머리글(F22)과 폴더 단골 판정(F2)에만 사용되어야 하고 외부로 전송되지 않아야 한다.
 - 주어진 `~/.claude/.credentials.json` 등 자격 증명 파일은, 앱이 열거나 읽지 않아야 한다.
 - 주어진 앱 실행 중, 세션 본문이나 로그 원문을 외부로 보내는 네트워크 전송은 없어야 한다.
 - 주어진 세이브·연대기 로그·표시 자막에, 세션 본문 조각이 포함되지 않아야 한다.

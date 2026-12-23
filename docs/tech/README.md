@@ -45,6 +45,10 @@ AgentView.App     →  위 전부         WPF 창, 트레이, 조립
 | `Issues` | 문제 목록 장부(`AppIssueBook`) |
 | `Time` | 시계 규칙(`Clocks`). OS 시각은 `SystemClock`만 읽는다 |
 | `Io` | 경로 규칙(`Paths`) |
+| `Names` | 캐릭터 표시 이름(`DisplayNames`) |
+| `Numerics` | 넘치지 않는 정수 계산(`SaturatingMath`) |
+| `Text` | 문자열 정렬 규칙(`CodePointComparer`) |
+| `Logging`, `Errors` | 로그(`AppLog`), 파일 입출력 예외(`AvIOException`) |
 | `Types` | 데이터 파일·세이브·화면 모델의 레코드 |
 | `Contracts` | Core가 바깥에 요구하는 인터페이스(`IEventSource`, `ITranscriptSource`, `ISaveFlusher`) |
 
@@ -56,6 +60,7 @@ AgentView.App     →  위 전부         WPF 창, 트레이, 조립
 | `Cards` | 요약 띠 창과 카드 그리기, 응답 창, 빼꼼 알림, 상점 내용 |
 | `Desktop` | 바탕화면 캐릭터 창(`ActorWindow`), 무대(`DesktopStage`), 리그·그림 몸 |
 | `Win32` | 창 목록, 전체 화면 감지, 모니터 배율 |
+| `Dialogs` | 알림 대화상자(`NoticeDialog`) |
 
 `BandRenderer`, `BandScene`, `BandMetrics`, `SpriteSheets`, `Core/Layout/BodyLayout`은 예전 가로 띠(방 그림)의 코드다. 지금은 온보딩 첫 쪽의 방 미리보기가 쓴다.
 
@@ -108,7 +113,7 @@ Claude Code ──훅 실행──▶ agentview-hook.exe ──한 줄 추가─
 
 창을 닫아도 앱은 끝나지 않는다(`ShutdownMode = OnExplicitShutdown`). 트레이의 "종료"로 끝낸다.
 
-명령줄: `--uninstall-hooks`는 훅만 지우고 끝난다. `--preview-cards`는 세이브와 훅을 건드리지 않고 가짜 세션으로 띠를 보여 준다(디자인 확인용).
+명령줄: `--uninstall-hooks`는 훅만 지우고 끝난다. `--preview-cards`는 세이브와 훅을 건드리지 않고 가짜 세션으로 띠를 보여 준다(디자인 확인용, Debug 빌드에만 있다).
 
 ## 스레드
 
@@ -138,7 +143,7 @@ Claude Code ──훅 실행──▶ agentview-hook.exe ──한 줄 추가─
 | 훅 명령 문자열 | `Installer/HookInstaller.BuildCommand` |
 | 스키마 검증 | `Data/SchemaValidator` |
 
-설정(`settings`)과 훅 표시 정보(`hook`)는 게임 규칙이 아니라서 `App`이 세이브를 직접 바꾸고 저장을 요청한다. 그 밖의 변경은 `Engine.Command`를 거친다.
+설정(`settings`), 훅 표시 정보(`hook`), 띠를 집어넣은 상태(`tucked`), 온보딩을 마칠 때의 읽은 위치(`ingest`)는 게임 규칙이 아니라서 `App`이 세이브를 직접 바꾸고 저장을 요청한다. 그 밖의 변경은 `Engine.Command`를 거친다.
 
 ## 테스트
 
