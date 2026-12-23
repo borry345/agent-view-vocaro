@@ -221,8 +221,67 @@ public sealed class DesktopStageTests
         r.Run(0.5);
         Point foot = r.Stage.FootOf("hatsune_miku");
 
-        // Dragged to the middle of the area, then flicked to the right.
-        r.Stage.Press("hatsune_miku", foot);
+        Flick(r);
+        r.Run(0.1);
+        Assert.Equal("fall", r.Stage.MotionOf("hatsune_miku"));
+        r.Run(1.5);
+        Assert.Equal("splat", r.Stage.MotionOf("hatsune_miku"));
+        r.Run(3);
+
+        Assert.Equal(foot.Y, r.Stage.FootOf("hatsune_miku").Y);
+        Assert.True(r.Stage.FootOf("hatsune_miku").X > -29200);
+    });
+
+    [Fact]
+    public void A_dropped_character_lands_flat_too() => Sta(r =>
+    {
+        r.Stage.Apply(Model("hatsune_miku"));
+        r.Run(0.5);
+        r.Stage.Press("hatsune_miku", r.Stage.FootOf("hatsune_miku"));
+        r.Stage.Move("hatsune_miku", new Point(-29500, -29100));
+        r.Run(0.3);
+        r.Stage.Lift("hatsune_miku", new Point(-29500, -29100));
+        r.Run(0.8);
+        Assert.Equal("splat", r.Stage.MotionOf("hatsune_miku"));
+    });
+
+    [Fact]
+    public void A_click_on_a_sulking_character_sulks_and_a_call_still_opens_the_reply() => Sta(r =>
+    {
+        r.Stage.Apply(Model("hatsune_miku"));
+        r.Run(0.5);
+        for (int i = 0; i < 4; i++)
+        {
+            Flick(r);
+            r.Run(0.2);
+        }
+
+        r.Run(2.8);
+        Assert.Equal("splat_to_sob", r.Stage.MotionOf("hatsune_miku"));
+        r.Run(8);
+        Click(r, "hatsune_miku", 0);
+        r.Run(0.1);
+        Assert.Equal("sulk", r.Stage.MotionOf("hatsune_miku"));
+        Assert.Empty(r.Spy.Calls);
+
+        r.Stage.Apply(Calling());
+        r.Run(0.5);
+        Click(r, "hatsune_miku", 0);
+        Assert.Equal(new[] { "reply:s1" }, r.Spy.Calls);
+
+        // Petting makes up for it.
+        r.Stage.MenuFor("hatsune_miku")!.Items.OfType<MenuItem>().Single(m => (string)m.Tag == "pet")
+            .RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        r.Stage.Apply(Model("hatsune_miku"));
+        r.Run(0.1);
+        Click(r, "hatsune_miku", 0);
+        Assert.Equal("talk:hatsune_miku", r.Spy.Calls[^1]);
+    });
+
+    /// <summary>Drags to the middle of the area, then lets go while moving to the right.</summary>
+    private static void Flick(Rig r)
+    {
+        r.Stage.Press("hatsune_miku", r.Stage.FootOf("hatsune_miku"));
         r.Stage.Move("hatsune_miku", new Point(-29500, -29400));
         r.Run(0.3);
         for (int i = 1; i <= 4; i++)
@@ -232,11 +291,7 @@ public sealed class DesktopStageTests
         }
 
         r.Stage.Lift("hatsune_miku", new Point(-29420, -29400));
-        r.Run(3);
-
-        Assert.Equal(foot.Y, r.Stage.FootOf("hatsune_miku").Y);
-        Assert.True(r.Stage.FootOf("hatsune_miku").X > -29200);
-    });
+    }
 
     [Fact]
     public void The_menu_has_the_desktop_items_and_runs_them() => Sta(r =>

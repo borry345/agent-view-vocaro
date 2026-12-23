@@ -8,7 +8,7 @@ namespace AgentView.Core.Desktop;
 public static class EffectTimeline
 {
     /// <summary>The moments the pet motion squashes the head: two each time it is played, and it is played twice.</summary>
-    public static readonly IReadOnlyList<double> PatSounds = new[] { 0.25, 0.833, 1.417, 2.0 };
+    public static readonly IReadOnlyList<double> PatSounds = new[] { 0.1875, 0.625, 1.0625, 1.5 };
 
     /// <summary>The moment the bonk motion is hit.</summary>
     public static readonly IReadOnlyList<double> BonkSounds = new[] { 0.333 };

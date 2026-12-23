@@ -35,7 +35,13 @@ internal sealed class RigBody : ActorBody
 
         // Drawing once here also makes a broken character fail inside the loader's fallback instead of on screen.
         _headTop = MeasureHeadTop();
+
+        // Every player starts its clock at zero, so all characters would blink and breathe at the same moments.
+        _player.Update(Random.Shared.NextDouble() * 60);
     }
+
+    /// <summary>The player's own time: blinking, breathing and hair sway follow it.</summary>
+    internal double Clock => _player.Time;
 
     internal override FrameworkElement Element => _surface;
 
@@ -53,14 +59,15 @@ internal sealed class RigBody : ActorBody
 
         _motion = name;
         // Sitting and lying motions keep the body above the floor line; they are lowered onto the surface.
-        // A motion between two postures lowers or raises it while it plays; the others are set at once.
+        // A motion between two postures (or up from a splat) lowers or raises it while it plays; the others are set at once.
         DesktopTransition? between = _cfg.Transitions.Values.FirstOrDefault(t => t.Enter == name || t.Exit == name);
+        DesktopTimedMotion? up = _cfg.Splat.Concat(_cfg.Sob.Motions).FirstOrDefault(m => m.Motion == name && m.SinkFrom is not null);
         _sinkTo = SinkOf(between?.Enter == name ? between.Motions[0] : name);
         // Getting up starts from the posture itself, also when it was not on screen before.
-        _sinkFrom = between?.Exit == name ? SinkOf(between.Motions[0]) : Sunk;
-        _sinkSec = between is null ? 0 : between.Ms / 1000.0;
+        _sinkFrom = between?.Exit == name ? SinkOf(between.Motions[0]) : up is not null ? SinkOf(up.SinkFrom!) : Sunk;
+        _sinkSec = (between?.Ms ?? up?.Ms ?? 0) / 1000.0;
         _sinkAge = 0;
-        Sunk = between is null ? _sinkTo : _sinkFrom;
+        Sunk = between is null && up is null ? _sinkTo : _sinkFrom;
         Restart();
     }
 
@@ -77,6 +84,26 @@ internal sealed class RigBody : ActorBody
             _player.Stop();
         }
     }
+
+    internal override void Face(string? value)
+    {
+        ChibiCharacter character = _player.Character;
+
+        // The player throws on an expression the rig does not have.
+        bool put = value is not null && character.Swaps.TryGetValue("face", out var faces) && faces.ContainsKey(value)
+            && !(character.Animations.TryGetValue(_motion, out ChibiAnimation? animation) && animation.Tracks.OfType<SwapTrack>().Any(IsFace));
+        string? face = put ? value : null;
+        if (face != FaceShown)
+        {
+            _player.SetSwap("face", face);
+            FaceShown = face;
+        }
+    }
+
+    /// <summary>The expression put over the current motion.</summary>
+    internal string? FaceShown { get; private set; }
+
+    private static bool IsFace(SwapTrack track) => track.Swap == "face" || track.Swap.StartsWith("face.", StringComparison.Ordinal);
 
     internal override void Advance(double dtSec, bool faceLeft)
     {

@@ -52,14 +52,6 @@
       "minItems": 2,
       "maxItems": 2
     },
-    "complete_ms": {
-      "type": "integer",
-      "minimum": 1
-    },
-    "react_ms": {
-      "type": "integer",
-      "minimum": 1
-    },
     "wave_ms": {
       "type": "integer",
       "minimum": 1
@@ -88,7 +80,35 @@
     },
     "clap_ms": { "type": "integer", "minimum": 1 },
     "clap_init_ms": { "type": "integer", "minimum": 1 },
-    "completes": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z0-9_]+$" } },
+    "completes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "motion": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "ms": { "type": "integer", "minimum": 1 }
+        },
+        "required": [ "motion", "ms" ],
+        "additionalProperties": false
+      }
+    },
+    "complete_variants": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "properties": {
+            "motion": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+            "ms": { "type": "integer", "minimum": 1 }
+          },
+          "required": [ "motion", "ms" ],
+          "additionalProperties": false
+        }
+      }
+    },
     "transitions": {
       "type": "object",
       "additionalProperties": {
@@ -103,8 +123,66 @@
         "additionalProperties": false
       }
     },
-    "thanks": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z0-9_]+$" } },
-    "thanks_ms": { "type": "integer", "minimum": 1 },
+    "thanks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "motion": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "ms": { "type": "integer", "minimum": 1 }
+        },
+        "required": [ "motion", "ms" ],
+        "additionalProperties": false
+      }
+    },
+    "splat": {
+      "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "properties": {
+            "motion": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+            "ms": { "type": "integer", "minimum": 1 },
+            "sink_from": { "type": "string", "pattern": "^[a-z0-9_]+$" }
+          },
+          "required": [ "motion", "ms" ],
+          "additionalProperties": false
+        }
+    },
+    "sob": {
+      "type": "object",
+      "properties": {
+        "after": { "type": "integer", "minimum": 1 },
+        "motions": {
+          "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "motion": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+                "ms": { "type": "integer", "minimum": 1 },
+                "sink_from": { "type": "string", "pattern": "^[a-z0-9_]+$" }
+              },
+              "required": [ "motion", "ms" ],
+              "additionalProperties": false
+            }
+        }
+      },
+      "required": [ "after", "motions" ],
+      "additionalProperties": false
+    },
+    "sulk": {
+      "type": "object",
+      "properties": {
+        "sec": { "type": "integer", "minimum": 1 },
+        "face": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "motion": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "ms": { "type": "integer", "minimum": 1 }
+      },
+      "required": [ "sec", "face", "motion", "ms" ],
+      "additionalProperties": false
+    },
     "throw": {
       "type": "object",
       "properties": {
@@ -127,8 +205,13 @@
       "minimum": 1
     },
     "effect_fps": {
-      "type": "integer",
-      "minimum": 1
+      "type": "object",
+      "properties": {
+        "pet": { "type": "integer", "minimum": 1 },
+        "bonk": { "type": "integer", "minimum": 1 }
+      },
+      "required": [ "pet", "bonk" ],
+      "additionalProperties": false
     },
     "effect_size": {
       "type": "number",
@@ -153,10 +236,21 @@
         "after": { "type": "integer", "minimum": 1 },
         "chance": { "type": "number", "minimum": 0, "maximum": 1 },
         "reset_sec": { "type": "integer", "minimum": 1 },
-        "ms": { "type": "integer", "minimum": 0 },
-        "motions": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z0-9_]+$" } }
+        "motions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "motion": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+              "ms": { "type": "integer", "minimum": 1 }
+            },
+            "required": [ "motion", "ms" ],
+            "additionalProperties": false
+          }
+        }
       },
-      "required": [ "after", "chance", "reset_sec", "ms", "motions" ],
+      "required": [ "after", "chance", "reset_sec", "motions" ],
       "additionalProperties": false
     },
     "highfive": {
@@ -196,6 +290,10 @@
           "type": "string",
           "pattern": "^[a-z0-9_]+$"
         },
+        "falling": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
         "pet": {
           "type": "string",
           "pattern": "^[a-z0-9_]+$"
@@ -213,10 +311,6 @@
           "pattern": "^[a-z0-9_]+$"
         },
         "permission": {
-          "type": "string",
-          "pattern": "^[a-z0-9_]+$"
-        },
-        "landed": {
           "type": "string",
           "pattern": "^[a-z0-9_]+$"
         },
@@ -284,12 +378,12 @@
         "sleep",
         "wave",
         "carried",
+        "falling",
         "pet",
         "bonk",
         "working",
         "asking",
         "permission",
-        "landed",
         "chat",
         "praise",
         "prank",
@@ -361,8 +455,6 @@
     "call_spacing",
     "talk_distance",
     "move_while_working_sec",
-    "complete_ms",
-    "react_ms",
     "wave_ms",
     "attention_after_ms",
     "pet_ms",
@@ -371,9 +463,12 @@
     "clap_ms",
     "clap_init_ms",
     "thanks",
-    "thanks_ms",
+    "splat",
+    "sob",
+    "sulk",
     "throw",
     "completes",
+    "complete_variants",
     "transitions",
     "bonk_ms",
     "bubble_ms",

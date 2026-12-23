@@ -72,6 +72,8 @@ public sealed class DesktopBrainTests
 
     private BrainStep One(ActorBrain brain, long now) => brain.Tick(In(Situation.Rest), _body, now, Bounds, 0);
 
+    private static string[] AngerMotions => Cfg.Anger.Motions.Select(m => m.Motion).ToArray();
+
     private static ActorBrain Angry(double chance) =>
         new(Cfg with { Anger = Cfg.Anger with { Chance = chance } }, new Random(1));
 
@@ -82,13 +84,13 @@ public sealed class DesktopBrainTests
         for (int i = 0; i < 2; i++)
         {
             brain.Bonk(10_000 * i);
-            Assert.DoesNotContain(One(brain, (10_000 * i) + Cfg.BonkMs + 1).Motion, Cfg.Anger.Motions);
+            Assert.DoesNotContain(One(brain, (10_000 * i) + Cfg.BonkMs + 1).Motion, AngerMotions);
         }
 
         brain.Bonk(20_000);
         Assert.Equal("bonk", One(brain, 20_100).Motion);
-        Assert.Contains(One(brain, 20_000 + Cfg.BonkMs + 1).Motion, Cfg.Anger.Motions);
-        Assert.DoesNotContain(One(brain, 20_000 + Cfg.BonkMs + Cfg.Anger.Ms + 1).Motion, Cfg.Anger.Motions);
+        Assert.Contains(One(brain, 20_000 + Cfg.BonkMs + 1).Motion, AngerMotions);
+        Assert.DoesNotContain(One(brain, 20_000 + Cfg.BonkMs + Cfg.Anger.Motions.Max(m => m.Ms) + 1).Motion, AngerMotions);
     }
 
     [Fact]
@@ -98,7 +100,7 @@ public sealed class DesktopBrainTests
         for (int i = 0; i < 5; i++)
         {
             calm.Bonk(10_000 * i);
-            Assert.DoesNotContain(One(calm, (10_000 * i) + Cfg.BonkMs + 1).Motion, Cfg.Anger.Motions);
+            Assert.DoesNotContain(One(calm, (10_000 * i) + Cfg.BonkMs + 1).Motion, AngerMotions);
         }
 
         ActorBrain slow = Angry(1);
@@ -106,7 +108,7 @@ public sealed class DesktopBrainTests
         for (int i = 0; i < 5; i++)
         {
             slow.Bonk(gap * i);
-            Assert.DoesNotContain(One(slow, (gap * i) + Cfg.BonkMs + 1).Motion, Cfg.Anger.Motions);
+            Assert.DoesNotContain(One(slow, (gap * i) + Cfg.BonkMs + 1).Motion, AngerMotions);
         }
     }
 
@@ -186,19 +188,252 @@ public sealed class DesktopBrainTests
     {
         ActorBrain brain = Brain();
         List<BrainStep> steps = Run(brain, In(Situation.Complete), 20);
-        Assert.Contains(steps[0].Motion, Cfg.Completes);
-        Assert.Single(Distinct(steps), Cfg.Completes.Contains);
+        string[] played = Cfg.Completes.Concat(Cfg.CompleteVariants.Values.SelectMany(v => v)).Select(m => m.Motion).ToArray();
+        Assert.Contains(steps[0].Motion, played);
+        Assert.Single(Distinct(steps), played.Contains);
         Assert.True(brain.Resting);
     }
 
     [Fact]
-    public void Release_plays_carried_then_react_then_the_situation()
+    public void A_drop_lands_flat_too()
     {
         ActorBrain brain = Brain();
         _body = BodyPhysics.Hold(_body, 500, 300);
         Assert.Equal(new[] { "carried" }, Distinct(Run(brain, In(Situation.Working), 1)));
         _body = BodyPhysics.Release(_body);
-        Assert.Equal(new[] { "carried", "react", "stand_to_floor", "work_floor" }, Distinct(Run(brain, In(Situation.Working), 4)));
+        Assert.Equal(new[] { "fall", "splat", "splat_to_stand", "stand_to_floor", "work_floor" }, Distinct(Run(brain, In(Situation.Working), 6)));
+    }
+
+    [Fact]
+    public void A_vanished_surface_plays_fall_and_no_landing()
+    {
+        ActorBrain brain = Only("stand");
+        _body = At(500) with { Y = 700, OnId = 5 };
+        string[] motions = Distinct(Run(brain, In(Situation.Rest), 3));
+        Assert.Equal(new[] { "stand", "fall", "stand" }, motions);
+    }
+
+    /// <summary>Picks the character up and throws it: a little up and to the right.</summary>
+    private void Throw(ActorBrain brain, ActorInput input)
+    {
+        _body = BodyPhysics.Hold(_body, 500, 900);
+        Run(brain, input, 0.1);
+        _body = BodyPhysics.Release(_body, 100, -400);
+    }
+
+    [Fact]
+    public void A_throw_is_carried_up_falls_down_and_ends_in_a_splat()
+    {
+        ActorBrain brain = Brain();
+        Throw(brain, In(Situation.Working));
+        List<BrainStep> steps = Run(brain, In(Situation.Working), 6);
+
+        Assert.Equal(new[] { "carried", "fall", "splat", "splat_to_stand", "stand_to_floor", "work_floor" }, Distinct(steps));
+        Assert.All(steps, s => Assert.True(s.Motion != "carried" || s.Body.VelocityY < 0));
+        foreach (DesktopTimedMotion m in Cfg.Splat)
+        {
+            Assert.InRange(steps.Count(s => s.Motion == m.Motion), (m.Ms / 33) - 1, (m.Ms / 33) + 1);
+        }
+    }
+
+    /// <summary>Lets it go and grabs it again before it lands, so many times, then lets go for good.</summary>
+    private void Catch(ActorBrain brain, ActorInput input, int times)
+    {
+        Throw(brain, input);
+        for (int i = 0; i < times; i++)
+        {
+            Assert.DoesNotContain(Run(brain, input, 0.3), s => s.Motion == "splat");
+            Throw(brain, input);
+        }
+    }
+
+    [Fact]
+    public void Three_catches_in_the_air_end_in_sobbing_and_then_sulking()
+    {
+        ActorBrain brain = Brain();
+        Catch(brain, In(Situation.Asking), Cfg.Sob.After);
+        List<BrainStep> steps = Run(brain, In(Situation.Asking), 12);
+        Assert.Equal(new[] { "carried", "fall", "splat", "splat_to_sob", "sob", "sob_to_stand" }, Distinct(steps).Take(6));
+        Assert.InRange(steps.Count(s => s.Motion == "sob"), (5400 / 33) - 1, (5400 / 33) + 1);
+        Assert.All(steps, s => Assert.Equal(CallBubble.Question, s.Bubble));
+        Assert.True(brain.Sulking(_now));
+
+        // The landing starts the count again.
+        Catch(brain, In(Situation.Asking), Cfg.Sob.After - 1);
+        Assert.DoesNotContain(Run(brain, In(Situation.Asking), 12), s => s.Motion == "sob");
+    }
+
+    [Fact]
+    public void Throws_that_land_in_between_never_end_in_sobbing()
+    {
+        ActorBrain brain = Brain();
+        for (int i = 0; i < 6; i++)
+        {
+            Throw(brain, In(Situation.Working));
+            Assert.Contains(Run(brain, In(Situation.Working), 1.5), s => s.Motion == "splat");
+        }
+
+        Assert.DoesNotContain(Run(brain, In(Situation.Working), 5), s => s.Motion == "sob");
+        Assert.False(brain.Sulking(_now));
+    }
+
+    [Fact]
+    public void Grabbing_it_out_of_a_fall_of_its_own_is_not_a_catch()
+    {
+        ActorBrain brain = Brain();
+        _body = At(500) with { Y = 700, Mode = BodyMode.Falling };
+        Run(brain, In(Situation.Working), 0.1);
+        Catch(brain, In(Situation.Working), Cfg.Sob.After - 1);
+        Assert.DoesNotContain(Run(brain, In(Situation.Working), 12), s => s.Motion == "sob");
+    }
+
+    [Fact]
+    public void A_landing_during_a_previewed_motion_still_ends_the_count()
+    {
+        ActorBrain brain = Brain();
+        brain.Preview("play_piano");
+        for (int i = 0; i <= Cfg.Sob.After; i++)
+        {
+            Throw(brain, In(Situation.Working));
+            Run(brain, In(Situation.Working), 1.5);
+        }
+
+        brain.Preview(null);
+        Assert.DoesNotContain(Run(brain, In(Situation.Working), 12), s => s.Motion == "sob");
+        Assert.False(brain.Sulking(_now));
+    }
+
+    [Theory]
+    [InlineData("pet")]
+    [InlineData("bonk")]
+    [InlineData("eat")]
+    [InlineData("carried")]
+    public void Another_reaction_drops_the_rest_of_the_landing(string reaction)
+    {
+        ActorBrain brain = Brain();
+        Catch(brain, In(Situation.Working), Cfg.Sob.After);
+        Assert.Equal("splat", Run(brain, In(Situation.Working), 1.5)[^1].Motion);
+        switch (reaction)
+        {
+            case "pet":
+                brain.Pet(_now);
+                break;
+            case "bonk":
+                brain.Bonk(_now);
+                break;
+            case "eat":
+                brain.Eat(_now);
+                break;
+            default:
+                _body = BodyPhysics.Hold(_body, 500, 900);
+                break;
+        }
+
+        Assert.Equal(reaction, Run(brain, In(Situation.Working), 0.1)[^1].Motion);
+        bool dropped = _body.Mode == BodyMode.Held;
+        _body = dropped ? BodyPhysics.Release(_body) : _body;
+        // Dropped again it lands anew, but without the sobbing.
+        Assert.DoesNotContain(Run(brain, In(Situation.Working), 12), s => Cfg.Sob.Motions.Any(m => m.Motion == s.Motion && !(dropped && m.Motion == "splat")));
+        Assert.False(brain.Sulking(_now));
+    }
+
+    /// <summary>Bonked until angry, and the anger motion is over.</summary>
+    private ActorBrain Sulky(string rest = "stand")
+    {
+        ActorBrain brain = new(Cfg with { Anger = Cfg.Anger with { After = 1, Chance = 1, Motions = new[] { Cfg.Anger.Motions[0] } }, Rest = new[] { new DesktopRestAction(rest, 1, new[] { 60, 60 }) } },
+            new Random(1));
+        brain.Bonk(_now);
+        Run(brain, In(Situation.Rest), ((Cfg.BonkMs + Cfg.Anger.Motions[0].Ms) / 1000.0) - 0.2);
+        Assert.False(brain.Sulking(_now));
+        Run(brain, In(Situation.Rest), 1.5);
+        Assert.True(brain.Sulking(_now));
+        return brain;
+    }
+
+    [Fact]
+    public void Sulking_ends_with_a_pet_a_snack_or_time_but_not_with_a_bonk()
+    {
+        ActorBrain petted = Sulky();
+        petted.Pet(_now);
+        Assert.False(petted.Sulking(_now));
+
+        ActorBrain fed = Sulky();
+        fed.Eat(_now);
+        Assert.False(fed.Sulking(_now));
+
+        ActorBrain left = Sulky();
+        left.Bonk(_now);
+        Assert.True(left.Sulking(_now));
+
+        ActorBrain waited = Sulky();
+        Assert.Equal(new[] { "stand" }, Distinct(Run(waited, In(Situation.Rest), Cfg.Sulk.Sec - 5)));
+        Assert.True(waited.Sulking(_now));
+        Run(waited, In(Situation.Rest), 10);
+        Assert.False(waited.Sulking(_now));
+    }
+
+    [Fact]
+    public void Sulking_at_a_click_plays_the_motion_once()
+    {
+        ActorBrain brain = Sulky("sit");
+        Run(brain, In(Situation.Rest), 1);
+        brain.Pout(_now);
+        List<BrainStep> steps = Run(brain, In(Situation.Rest), 5);
+        Assert.Equal(new[] { "sulk", "stand_to_sit", "sit" }, Distinct(steps));
+        Assert.InRange(steps.Count(s => s.Motion == "sulk"), (Cfg.Sulk.Ms / 33) - 1, (Cfg.Sulk.Ms / 33) + 1);
+        Assert.True(brain.Sulking(_now));
+
+        // A pet or a pick up ends it early.
+        brain.Pout(_now);
+        brain.Pet(_now);
+        Assert.DoesNotContain(Run(brain, In(Situation.Rest), 4), s => s.Motion == "sulk");
+    }
+
+    private void PlaysFor(DesktopTimedMotion motion, IEnumerable<BrainStep> steps) =>
+        Assert.InRange(steps.Count(s => s.Motion == motion.Motion), (motion.Ms / 33) - 1, (motion.Ms / 33) + 1);
+
+    [Fact]
+    public void Every_completion_anger_and_thanks_motion_plays_for_its_own_time()
+    {
+        foreach (DesktopTimedMotion m in Cfg.Completes.Concat(Cfg.CompleteVariants.Values.SelectMany(v => v)))
+        {
+            ActorBrain brain = new(Cfg with
+            {
+                Completes = new[] { m },
+                CompleteVariants = new Dictionary<string, IReadOnlyList<DesktopTimedMotion>>(),
+                Rest = new[] { new DesktopRestAction("stand", 1, new[] { 60, 60 }) },
+            }, new Random(1));
+            PlaysFor(m, Run(brain, In(Situation.Complete), 5));
+        }
+
+        foreach (DesktopTimedMotion m in Cfg.Anger.Motions)
+        {
+            ActorBrain brain = new(Cfg with { Anger = Cfg.Anger with { After = 1, Chance = 1, Motions = new[] { m } } }, new Random(1));
+            brain.Bonk(_now);
+            PlaysFor(m, Run(brain, In(Situation.Working), 8));
+        }
+
+        // The way down to a sitting one does not count.
+        foreach (DesktopTimedMotion m in Cfg.Thanks)
+        {
+            ActorBrain brain = new(Cfg with { Thanks = new[] { m } }, new Random(1));
+            brain.Eat(_now);
+            PlaysFor(m, Run(brain, In(Situation.Working), 12));
+        }
+    }
+
+    [Fact]
+    public void A_picked_cheer_is_one_of_its_variants_half_each()
+    {
+        var seen = new List<string>();
+        for (int seed = 0; seed < 400; seed++)
+        {
+            ActorBrain brain = new(Cfg with { Completes = Cfg.Completes.Where(m => m.Motion == "cheer").ToArray() }, new Random(seed));
+            seen.Add(Run(brain, In(Situation.Complete), 0.05)[0].Motion);
+        }
+
+        Assert.Equal(new[] { "cheer", "cheer_jump" }, seen.Distinct().OrderBy(m => m, StringComparer.Ordinal));
+        Assert.InRange(seen.Count(m => m == "cheer_jump"), 150, 250);
     }
 
     [Fact]
@@ -338,7 +573,7 @@ public sealed class DesktopBrainTests
         string[] motions = Distinct(Run(brain, In(Situation.Working), 12));
         Assert.Equal("eat", motions[0]);
         Assert.Contains(motions[1], Cfg.EatAfter.Select(a => a.Motion));
-        Assert.Contains(motions, Cfg.Thanks.Contains);
+        Assert.Contains(motions, m => Cfg.Thanks.Any(t => t.Motion == m));
         Assert.Equal("work_floor", motions[^1]);
     }
 

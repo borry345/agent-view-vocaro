@@ -59,6 +59,57 @@ public sealed class DesktopBodyTests
     });
 
     [Fact]
+    public void Characters_do_not_blink_and_breathe_in_step() => Sta(() =>
+    {
+        var one = (RigBody)Load(Assets, "hatsune_miku");
+        var other = (RigBody)Load(Assets, "hatsune_miku");
+
+        Assert.NotEqual(one.Clock, other.Clock);
+    });
+
+    [Theory]
+    [InlineData("splat_to_stand", 1.0)]
+    [InlineData("splat_to_sob", 0.9)]
+    public void Getting_up_from_a_splat_rises_over_its_time(string up, double sec) => Sta(() =>
+    {
+        var body = (RigBody)Load(Assets, "hatsune_miku");
+        double lying = 0.09 * Fx.Defaults.Desktop.DisplayHeight;
+
+        body.Play("splat");
+        Assert.Equal(lying, body.Sunk, 3);
+        body.Play(up);
+        Assert.Equal(lying, body.Sunk, 3);
+        body.Advance(sec / 2, faceLeft: false);
+        Assert.Equal(lying / 2, body.Sunk, 3);
+        body.Advance(sec / 2, faceLeft: false);
+        Assert.Equal(0, body.Sunk, 3);
+    });
+
+    [Theory]
+    [InlineData("stand", "sulk")]
+    [InlineData("work_floor", "sulk")]
+    [InlineData("no_such_motion", "sulk")]
+    [InlineData("sleep", null)]
+    [InlineData("hum_sit", null)]
+    [InlineData("question", null)]
+    public void A_face_is_put_on_only_over_motions_without_their_own(string motion, string? shown) => Sta(() =>
+    {
+        var body = (RigBody)Load(Assets, "hatsune_miku");
+        body.Play(motion);
+        body.Face("sulk");
+        Assert.Equal(shown, body.FaceShown);
+        body.Advance(0.1, faceLeft: false);
+
+        body.Play("stand");
+        body.Face(null);
+        Assert.Null(body.FaceShown);
+
+        // A rig without that expression keeps its own.
+        body.Face("no_such_face");
+        Assert.Null(body.FaceShown);
+    });
+
+    [Fact]
     public void Foot_is_the_root_pivot_and_hair_has_room()
     {
         ActorLayout l = ActorLayout.For(1024, 1024, 512, 864, 150, 0.35);
@@ -118,6 +169,7 @@ public sealed class DesktopBodyTests
         Assert.Equal((0d, 0d), PictureMotion.At("stand", 0.3));
         Assert.True(PictureMotion.At("walk", 0.2).OffsetY < 0);
         Assert.NotEqual(0, PictureMotion.At("carried", 0.2).AngleDeg);
+        Assert.NotEqual(0, PictureMotion.At("fall", 0.2).AngleDeg);
         Assert.NotEqual(0, PictureMotion.At("question", 0.1).AngleDeg);
     }
 }

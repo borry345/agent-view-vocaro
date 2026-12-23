@@ -21,7 +21,8 @@ public sealed class ActorBrain
     private readonly DesktopConfig _cfg;
     private readonly Random _rng;
     private bool _held;
-    private long _landedUntil;
+    private bool _letGo;
+    private int _catches;
     private string? _timedKey;
     private long _timedUntil;
     private string? _socialKey;
@@ -55,6 +56,10 @@ public sealed class ActorBrain
     private long _eatAfterUntil;
     private string _thanks = string.Empty;
     private long _thanksUntil;
+    private IReadOnlyList<DesktopTimedMotion>? _landing;
+    private long _landingFrom;
+    private long _sulkUntil;
+    private long _poutUntil;
 
     public ActorBrain(DesktopConfig cfg, Random rng)
     {
@@ -68,9 +73,12 @@ public sealed class ActorBrain
     /// <summary>On the way to (or waiting for) a highfive.</summary>
     public bool Meeting => _meetX is not null;
 
+    /// <summary>After anger or sobbing: it goes on as usual with a sulky face until a pet, a snack or the data time.</summary>
+    public bool Sulking(long monoMs) => monoMs < _sulkUntil;
+
     public void Pet(long monoMs)
     {
-        _anger = null;
+        Calm();
         Timed("pet", monoMs + _cfg.PetMs);
     }
 
@@ -79,7 +87,7 @@ public sealed class ActorBrain
 
     public void Eat(long monoMs)
     {
-        _anger = null;
+        Calm();
         Timed("snack", monoMs + _cfg.EatMs);
 
         // The eating motion stops with the hand at the mouth; an ending brings the character back to standing.
@@ -88,8 +96,9 @@ public sealed class ActorBrain
         _eatAfterUntil = monoMs + _cfg.EatMs + after.Ms;
 
         // A pleased motion follows the snack.
-        _thanks = _cfg.Thanks[_rng.Next(_cfg.Thanks.Count)];
-        _thanksUntil = _eatAfterUntil + _cfg.ThanksMs;
+        DesktopTimedMotion thanks = _cfg.Thanks[_rng.Next(_cfg.Thanks.Count)];
+        _thanks = thanks.Motion;
+        _thanksUntil = _eatAfterUntil + thanks.Ms;
     }
 
     /// <summary>Applauds from where it is: only a resting character that is standing or sitting.</summary>
@@ -110,8 +119,17 @@ public sealed class ActorBrain
         _bonks = _bonks > 0 && monoMs - _lastBonk <= anger.ResetSec * 1000L ? _bonks + 1 : 1;
         _lastBonk = monoMs;
         Timed("bonk", monoMs + _cfg.BonkMs);
-        _anger = _bonks >= anger.After && _rng.NextDouble() < anger.Chance ? anger.Motions[_rng.Next(anger.Motions.Count)] : null;
-        _angerUntil = monoMs + _cfg.BonkMs + anger.Ms;
+        DesktopTimedMotion? angry = _bonks >= anger.After && _rng.NextDouble() < anger.Chance ? anger.Motions[_rng.Next(anger.Motions.Count)] : null;
+        _anger = angry?.Motion;
+        _angerUntil = monoMs + _cfg.BonkMs + (angry?.Ms ?? 0);
+    }
+
+    /// <summary>The answer to a click while sulking. It waits behind the reactions already running.</summary>
+    public void Pout(long monoMs)
+    {
+        _meetX = null;
+        _socialUntil = 0;
+        _poutUntil = monoMs + _cfg.Sulk.Ms;
     }
 
     /// <summary>Walk to x and wait there for the other one; anything but resting calls it off.</summary>
@@ -179,11 +197,30 @@ public sealed class ActorBrain
         {
             Interrupt();
             _meetX = null;
-            _held |= body.Mode == BodyMode.Held;
+            bool held = body.Mode == BodyMode.Held;
+            if (held && _letGo)
+            {
+                _catches++;
+            }
+
+            // From the hand until the landing; a fall of its own is neither.
+            _held |= held;
+            _letGo = _held && !held;
             _restAction = null;
             _home = null;
             _eatAfter = null;
-            return new BrainStep(Motion("carried"), body, bubble);
+            _landing = null;
+            _poutUntil = 0;
+            return new BrainStep(Motion(held || body.VelocityY < 0 ? "carried" : "falling"), body, bubble);
+        }
+
+        if (_held)
+        {
+            _landing = _catches >= _cfg.Sob.After ? _cfg.Sob.Motions : _cfg.Splat;
+            _landingFrom = monoMs;
+            _held = false;
+            _letGo = false;
+            _catches = 0;
         }
 
         if (_preview is not null)
@@ -200,10 +237,25 @@ public sealed class ActorBrain
             }
         }
 
-        if (_held)
+        if (_landing is not null)
         {
-            _held = false;
-            _landedUntil = monoMs + _cfg.ReactMs;
+            long end = _landingFrom;
+            foreach (DesktopTimedMotion part in _landing)
+            {
+                end += part.Ms;
+                if (monoMs < end)
+                {
+                    Interrupt();
+                    return new BrainStep(part.Motion, Stop(body), bubble);
+                }
+            }
+
+            if (_landing == _cfg.Sob.Motions)
+            {
+                Sulk(end);
+            }
+
+            _landing = null;
         }
 
         if (_timedKey is not null && monoMs < _timedUntil)
@@ -218,16 +270,22 @@ public sealed class ActorBrain
             return new BrainStep(_eatAfter, Stop(body), bubble);
         }
 
-        if (_anger is not null && monoMs < _angerUntil)
+        if (_anger is not null)
         {
-            Interrupt();
-            return new BrainStep(_anger, Stop(body), bubble);
+            if (monoMs < _angerUntil)
+            {
+                Interrupt();
+                return new BrainStep(_anger, Stop(body), bubble);
+            }
+
+            _anger = null;
+            Sulk(_angerUntil);
         }
 
-        if (monoMs < _landedUntil)
+        if (monoMs < _poutUntil)
         {
             Interrupt();
-            return new BrainStep(Motion("landed"), Stop(body), bubble);
+            return new BrainStep(_cfg.Sulk.Motion, Stop(body), bubble);
         }
 
         if (monoMs < _betweenUntil)
@@ -242,7 +300,7 @@ public sealed class ActorBrain
         }
 
         BrainStep step = monoMs < _thanksUntil && bubble == CallBubble.None
-            ? new BrainStep(Motion(_thanks), Stop(body), bubble)
+            ? new BrainStep(_thanks, Stop(body), bubble)
             : input.Situation switch
         {
             Situation.Asking or Situation.Permission => Call(input, body, monoMs, bounds, callOffsetX, bubble),
@@ -276,6 +334,7 @@ public sealed class ActorBrain
 
         _completeUntil += used.Ms;
         _clapUntil += used.Ms;
+        _thanksUntil += used.Ms;
         return step with { Motion = _between, Body = Stop(step.Body) };
     }
 
@@ -299,7 +358,18 @@ public sealed class ActorBrain
         _timedKey = key;
         _timedUntil = until;
         _eatAfter = null;
+        _landing = null;
         _socialUntil = 0;
+    }
+
+    private void Sulk(long fromMs) => _sulkUntil = fromMs + (_cfg.Sulk.Sec * 1000L);
+
+    /// <summary>Kindness ends the anger and the sulking.</summary>
+    private void Calm()
+    {
+        _anger = null;
+        _sulkUntil = 0;
+        _poutUntil = 0;
     }
 
     /// <summary>
@@ -326,7 +396,7 @@ public sealed class ActorBrain
         {
             if (body.OnId != 0)
             {
-                return new BrainStep(Motion("carried"), BodyPhysics.DropToFloor(body), bubble);
+                return new BrainStep(Motion("falling"), BodyPhysics.DropToFloor(body), bubble);
             }
 
             double target = Math.Clamp(((bounds.Left + bounds.Right) / 2) + offset, bounds.Left, bounds.Right);
@@ -386,8 +456,17 @@ public sealed class ActorBrain
         if (!_completing)
         {
             _completing = true;
-            _completeUntil = monoMs + _cfg.CompleteMs;
-            _completeMotion = _cfg.Completes[_rng.Next(_cfg.Completes.Count)];
+            DesktopTimedMotion pick = _cfg.Completes[_rng.Next(_cfg.Completes.Count)];
+
+            // The picked one or one of its variants, all alike.
+            if (_cfg.CompleteVariants.TryGetValue(pick.Motion, out IReadOnlyList<DesktopTimedMotion>? variants)
+                && _rng.Next(variants.Count + 1) is > 0 and int n)
+            {
+                pick = variants[n - 1];
+            }
+
+            _completeMotion = pick.Motion;
+            _completeUntil = monoMs + pick.Ms;
         }
 
         return monoMs < _completeUntil

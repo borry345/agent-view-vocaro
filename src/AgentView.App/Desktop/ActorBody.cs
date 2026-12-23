@@ -27,6 +27,11 @@ internal abstract class ActorBody
     /// <summary>Switches to a motion; the same motion keeps playing.</summary>
     internal abstract void Play(string motion);
 
+    /// <summary>Puts an expression over a motion that has none of its own; null takes it off. A picture has no expressions.</summary>
+    internal virtual void Face(string? value)
+    {
+    }
+
     /// <summary>Starts the current motion again (a second pat while patted).</summary>
     internal abstract void Restart();
 

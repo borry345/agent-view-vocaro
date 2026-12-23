@@ -199,6 +199,7 @@ internal sealed class DesktopStage : IDisposable
             actor.State = BodyPhysics.Step(step.Body, _surfaces, _bounds, physics, dt);
             actor.Motion = step.Motion;
             actor.Body.Play(step.Motion);
+            actor.Body.Face(actor.Brain.Sulking(mono) ? Cfg.Sulk.Face : null);
             actor.Body.Advance(dt, actor.State.FacingLeft);
             if (actor.Line is not null && mono >= actor.LineUntil)
             {
@@ -214,7 +215,7 @@ internal sealed class DesktopStage : IDisposable
             actor.Window.Bubble.Show(actor.Line, mark is null ? step.Bubble : CallBubble.None);
             actor.Window.ShowMark(mark, Cfg.MarkSize, mono / 1000.0);
             Effect(actor, mono);
-            bool angry = Cfg.Anger.Motions.Contains(step.Motion);
+            bool angry = Cfg.Anger.Motions.Any(m => m.Motion == step.Motion);
             actor.Window.ShowBolts(_effects.Bolt,
                 angry ? EffectTimeline.AngerBolts(step.Motion.StartsWith("angry", StringComparison.Ordinal), mono) : Array.Empty<int>(),
                 Cfg.MarkSize, mono / 1000.0);
@@ -337,6 +338,10 @@ internal sealed class DesktopStage : IDisposable
         if (input.Situation >= Situation.Asking && input.Sid is { } sid)
         {
             _actions.Reply(sid, input.CallAid, screenPx);
+        }
+        else if (actor.Brain.Sulking(_clock.MonoMs()))
+        {
+            actor.Brain.Pout(_clock.MonoMs());
         }
         else if (input.CharId is { } charId)
         {
@@ -528,7 +533,7 @@ internal sealed class DesktopStage : IDisposable
         double t = (mono - actor.DoingFrom) / 1000.0;
         double length = (pet ? Cfg.PetMs : Cfg.BonkMs) / 1000.0;
         bool over = t >= length || actor.State.Mode is BodyMode.Held or BodyMode.Falling;
-        int? frame = over ? null : EffectTimeline.Frame(t, Cfg.EffectFps, frames.Count, pet ? 4 : 1);
+        int? frame = over ? null : EffectTimeline.Frame(t, Cfg.EffectFps[actor.Doing], frames.Count, pet ? 4 : 1);
         // Anchors: where in the 64x64 picture the head is touched (palm under side, bat's impact star).
         actor.Window.ShowEffect(frame is { } i ? frames[i] : null, Cfg.EffectSize, pet ? 0.5 : 0.61, pet ? 0.62 : 0.55);
         if (over)

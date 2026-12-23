@@ -21,12 +21,19 @@ public sealed class DesktopEffectTests
         Assert.Equal(expected, EffectTimeline.Frame(t, 12, count, loops) ?? -1);
 
     [Fact]
+    public void Every_pat_sounds_at_the_picture_with_the_hand_lowest()
+    {
+        Assert.Equal(new[] { 0.1875, 0.625, 1.0625, 1.5 }, EffectTimeline.PatSounds);
+        Assert.All(EffectTimeline.PatSounds, t => Assert.Equal(3, EffectTimeline.Frame(t, 16, 7, 4)));
+    }
+
+    [Fact]
     public void A_sound_time_is_hit_once()
     {
-        Assert.Equal(0, EffectTimeline.Hits(EffectTimeline.PatSounds, -1, 0.2));
-        Assert.Equal(1, EffectTimeline.Hits(EffectTimeline.PatSounds, 0.2, 0.26));
-        Assert.Equal(0, EffectTimeline.Hits(EffectTimeline.PatSounds, 0.26, 0.3));
-        Assert.Equal(1, EffectTimeline.Hits(EffectTimeline.PatSounds, 0.8, 0.84));
+        Assert.Equal(0, EffectTimeline.Hits(EffectTimeline.PatSounds, -1, 0.18));
+        Assert.Equal(1, EffectTimeline.Hits(EffectTimeline.PatSounds, 0.18, 0.2));
+        Assert.Equal(0, EffectTimeline.Hits(EffectTimeline.PatSounds, 0.2, 0.3));
+        Assert.Equal(1, EffectTimeline.Hits(EffectTimeline.PatSounds, 0.6, 0.64));
         Assert.Equal(1, EffectTimeline.Hits(EffectTimeline.BonkSounds, 0.3, 0.34));
     }
 
