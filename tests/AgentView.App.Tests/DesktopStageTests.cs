@@ -65,9 +65,9 @@ public sealed class DesktopStageTests
 
     private sealed class Rig : IDisposable
     {
-        public Rig()
+        public Rig(GameData? data = null)
         {
-            Stage = new DesktopStage(Fx.Defaults, new UiText(Fx.Defaults.Strings), Clock, Path.Combine(Fx.RepoRoot(), "assets"), Spy, Env, new Random(1),
+            Stage = new DesktopStage(data ?? Fx.Defaults, new UiText(Fx.Defaults.Strings), Clock, Path.Combine(Fx.RepoRoot(), "assets"), Spy, Env, new Random(1),
                 new Sounds(Path.Combine(Fx.RepoRoot(), "assets"), () => false));
             Stage.SetActive(true);
         }
@@ -98,10 +98,384 @@ public sealed class DesktopStageTests
     private static BandModel Calling() =>
         Fx.Model(new[] { Fx.R("hatsune_miku", 1) }, new[] { Fx.S("s1", UnitState.Asking) }, new[] { Fx.A("s1", "hatsune_miku") });
 
-    private static void Sta(Action<Rig> body) => DesktopBodyTests.Sta(() =>
+    private static void Sta(Action<Rig> body) => Sta(null, body);
+
+    private static void Sta(GameData? data, Action<Rig> body) => DesktopBodyTests.Sta(() =>
     {
-        using var rig = new Rig();
+        using var rig = new Rig(data);
         body(rig);
+    });
+
+    private const string Miku = "hatsune_miku";
+    private const string Teto = "kasane_teto";
+
+    /// <summary>The default reactions with a single idle behaviour, so that nobody walks off by itself.</summary>
+    private static GameData Idling(string motion, params string[] without) => Fx.Defaults with
+    {
+        Behaviors = new BehaviorsConfig(1, Fx.Defaults.Behaviors.Behaviors.Where(b => !b.Idle && !without.Contains(b.Id))
+            .Append(new DesktopBehavior("idle", new BehaviorStart(1), new BehaviorStep[] { new(motion, Sec: new[] { 9, 9 }) })).ToList()),
+    };
+
+    /// <summary>Miku and Teto with one session each in the given state; null is without a session.</summary>
+    private static BandModel Two(UnitState? miku, UnitState? teto)
+    {
+        var states = new[] { (Id: Miku, State: miku), (Id: Teto, State: teto) }.Where(s => s.State is not null).ToList();
+        return Fx.Model(new[] { Fx.R(Miku, 1), Fx.R(Teto, 2) }, states.Select(s => Fx.S("s-" + s.Id, s.State!.Value)).ToList(),
+            states.Select(s => Fx.A("s-" + s.Id, s.Id)).ToList());
+    }
+
+    /// <summary>Teto's work is just done.</summary>
+    private static BandModel Finished(UnitState? miku) =>
+        Two(miku, UnitState.Humming) with { Effects = new[] { new SessionEffect("s-" + Teto, new CardEffect("complete", 0, long.MaxValue, 0)) } };
+
+    /// <summary>Two resting characters on the floor, Teto this far to the right of Miku.</summary>
+    private static void Settle(Rig r, double apart)
+    {
+        r.Stage.Apply(Two(null, null));
+        r.Run(0.1);
+        Put(r, Miku, -29400, -28970);
+        Put(r, Teto, -29400 + apart, -28970);
+        r.Run(4);
+    }
+
+    private static void Put(Rig r, string key, double x, double y)
+    {
+        Point foot = r.Stage.FootOf(key);
+        r.Stage.Press(key, foot);
+        r.Stage.Move(key, new Point(x, y));
+        r.Run(0.3);
+        r.Stage.Lift(key, new Point(x, y));
+    }
+
+    /// <summary>The motions of a character one after another.</summary>
+    private static List<string> Watch(Rig r, string key, double seconds)
+    {
+        var seen = new List<string>();
+        for (int i = 0; i < seconds * 30; i++)
+        {
+            r.Run(0.03);
+            if (seen.Count == 0 || seen[^1] != r.Stage.MotionOf(key))
+            {
+                seen.Add(r.Stage.MotionOf(key)!);
+            }
+        }
+
+        return seen;
+    }
+
+    [Theory]
+    [InlineData(150)]
+    [InlineData(-150)]
+    public void A_resting_character_cheers_for_a_worker_nearby_and_then_leaves_it_alone_for_a_while(double apart) => Sta(Idling("stand"), r =>
+    {
+        Settle(r, apart);
+        Assert.Equal("stand", r.Stage.MotionOf(Miku));
+        r.Stage.Apply(Two(null, UnitState.Working));
+        Assert.Equal(new[] { "walk", "cheer" }, Watch(r, Miku, 1.2));
+        Assert.Equal(apart < 0, r.Stage.FacesLeft(Miku));
+        Assert.Equal(0.7 * 150, Gap(r, Miku, Teto), 0);
+
+        List<string> seen = Watch(r, Miku, 100);
+        Assert.Equal(new[] { "cheer", "stand" }, seen.Where(m => m is "cheer" or "stand").Take(2));
+        Assert.Single(seen, "cheer");
+        Assert.Contains("cheer", Watch(r, Miku, 90));
+    });
+
+    [Fact]
+    public void Nobody_cheers_from_afar_from_a_seat_or_while_working()
+    {
+        Sta(Idling("stand", "highfive"), r =>
+        {
+            Settle(r, 230);
+            r.Stage.Apply(Two(null, UnitState.Working));
+            Assert.Equal(new[] { "stand" }, Watch(r, Miku, 20));
+        });
+        Sta(Idling("sit", "highfive"), r =>
+        {
+            Settle(r, 150);
+            r.Stage.Apply(Two(null, UnitState.Working));
+            Assert.Equal(new[] { "sit" }, Watch(r, Miku, 20));
+        });
+        Sta(Idling("stand", "highfive"), r =>
+        {
+            Settle(r, 150);
+            r.Stage.Apply(Two(UnitState.Working, UnitState.Working));
+            Assert.DoesNotContain("cheer", Watch(r, Miku, 20));
+        });
+    }
+
+    [Fact]
+    public void A_worker_on_another_surface_is_not_cheered_for() => Sta(Idling("stand", "highfive"), r =>
+    {
+        r.Env.Tops.Add(new WindowRect(5, -29500, -29300, -29100, -29200));
+        Settle(r, 150);
+        Put(r, Teto, -29350, -29400);
+        r.Run(4);
+        Assert.Equal(-29300, r.Stage.FootOf(Teto).Y);
+        r.Stage.Apply(Two(null, UnitState.Working));
+        Assert.Equal(new[] { "stand" }, Watch(r, Miku, 20));
+    });
+
+    private static double Gap(Rig r, string a, string b) => Math.Abs(r.Stage.FootOf(a).X - r.Stage.FootOf(b).X);
+
+    [Fact]
+    public void A_song_is_met_from_afar_and_accompanied_in_one_way_until_it_ends() => Sta(Idling("stand", "highfive"), r =>
+    {
+        r.Stage.DevMode = () => true;
+        Settle(r, -500);
+        Pick(r, "sing_init");
+        Assert.Equal(new[] { "stand" }, Watch(r, Teto, 5));
+
+        Pick(r, "sing");
+        Assert.Equal(new[] { "stand", "walk" }, Watch(r, Teto, 5));
+        r.Run(5);
+        Assert.False(r.Stage.FacesLeft(Teto));
+        Assert.Equal(0.9 * 150, Gap(r, Teto, Miku), 0);
+        string kept = Assert.Single(Watch(r, Teto, 40));
+        Assert.Contains(kept, new[] { "clap_stand", "clap_sit", "cheer" });
+
+        Pick(r, "sing_end");
+        Assert.InRange(Watch(r, Teto, 3).Count, 2, 4);
+        Assert.Equal(new[] { "stand" }, Watch(r, Teto, 10));
+    });
+
+    [Fact]
+    public void A_seated_character_comes_to_the_song_and_a_very_distant_one_does_not()
+    {
+        Sta(Idling("sit", "highfive"), r =>
+        {
+            r.Stage.DevMode = () => true;
+            Settle(r, 500);
+            Assert.Equal("sit", r.Stage.MotionOf(Teto));
+            Pick(r, "sing");
+            Assert.Equal(new[] { "sit", "sit_to_stand", "walk" }, Watch(r, Teto, 2).SkipWhile(m => m != "sit"));
+            r.Run(8);
+            Assert.True(r.Stage.FacesLeft(Teto));
+            Assert.Equal(0.9 * 150, Gap(r, Teto, Miku), 0);
+        });
+        Sta(Idling("stand", "highfive"), r =>
+        {
+            r.Stage.DevMode = () => true;
+            Settle(r, 1210);
+            Pick(r, "sing");
+            Assert.Equal(new[] { "stand" }, Watch(r, Teto, 20));
+        });
+    }
+
+    [Fact]
+    public void One_on_the_way_to_a_song_gives_up_when_it_ends() => Sta(Idling("stand", "highfive"), r =>
+    {
+        r.Stage.DevMode = () => true;
+        Settle(r, 700);
+        Pick(r, "sing");
+        r.Run(2);
+        Assert.Equal("walk", r.Stage.MotionOf(Teto));
+        Pick(r, "stand");
+        r.Run(0.1);
+        Assert.Equal(new[] { "stand" }, Watch(r, Teto, 5));
+        Assert.InRange(Gap(r, Teto, Miku), 560, 600);
+    });
+
+    private static readonly string[] Crowd = { Miku, Teto, "adachi_rei", "kagamine_rin", "kagamine_len", "megurine_luka" };
+
+    /// <summary>All of the crowd stand at the given places, then Miku sings long enough for everyone to arrive.</summary>
+    private static double[] Audience(Rig r, params double[] at)
+    {
+        r.Stage.DevMode = () => true;
+        r.Stage.Apply(Model(Crowd));
+        r.Run(0.1);
+        for (int i = 0; i < Crowd.Length; i++)
+        {
+            Put(r, Crowd[i], at[i], -28970);
+        }
+
+        r.Run(4);
+        Pick(r, "sing");
+        r.Run(25);
+        double singer = r.Stage.FootOf(Miku).X;
+        Assert.Equal(at[0], singer, 0);
+        double[] places = Crowd.Skip(1).Select(c => r.Stage.FootOf(c).X - singer).OrderBy(x => x).ToArray();
+        Assert.All(Crowd.Skip(1), c => Assert.Equal(r.Stage.FootOf(c).X > singer, r.Stage.FacesLeft(c)));
+        Assert.All(places, x => Assert.True(Math.Abs(x) >= (0.9 * 150) - 1, $"{x} from the singer"));
+        Assert.All(places.Zip(places.Skip(1)), p => Assert.True(p.Second - p.First >= (0.6 * 150) - 1, $"{p.First} and {p.Second}"));
+        return places;
+    }
+
+    [Fact]
+    public void The_audience_stands_on_both_sides_without_overlapping() => Sta(Idling("stand", "highfive"), r =>
+    {
+        // Everybody starts on the same side, two of them on the same spot.
+        double[] places = Audience(r, -29000, -28900, -28900, -28800, -28700, -28600);
+        Assert.InRange(places.Count(x => x < 0), 2, 3);
+        Assert.InRange(places.Max(x => Math.Abs(x)), 0, ((0.9 + (2 * 0.6)) * 150) + 1);
+    });
+
+    [Fact]
+    public void At_the_edge_of_the_screen_everybody_is_on_the_open_side() => Sta(Idling("stand", "highfive"), r =>
+    {
+        double[] places = Audience(r, -29980, -29800, -29700, -29600, -29500, -29400);
+        Assert.All(places, x => Assert.True(x > 0));
+    });
+
+    [Fact]
+    public void On_a_window_the_places_end_with_it() => Sta(Idling("stand", "highfive"), r =>
+    {
+        r.Env.Tops.Add(new WindowRect(5, -29500, -29300, -29200, -29200));
+        r.Stage.DevMode = () => true;
+        r.Stage.Apply(Two(null, null));
+        r.Run(0.5);
+        Put(r, Miku, -29450, -29400);
+        Put(r, Teto, -29480, -29400);
+        r.Run(4);
+        Assert.Equal((-29300, -29300), (r.Stage.FootOf(Miku).Y, r.Stage.FootOf(Teto).Y));
+        Pick(r, "sing");
+        r.Run(6);
+        Assert.Equal(0.9 * 150, r.Stage.FootOf(Teto).X - r.Stage.FootOf(Miku).X, 0);
+    });
+
+    [Fact]
+    public void Two_who_cheer_for_one_worker_take_different_places() => Sta(Idling("stand", "highfive"), r =>
+    {
+        const string Rei = "adachi_rei";
+        var roster = new[] { Fx.R(Miku, 1), Fx.R(Teto, 2), Fx.R(Rei, 3) };
+        r.Stage.Apply(Fx.Model(roster));
+        r.Run(0.1);
+        Put(r, Miku, -29200, -28970);
+        Put(r, Teto, -29050, -28970);
+        Put(r, Rei, -29050, -28970);
+        r.Run(4);
+        r.Stage.Apply(Fx.Model(roster, new[] { Fx.S("s1", UnitState.Working) }, new[] { Fx.A("s1", Miku) }));
+        bool teto = false;
+        bool rei = false;
+        for (int i = 0; i < 300; i++)
+        {
+            r.Run(0.03);
+            teto |= r.Stage.MotionOf(Teto) == "cheer";
+            rei |= r.Stage.MotionOf(Rei) == "cheer";
+        }
+
+        Assert.Equal((true, true), (teto, rei));
+        Assert.Equal(0.7 * 150, Gap(r, Teto, Miku), 0);
+        Assert.Equal(0.7 * 150, Gap(r, Rei, Miku), 0);
+        Assert.Equal(2 * 0.7 * 150, Gap(r, Teto, Rei), 0);
+    });
+
+    [Fact]
+    public void A_place_where_someone_else_stands_is_not_taken() => Sta(Idling("stand", "highfive"), r =>
+    {
+        // Rei works on the place beside Miku that is closest to Teto.
+        const string Rei = "adachi_rei";
+        var roster = new[] { Fx.R(Miku, 1), Fx.R(Teto, 2), Fx.R(Rei, 3) };
+        r.Stage.Apply(Fx.Model(roster));
+        r.Run(0.1);
+        Put(r, Miku, -29200, -28970);
+        Put(r, Rei, -29095, -28970);
+        Put(r, Teto, -29000, -28970);
+        r.Run(4);
+        r.Stage.Apply(Fx.Model(roster, new[] { Fx.S("s1", UnitState.Working), Fx.S("s2", UnitState.Working) },
+            new[] { Fx.A("s1", Miku), Fx.A("s2", Rei) }));
+        var cheeredAt = new HashSet<double>();
+        for (int i = 0; i < 500; i++)
+        {
+            r.Run(0.03);
+            if (r.Stage.MotionOf(Teto) == "cheer")
+            {
+                cheeredAt.Add(Math.Round(r.Stage.FootOf(Teto).X));
+                Assert.True(Gap(r, Teto, Rei) >= 0.6 * 150 - 1, "on top of Rei");
+                Assert.True(Gap(r, Teto, Miku) >= 0.6 * 150 - 1, "on top of Miku");
+            }
+        }
+
+        // Once for each worker: beside Rei, then on Miku's far side.
+        Assert.Equal(new[] { -29305.0, -28990.0 }, cheeredAt.OrderBy(x => x));
+    });
+
+    [Fact]
+    public void Finished_work_is_applauded_at_any_distance_but_not_by_a_worker() => Sta(Idling("stand", "highfive", "cheer_worker"), r =>
+    {
+        Settle(r, 900);
+        r.Stage.Apply(Two(null, UnitState.Working));
+        r.Run(3);
+        r.Stage.Apply(Finished(null));
+        Assert.Equal(new[] { "clap_stand_init", "clap_stand", "stand" }, Watch(r, Miku, 5));
+
+        r.Stage.Apply(Two(UnitState.Working, UnitState.Working));
+        r.Run(3);
+        r.Stage.Apply(Finished(UnitState.Working));
+        Assert.Equal(new[] { "work_floor" }, Watch(r, Miku, 5));
+    });
+
+    [Theory]
+    [InlineData("chat", 200, "talk")]
+    [InlineData("praise", 200, "greet")]
+    [InlineData("prank", 200, "laugh")]
+    [InlineData("chat", 20, "talk")]
+    [InlineData("chat", -20, "talk")]
+    public void A_chatter_line_brings_two_neighbours_side_by_side_before_its_motion(string kind, double apart, string motion) => Sta(Idling("stand", "highfive"), r =>
+    {
+        Settle(r, apart);
+        r.Stage.Apply(Two(null, null) with { Chat = new ChatLine(kind, "note", "chatter.chat.1", Teto, Miku) });
+        Assert.Equal("오늘 뭐 했어?", r.Stage.BubbleTextOf(Teto));
+        for (int i = 0; i < 100 && r.Stage.MotionOf(Teto) != motion; i++)
+        {
+            Assert.NotEqual(motion, r.Stage.MotionOf(Miku));
+            r.Run(0.03);
+        }
+
+        Assert.Equal((motion, motion), (r.Stage.MotionOf(Miku), r.Stage.MotionOf(Teto)));
+        Assert.Equal(0.65 * 150, Gap(r, Teto, Miku), 0);
+        Assert.Equal((apart < 0, apart > 0), (r.Stage.FacesLeft(Miku), r.Stage.FacesLeft(Teto)));
+        Assert.Equal(new[] { motion, "stand" }, Watch(r, Miku, 7));
+    });
+
+    [Fact]
+    public void A_chatter_line_between_distant_ones_is_only_said() => Sta(Idling("stand", "highfive"), r =>
+    {
+        Settle(r, 300);
+        r.Stage.Apply(Two(null, null) with { Chat = new ChatLine("chat", "note", "chatter.chat.1", Teto, Miku) });
+        Assert.NotNull(r.Stage.BubbleTextOf(Teto));
+        Assert.Equal(new[] { "stand" }, Watch(r, Miku, 5));
+    });
+
+    [Fact]
+    public void Partners_at_the_edge_of_the_screen_do_not_overlap() => Sta(Idling("stand", "highfive"), r =>
+    {
+        r.Stage.Apply(Two(null, null));
+        r.Run(0.1);
+        Put(r, Miku, -29980, -28970);
+        Put(r, Teto, -29990, -28970);
+        r.Run(4);
+        r.Stage.Apply(Two(null, null) with { Chat = new ChatLine("chat", "note", "chatter.chat.1", Teto, Miku) });
+        r.Run(3);
+        Assert.Equal(("talk", "talk"), (r.Stage.MotionOf(Miku), r.Stage.MotionOf(Teto)));
+        Assert.Equal(0.65 * 150, r.Stage.FootOf(Teto).X - r.Stage.FootOf(Miku).X, 0);
+    });
+
+    [Fact]
+    public void A_partner_that_is_called_away_is_not_waited_for() => Sta(Idling("sit"), r =>
+    {
+        Settle(r, 900);
+        for (int i = 0; i < 6000 && r.Stage.MotionOf(Miku) != "walk" && r.Stage.MotionOf(Teto) != "walk"; i++)
+        {
+            r.Run(0.03);
+        }
+
+        // One walks over and the other one waits standing; now the walker gets work.
+        bool mikuWalks = r.Stage.MotionOf(Miku) == "walk";
+        r.Stage.Apply(Two(mikuWalks ? UnitState.Working : null, mikuWalks ? null : UnitState.Working));
+        r.Run(1.5);
+        Assert.Equal("sit", r.Stage.MotionOf(mikuWalks ? Teto : Miku));
+    });
+
+    [Fact]
+    public void Petting_ends_a_reaction() => Sta(Idling("stand", "highfive"), r =>
+    {
+        Settle(r, 150);
+        r.Stage.Apply(Two(null, UnitState.Working));
+        r.Run(1.2);
+        Assert.Equal("cheer", r.Stage.MotionOf(Miku));
+        r.Stage.MenuFor(Miku)!.Items.OfType<MenuItem>().Single(m => (string)m.Tag == "pet").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Assert.Equal(new[] { "pet", "stand" }, Watch(r, Miku, 5));
     });
 
     [Fact]
@@ -399,7 +773,7 @@ public sealed class DesktopStageTests
         }
 
         Assert.True(met);
-        Assert.Equal(Fx.Defaults.Desktop.Highfive.Gap * Fx.Defaults.Desktop.DisplayHeight,
+        Assert.Equal(Fx.Defaults.Behaviors.Behaviors.Single(b => b.Id == "highfive").Steps[0].Approach!.Value * Fx.Defaults.Desktop.DisplayHeight,
             Math.Abs(r.Stage.FootOf("hatsune_miku").X - r.Stage.FootOf("kasane_teto").X), 0);
     });
 

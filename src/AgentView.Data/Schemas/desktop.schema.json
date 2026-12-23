@@ -39,10 +39,6 @@
       "type": "number",
       "exclusiveMinimum": 0
     },
-    "talk_distance": {
-      "type": "number",
-      "exclusiveMinimum": 0
-    },
     "move_while_working_sec": {
       "type": "array",
       "items": {
@@ -78,8 +74,6 @@
         "additionalProperties": false
       }
     },
-    "clap_ms": { "type": "integer", "minimum": 1 },
-    "clap_init_ms": { "type": "integer", "minimum": 1 },
     "completes": {
       "type": "array",
       "minItems": 1,
@@ -259,16 +253,6 @@
       "required": [ "after", "chance", "reset_sec", "motions" ],
       "additionalProperties": false
     },
-    "highfive": {
-      "type": "object",
-      "properties": {
-        "every_sec": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 1 } },
-        "ms": { "type": "integer", "minimum": 1 },
-        "gap": { "type": "number", "exclusiveMinimum": 0 }
-      },
-      "required": [ "every_sec", "ms", "gap" ],
-      "additionalProperties": false
-    },
     "motions": {
       "type": "object",
       "properties": {
@@ -277,14 +261,6 @@
           "pattern": "^[a-z0-9_]+$"
         },
         "walk": {
-          "type": "string",
-          "pattern": "^[a-z0-9_]+$"
-        },
-        "sit": {
-          "type": "string",
-          "pattern": "^[a-z0-9_]+$"
-        },
-        "sleep": {
           "type": "string",
           "pattern": "^[a-z0-9_]+$"
         },
@@ -320,55 +296,7 @@
           "type": "string",
           "pattern": "^[a-z0-9_]+$"
         },
-        "chat": {
-          "type": "string",
-          "pattern": "^[a-z0-9_]+$"
-        },
-        "praise": {
-          "type": "string",
-          "pattern": "^[a-z0-9_]+$"
-        },
-        "prank": {
-          "type": "string",
-          "pattern": "^[a-z0-9_]+$"
-        },
-        "highfive": {
-          "type": "string",
-          "pattern": "^[a-z0-9_]+$"
-        },
-        "stretch": {
-          "type": "string",
-          "pattern": "^[a-z0-9_]+$"
-        },
-        "hum_sit": {
-          "type": "string",
-          "pattern": "^[a-z0-9_]+$"
-        },
-        "hum_stand": {
-          "type": "string",
-          "pattern": "^[a-z0-9_]+$"
-        },
-        "nod": {
-          "type": "string",
-          "pattern": "^[a-z0-9_]+$"
-        },
         "snack": {
-          "type": "string",
-          "pattern": "^[a-z0-9_]+$"
-        },
-        "clap_stand_init": {
-          "type": "string",
-          "pattern": "^[a-z0-9_]+$"
-        },
-        "clap_stand": {
-          "type": "string",
-          "pattern": "^[a-z0-9_]+$"
-        },
-        "clap_sit_init": {
-          "type": "string",
-          "pattern": "^[a-z0-9_]+$"
-        },
-        "clap_sit": {
           "type": "string",
           "pattern": "^[a-z0-9_]+$"
         },
@@ -380,8 +308,6 @@
       "required": [
         "stand",
         "walk",
-        "sit",
-        "sleep",
         "wave",
         "carried",
         "falling",
@@ -390,63 +316,10 @@
         "working",
         "asking",
         "permission",
-        "chat",
-        "praise",
-        "prank",
-        "highfive",
         "attention",
-        "stretch",
-        "hum_sit",
-        "hum_stand",
-        "nod",
-        "snack",
-        "clap_stand_init",
-        "clap_stand",
-        "clap_sit_init",
-        "clap_sit"
+        "snack"
       ],
       "additionalProperties": false
-    },
-    "rest": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "type": "object",
-        "properties": {
-          "action": {
-            "enum": [
-              "stand",
-              "walk",
-              "sit",
-              "sleep",
-              "stretch",
-              "hum_sit",
-              "hum_stand",
-              "nod"
-            ]
-          },
-          "weight": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "while": { "type": "string" },
-          "sec": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "minItems": 2,
-            "maxItems": 2
-          }
-        },
-        "required": [
-          "action",
-          "weight",
-          "sec"
-        ],
-        "additionalProperties": false
-      }
     }
   },
   "required": [
@@ -459,15 +332,12 @@
     "gravity",
     "max_fall_speed",
     "call_spacing",
-    "talk_distance",
     "move_while_working_sec",
     "wave_ms",
     "attention_after_ms",
     "pet_ms",
     "eat_ms",
     "eat_after",
-    "clap_ms",
-    "clap_init_ms",
     "thanks",
     "splat",
     "sob",
@@ -485,9 +355,7 @@
     "size_options",
     "sink",
     "anger",
-    "highfive",
-    "motions",
-    "rest"
+    "motions"
   ],
   "additionalProperties": false
 }

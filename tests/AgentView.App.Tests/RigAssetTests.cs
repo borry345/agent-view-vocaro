@@ -29,6 +29,17 @@ public sealed class RigAssetTests
             Assert.True(c.Animations.ContainsKey(m), m);
         }
 
+        foreach (DesktopBehavior b in Fx.Defaults.Behaviors.Behaviors)
+        {
+            foreach (string m in b.Steps.Select(s => s.Motion).Append(b.Start.On == "motion" ? b.Start.Of : null).OfType<string>())
+            {
+                Assert.True(c.Animations.ContainsKey(m), b.Id + ": " + m);
+            }
+
+            // A repeated motion is repeated as a whole.
+            Assert.All(b.Steps.Where(s => s.While), s => Assert.Equal(s.Ms!.Value, (int)Math.Round(c.Animations[s.Motion!].Duration * 1000)));
+        }
+
         Assert.Contains(Fx.Defaults.Desktop.Sulk.Face, c.Swaps["face"].Keys);
     }
 

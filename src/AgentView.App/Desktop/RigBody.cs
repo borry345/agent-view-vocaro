@@ -44,6 +44,9 @@ internal sealed class RigBody : ActorBody
     /// <summary>The player's own time: blinking, breathing and hair sway follow it.</summary>
     internal double Clock => _player.Time;
 
+    /// <summary>How far the current motion has played.</summary>
+    internal double MotionTime => _player.AnimationTime;
+
     internal override FrameworkElement Element => _surface;
 
     internal override ActorLayout Layout { get; }
@@ -83,6 +86,14 @@ internal sealed class RigBody : ActorBody
         else
         {
             _player.Stop();
+        }
+    }
+
+    internal override void Repeat()
+    {
+        if (_player.Character.Animations.TryGetValue(_motion, out ChibiAnimation? animation) && !animation.Loop)
+        {
+            Restart();
         }
     }
 

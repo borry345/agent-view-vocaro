@@ -22,12 +22,13 @@
 | `original.png` | 쓰지 않는다 | 리그를 만든 원본 그림 보관용 |
 
 - 리그는 `packages/`의 ChibiRig 패키지가 재생한다. 형식은 그 패키지가 정한다. 패키지와 캐릭터 폴더의 형식 판은 같이 올린다(옛 패키지는 새 판의 폴더를 열지 못한다).
-- 앱이 부르는 동작 이름은 `desktop.json`이 정한다(`motions`, `transitions`, `completes`, `complete_variants`, `thanks`, `eat_after`, `anger`, `splat`, `sob`, `sulk`). 리그에 그 이름의 동작이 없으면 `stand`를 재생한다.
+- 앱이 부르는 동작 이름은 `behaviors.json`(쉬는 행동과 캐릭터끼리의 행동)과 `desktop.json`이 정한다(`motions`, `transitions`, `completes`, `complete_variants`, `thanks`, `eat_after`, `anger`, `splat`, `sob`, `sulk`). 리그에 그 이름의 동작이 없으면 `stand`를 재생한다.
 - 토라진 얼굴은 리그의 `face` 바꿔 끼우기에 있는 `sulk` 표정이다. 없으면 얼굴이 바뀌지 않는다(F23).
 - 앉거나 눕는 동작은 몸이 발판 위로 뜨지 않도록 `desktop.json`의 `sink` 비율만큼 내려 그린다. 새 앉는 동작을 넣으면 이 값도 넣는다.
 - 쓰다듬기(`pet`)와 콩 때리기(`bonk`)는 효과 그림·소리와 프레임을 맞춰 만든다(F23 "효과 그림과 소리").
 - 리그에는 캐릭터의 행동에서 아직 부르지 않는 동작도 있다(개발자 모드의 "동작"에서만 볼 수 있다).
   - 책상: `work_sit`, `play_piano`, `sit_to_work`, `work_to_sit`. 의자와 책상 그림이 없어서 쓰지 않는다.
+  - 자기: `sleep`, `stand_to_sleep`, `sleep_to_stand`. 침대 그림이 없어서 쓰지 않는다.
   - 노래: `sing_init`, `sing`, `sing_end`, 노래를 권하는 `sing_ask_init`, `sing_ask`, `sing_ask_end`, `sing_ask_to_sing`. 노래 추천(`docs/backlog.md`)을 만들 때 쓴다.
   - 울기를 다른 자세와 잇는 `stand_to_sob`, `sit_to_sob`, `sob_to_sit`, `sob_to_splat`.
   - 그 밖: `react`.

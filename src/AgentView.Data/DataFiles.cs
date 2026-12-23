@@ -7,7 +7,7 @@ using System.Text.Json.Nodes;
 
 namespace AgentView.Data;
 
-/// <summary>Names of the 19 content data files and access to the embedded defaults and schemas.</summary>
+/// <summary>Names of the 20 content data files and access to the embedded defaults and schemas.</summary>
 public static class DataFiles
 {
     /// <summary>characters.json</summary>
@@ -67,6 +67,9 @@ public static class DataFiles
     /// <summary>desktop.json</summary>
     public const string Desktop = "desktop.json";
 
+    /// <summary>behaviors.json</summary>
+    public const string Behaviors = "behaviors.json";
+
     /// <summary>Save file name used for the save schema.</summary>
     public const string Save = "save.json";
 
@@ -74,7 +77,7 @@ public static class DataFiles
     public static readonly IReadOnlyList<string> All = new[]
     {
         Characters, Strings, Dialogue, Chatter, Chronicle, Economy, Dorm, Furniture, Items,
-        Mood, Affection, Interactions, Timing, HookMapping, Poses, Ui, Credits, Badges, Desktop,
+        Mood, Affection, Interactions, Timing, HookMapping, Poses, Ui, Credits, Badges, Desktop, Behaviors,
     };
 
     /// <summary>Reads an embedded default data file (UTF-8 text) by file name.</summary>

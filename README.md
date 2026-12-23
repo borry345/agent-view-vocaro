@@ -59,7 +59,8 @@ Claude Code 훅을 설치하면 세션마다 캐릭터가 붙어, 일하는 중�
 
 | 바꿀 것 | 위치 |
 |---|---|
-| 캐릭터 동작 순서·쉬는 동작·호출 | `src/AgentView.Core/Desktop/ActorBrain.cs` |
+| 캐릭터 동작 순서·호출 | `src/AgentView.Core/Desktop/ActorBrain.cs` |
+| 쉬는 행동·캐릭터끼리의 행동과 반응 | `src/AgentView.Data/Default/behaviors.json` |
 | 던지기·낙하·착지 | `src/AgentView.Core/Desktop/BodyPhysics.cs` |
 | 수치(크기·속도·동작 시간·던지기) | `src/AgentView.Data/Default/desktop.json` (+ `Schemas/desktop.schema.json`) |
 | 바탕화면 캐릭터·우클릭 메뉴 | `src/AgentView.App/Desktop/DesktopStage.cs` |

@@ -41,8 +41,8 @@ internal sealed class DesktopStage : IDisposable
     private long _lastMono;
     private long _nextPoll;
     private ChatLine? _heard;
-    private (Actor A, Actor B, double Ax, double Bx)? _pair;
-    private long _nextHighfive;
+    private readonly List<(DesktopBehavior Behavior, Actor A, Actor B)> _meetings = new();
+    private readonly Dictionary<string, long> _timers = new(StringComparer.Ordinal);
     private ContextMenu? _menu;
 
     internal DesktopStage(GameData data, UiText text, IClockSource clock, string assetsDir, IDesktopActions actions,
@@ -67,6 +67,8 @@ internal sealed class DesktopStage : IDisposable
     private bool Active => _timer is not null;
 
     private DesktopConfig Cfg => _data.Desktop;
+
+    private IReadOnlyList<DesktopBehavior> Behaviors => _data.Behaviors.Behaviors;
 
     /// <summary>Off closes every window and stops the timer at once.</summary>
     internal void SetActive(bool on)
@@ -99,8 +101,8 @@ internal sealed class DesktopStage : IDisposable
         _actors.Clear();
         _model = null;
         _heard = null;
-        _pair = null;
-        _nextHighfive = 0;
+        _meetings.Clear();
+        _timers.Clear();
     }
 
     public void Dispose() => SetActive(false);
@@ -148,13 +150,10 @@ internal sealed class DesktopStage : IDisposable
             _actors[input.Key] = Create(input, skin, actor?.State);
         }
 
-        // The others applaud a finished job.
         if (finished.Count > 0)
         {
-            foreach (Actor other in _actors.Values.Where(a => !finished.Contains(a.Input.Key)))
-            {
-                other.Brain.Clap(_clock.MonoMs());
-            }
+            React(_actors.Values.Where(a => a.Brain.Resting && !finished.Contains(a.Input.Key)),
+                (b, other) => b.Start.On == "finished" && finished.Contains(other.Input.Key), _clock.MonoMs());
         }
 
         Chatter(model);
@@ -188,6 +187,17 @@ internal sealed class DesktopStage : IDisposable
             .OrderBy(k => k, StringComparer.Ordinal).ToList();
         foreach (Actor actor in _actors.Values)
         {
+            if (actor.Brain.Reacting && actor.Reaction is var (behavior, other, _) && behavior.Lasting
+                && !(_actors.ContainsValue(other) && Doing(behavior, other)))
+            {
+                actor.Brain.CauseEnded();
+            }
+        }
+
+        Together(mono);
+        React(_actors.Values.Where(a => a.Brain.Free(mono)), Doing, mono);
+        foreach (Actor actor in _actors.Values)
+        {
             int place = callers.IndexOf(actor.Input.Key);
             double offset = place < 0 ? 0 : (place - ((callers.Count - 1) / 2.0)) * Cfg.CallSpacing * _dpr;
             if (!DevMode())
@@ -202,7 +212,12 @@ internal sealed class DesktopStage : IDisposable
                 actor.Motion = step.Motion;
                 actor.MotionFrom = mono;
             }
+            else if (actor.Round != actor.Brain.Round)
+            {
+                actor.Body.Repeat();
+            }
 
+            actor.Round = actor.Brain.Round;
             actor.Body.Play(step.Motion);
             actor.Body.Face(actor.Brain.Sulking(mono) ? Cfg.Sulk.Face : null);
             actor.Body.Advance(dt, actor.State.FacingLeft);
@@ -227,61 +242,171 @@ internal sealed class DesktopStage : IDisposable
                 Cfg.MarkSize, mono / 1000.0);
             actor.Window.Place(actor.State.X, actor.State.Y, _dpr);
         }
-
-        Highfive(mono);
     }
 
-    /// <summary>Now and then two resting characters on the same surface walk up to each other and highfive.</summary>
-    private void Highfive(long mono)
+    /// <summary>Behaviours of two on a timer, and the pairs on their way to each other.</summary>
+    private void Together(long mono)
     {
-        if (_pair is var (a, b, ax, bx))
+        // One of them is gone or busy: the other one does not wait for it.
+        CallOff(m => !m.A.Brain.Meeting || !m.B.Brain.Meeting || !_actors.ContainsValue(m.A) || !_actors.ContainsValue(m.B));
+        foreach (var met in _meetings.Where(m => m.A.Brain.Waiting && m.B.Brain.Waiting).ToList())
         {
-            if (!_actors.ContainsValue(a) || !_actors.ContainsValue(b) || !a.Brain.Meeting || !b.Brain.Meeting)
+            met.A.Brain.Meet();
+            met.B.Brain.Meet();
+            _meetings.Remove(met);
+        }
+
+        foreach (DesktopBehavior b in Behaviors.Where(b => b.Start.EverySec is not null && _meetings.All(m => m.Behavior != b)))
+        {
+            if (!_timers.TryGetValue(b.Id, out long due))
             {
-                _pair = null;
+                due = mono + (_rng.Next(b.Start.EverySec![0], b.Start.EverySec[1] + 1) * 1000L);
+                _timers[b.Id] = due;
             }
-            else if (Arrived(a, ax) && Arrived(b, bx))
+
+            if (mono < due)
             {
-                a.Brain.Highfive(bx < ax, mono);
-                b.Brain.Highfive(ax < bx, mono);
-                _pair = null;
+                continue;
             }
 
-            return;
+            var groups = _actors.Values.Where(v => v.Brain.Free(mono) && v.Brain.Fits(b) && OnGround(v))
+                .GroupBy(v => v.State.OnId).Where(g => g.Count() > 1).ToList();
+            if (groups.Count > 0)
+            {
+                List<Actor> two = groups[_rng.Next(groups.Count)].OrderBy(_ => _rng.Next()).Take(2).ToList();
+                if (Place(two[0], two[1], b) is double x)
+                {
+                    Pair(b, two[0], two[1], x, mono);
+                    _timers.Remove(b.Id);
+                }
+            }
         }
-
-        if (_nextHighfive == 0)
-        {
-            _nextHighfive = mono + (_rng.Next(Cfg.Highfive.EverySec[0], Cfg.Highfive.EverySec[1] + 1) * 1000L);
-        }
-
-        if (mono < _nextHighfive)
-        {
-            return;
-        }
-
-        var pairs = _actors.Values.Where(v => v.Brain.Resting && v.State.Mode is BodyMode.Standing or BodyMode.Walking)
-            .GroupBy(v => v.State.OnId).Where(g => g.Count() > 1).ToList();
-        if (pairs.Count == 0)
-        {
-            return;
-        }
-
-        List<Actor> group = pairs[_rng.Next(pairs.Count)].OrderBy(_ => _rng.Next()).ToList();
-        Actor mover = group[0];
-        Actor waiter = group[1];
-        double gap = Cfg.Highfive.Gap * Cfg.DisplayHeight * _dpr;
-        double side = mover.State.X < waiter.State.X ? -1 : 1;
-        double stay = waiter.State.X;
-        double go = Math.Clamp(stay + (side * gap), _bounds.Left, _bounds.Right);
-        mover.Brain.Meet(go);
-        waiter.Brain.Meet(stay);
-        _pair = (mover, waiter, go, stay);
-        _nextHighfive = 0;
     }
 
-    private static bool Arrived(Actor actor, double x) =>
-        actor.State.Mode == BodyMode.Standing && Math.Abs(actor.State.X - x) <= 1;
+    /// <summary>
+    /// Two do a behaviour together. With an approach the mover walks to x beside the other one and both go on once they are there.
+    /// </summary>
+    private void Pair(DesktopBehavior behavior, Actor mover, Actor waiter, double x, long mono)
+    {
+        CallOff(m => m.A == mover || m.B == mover || m.A == waiter || m.B == waiter);
+        bool left = waiter.State.X < x;
+        Start(mover, behavior, waiter, x, left, mono);
+        Start(waiter, behavior, mover, waiter.State.X, !left, mono);
+        if (mover.Brain.Meeting)
+        {
+            _meetings.Add((behavior, mover, waiter));
+        }
+    }
+
+    private void CallOff(Func<(DesktopBehavior Behavior, Actor A, Actor B), bool> which)
+    {
+        foreach (var meeting in _meetings.Where(which).ToList())
+        {
+            meeting.A.Brain.CallOff();
+            meeting.B.Brain.CallOff();
+            _meetings.Remove(meeting);
+        }
+    }
+
+    /// <summary>
+    /// Each of the characters does one of the behaviours the others set off, by weight, towards the nearest one that does.
+    /// Sets tells whether a character is what starts a behaviour.
+    /// </summary>
+    private void React(IEnumerable<Actor> actors, Func<DesktopBehavior, Actor, bool> sets, long mono)
+    {
+        foreach (Actor actor in actors)
+        {
+            var open = new List<(DesktopBehavior Behavior, Actor Other, double X)>();
+            foreach (DesktopBehavior b in Behaviors.Where(b => b.With is null && actor.Brain.Fits(b)))
+            {
+                if (Cause(actor, b, sets, mono) is { } cause && Place(actor, cause, b) is double place)
+                {
+                    open.Add((b, cause, place));
+                }
+            }
+
+            if (open.Count == 0)
+            {
+                continue;
+            }
+
+            DesktopBehavior picked = DesktopBehavior.Pick(open.Select(o => o.Behavior).ToList(), _rng);
+            (DesktopBehavior behavior, Actor other, double x) = open.First(o => o.Behavior == picked);
+            Start(actor, behavior, other, x, other.State.X < x, mono);
+            actor.Cooling[(behavior.Id, other.Input.Key)] = mono + (behavior.Start.CooldownSec * 1000L);
+        }
+    }
+
+    /// <summary>What the others are doing just now. A worker on its little walk is left alone.</summary>
+    private static bool Doing(DesktopBehavior behavior, Actor other) => behavior.Start.On switch
+    {
+        "working" => other.Input.Situation == Situation.Working && other.State.Mode == BodyMode.Standing,
+        "motion" => other.Motion == behavior.Start.Of,
+        _ => false,
+    };
+
+    private Actor? Cause(Actor actor, DesktopBehavior behavior, Func<DesktopBehavior, Actor, bool> sets, long mono) =>
+        _actors.Values.Where(o => o != actor && sets(behavior, o) && Near(actor, o, behavior)
+                && mono >= actor.Cooling.GetValueOrDefault((behavior.Id, o.Input.Key)))
+            .MinBy(o => Math.Abs(o.State.X - actor.State.X));
+
+    private bool Near(Actor actor, Actor other, DesktopBehavior behavior) =>
+        behavior.Start.Within is not double within
+        || (OnGround(actor) && OnGround(other) && actor.State.OnId == other.State.OnId
+            && Math.Abs(actor.State.X - other.State.X) <= within * _dpr);
+
+    private static bool OnGround(Actor actor) => actor.State.Mode is BodyMode.Standing or BodyMode.Walking;
+
+    /// <summary>
+    /// Where the approach of the behaviour leads: the free place closest to the other one, on the actor's own side first. Null
+    /// when there is none on that stretch of ground. Without an approach it stays where it is.
+    /// </summary>
+    private double? Place(Actor actor, Actor other, DesktopBehavior behavior)
+    {
+        if (behavior.Steps[0] is not { Approach: double approach } step)
+        {
+            return actor.State.X;
+        }
+
+        double at = other.State.X;
+        Surface? ground = _surfaces.FirstOrDefault(s => s.OwnerId == other.State.OnId && Math.Abs(s.Y - other.State.Y) <= 1 && at >= s.Left && at <= s.Right);
+        if (ground is null || actor.State.X < ground.Left || actor.State.X > ground.Right)
+        {
+            return null;
+        }
+
+        double left = Math.Max(ground.Left, _bounds.Left);
+        double right = Math.Min(ground.Right, _bounds.Right);
+        double height = Cfg.DisplayHeight * _dpr;
+        double room = ((step.Spacing ?? approach) * height) - 0.5;
+        double side = actor.State.X < at ? -1 : 1;
+        for (double away = approach * height; at - away >= left || at + away <= right; away += step.Spacing.Value * height)
+        {
+            foreach (double x in new[] { at + (side * away), at - (side * away) })
+            {
+                // Taken by whoever stands there or is on the way there.
+                if (x >= left && x <= right && !_actors.Values.Any(a => a != actor && a != other && OnGround(a)
+                    && a.State.OnId == other.State.OnId
+                    && Math.Abs((a.Brain.Reacting && a.Reaction is var (_, _, place) ? place : a.State.X) - x) < room))
+                {
+                    return x;
+                }
+            }
+
+            if (step.Spacing is null)
+            {
+                break;
+            }
+        }
+
+        return null;
+    }
+
+    private static void Start(Actor actor, DesktopBehavior behavior, Actor other, double x, bool faceLeft, long mono)
+    {
+        actor.Reaction = (behavior, other, x);
+        actor.Brain.Start(behavior, x, faceLeft, mono);
+    }
 
     /// <summary>Shows a line over a character for the data bubble time.</summary>
     internal void Say(string key, string line)
@@ -464,6 +589,8 @@ internal sealed class DesktopStage : IDisposable
 
     internal Point FootOf(string key) => new(_actors[key].State.X, _actors[key].State.Y);
 
+    internal bool FacesLeft(string key) => _actors[key].State.FacingLeft;
+
     internal string? MotionOf(string key) => _actors.TryGetValue(key, out Actor? a) ? a.Motion : null;
 
     internal string? BubbleTextOf(string key) => _actors.TryGetValue(key, out Actor? a) ? a.Window.Bubble.Text : null;
@@ -591,7 +718,7 @@ internal sealed class DesktopStage : IDisposable
         var window = new ActorWindow(body);
         state ??= new BodyState(_bounds.Left + (_rng.NextDouble() * (_bounds.Right - _bounds.Left)), _bounds.Bottom, BodyMode.Standing, 0, 0,
             _rng.Next(2) == 0, null, false);
-        var actor = new Actor(input, skin, new ActorBrain(Cfg, _rng), state, window, body);
+        var actor = new Actor(input, skin, new ActorBrain(Cfg, _data.Behaviors, _rng), state, window, body);
         string key = input.Key;
         window.Pressed += p => Press(key, p);
         window.Moved += p => Move(key, p);
@@ -663,7 +790,7 @@ internal sealed class DesktopStage : IDisposable
         _surfaces = SurfaceMap.Build(_env.Windows(), _bounds, headroom, Cfg.DisplayHeight * 0.3 * _dpr);
     }
 
-    /// <summary>A new chatter line (F10) is said by its speaker; two resting neighbours also turn to each other.</summary>
+    /// <summary>A new chatter line (F10) is said by its speaker; two resting neighbours also do what the data has for it.</summary>
     private void Chatter(BandModel model)
     {
         ChatLine? chat = model.Chat;
@@ -680,19 +807,16 @@ internal sealed class DesktopStage : IDisposable
 
         Say(chat.CharA, _text.Get(chat.TextKey));
         if (chat.CharB is not { } other || !_actors.TryGetValue(other, out Actor? listener)
-            || !Cfg.Motions.TryGetValue(chat.Kind, out string? motion)
-            || speaker.State.OnId != listener.State.OnId
-            || Math.Abs(speaker.State.X - listener.State.X) > Cfg.TalkDistance * _dpr)
+            || !speaker.Brain.Resting || !listener.Brain.Resting)
         {
             return;
         }
 
-        if (speaker.Brain.Resting && listener.Brain.Resting)
+        List<DesktopBehavior> open = Behaviors.Where(b => b.Start.On == "chatter" && b.Start.Of == chat.Kind
+            && speaker.Brain.Fits(b) && listener.Brain.Fits(b) && Near(speaker, listener, b)).ToList();
+        if (open.Count > 0 && DesktopBehavior.Pick(open, _rng) is var behavior && Place(speaker, listener, behavior) is double x)
         {
-            long mono = _clock.MonoMs();
-            bool otherIsLeft = listener.State.X < speaker.State.X;
-            speaker.Brain.Social(motion, otherIsLeft, mono);
-            listener.Brain.Social(motion, !otherIsLeft, mono);
+            Pair(behavior, speaker, listener, x, _clock.MonoMs());
         }
     }
 
@@ -714,6 +838,15 @@ internal sealed class DesktopStage : IDisposable
 
         /// <summary>When the motion on screen started.</summary>
         public long MotionFrom { get; set; }
+
+        /// <summary>The Round of the brain the motion on screen belongs to.</summary>
+        public int Round { get; set; }
+
+        /// <summary>The last behaviour with another character, that one and the place taken for it. It holds while the brain is Reacting.</summary>
+        public (DesktopBehavior Behavior, Actor Other, double X)? Reaction { get; set; }
+
+        /// <summary>Until when a behaviour (its id) is not set off again by another character (its key).</summary>
+        public Dictionary<(string Behavior, string Other), long> Cooling { get; } = new();
 
         /// <summary>Makes the notes of each character differ from the others'.</summary>
         public int Seed { get; } = input.Key.GetHashCode(StringComparison.Ordinal);

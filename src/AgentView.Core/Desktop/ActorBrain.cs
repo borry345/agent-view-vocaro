@@ -19,26 +19,23 @@ public sealed record BrainStep(string Motion, BodyState Body, CallBubble Bubble)
 public sealed class ActorBrain
 {
     private readonly DesktopConfig _cfg;
+    private readonly IReadOnlyList<DesktopBehavior> _behaviors;
     private readonly Random _rng;
     private bool _held;
     private bool _letGo;
     private int _catches;
     private string? _timedKey;
     private long _timedUntil;
-    private string? _socialKey;
-    private bool _socialLeft;
-    private long _socialUntil;
     private long _waveUntil;
     private string? _callSid;
     private long? _arrivedAt;
     private bool _completing;
     private long _completeUntil;
-    private string? _restAction;
-    private long _restUntil;
+    private Run? _idle;
+    private Run? _reaction;
     private long _nextMove;
     private double? _home;
     private bool _wentOut;
-    private double? _meetX;
     private int _bonks;
     private long _lastBonk;
     private string? _anger;
@@ -48,9 +45,6 @@ public sealed class ActorBrain
     private long _betweenUntil;
     private double? _pendingX;
     private string _completeMotion = string.Empty;
-    private long _clapFrom;
-    private long _clapUntil;
-    private bool _clapSitting;
     private string? _preview;
     private string? _eatAfter;
     private long _eatAfterUntil;
@@ -61,17 +55,71 @@ public sealed class ActorBrain
     private long _sulkUntil;
     private long _poutUntil;
 
-    public ActorBrain(DesktopConfig cfg, Random rng)
+    public ActorBrain(DesktopConfig cfg, BehaviorsConfig behaviors, Random rng)
     {
         _cfg = cfg ?? throw new ArgumentNullException(nameof(cfg));
+        _behaviors = (behaviors ?? throw new ArgumentNullException(nameof(behaviors))).Behaviors;
         _rng = rng ?? throw new ArgumentNullException(nameof(rng));
     }
 
-    /// <summary>Idle with nothing on: it may greet or chat with a neighbour.</summary>
+    /// <summary>Nothing more important is on: a data behaviour may start.</summary>
     public bool Resting { get; private set; }
 
-    /// <summary>On the way to (or waiting for) a highfive.</summary>
-    public bool Meeting => _meetX is not null;
+    /// <summary>On the way to, or waiting for, the partner of a behaviour.</summary>
+    public bool Meeting => _reaction is { Met: false };
+
+    /// <summary>In its place for the partner.</summary>
+    public bool Waiting => _reaction is { Met: false, Arrived: true };
+
+    /// <summary>A behaviour with another character is going on.</summary>
+    public bool Reacting => _reaction is not null;
+
+    /// <summary>Counts the timed motions begun or repeated, so that the same motion twice can be told from one that goes on.</summary>
+    public int Round { get; private set; }
+
+    /// <summary>Resting without a reaction to another character, or with one that ends now.</summary>
+    public bool Free(long monoMs) => Resting && (_reaction is null || _reaction.Over(monoMs));
+
+    /// <summary>Whether the behaviour can be done in the present posture.</summary>
+    public bool Fits(DesktopBehavior behavior)
+    {
+        ArgumentNullException.ThrowIfNull(behavior);
+        return behavior.When is null || (behavior.When.Pose == "stand" ? _pose is null : _pose == _cfg.Transitions[behavior.When.Pose]);
+    }
+
+    /// <summary>
+    /// A behaviour with another character, instead of the one going on. X is where its approach leads, faceLeft the side the
+    /// other one is on then. Anything but resting calls it off.
+    /// </summary>
+    public void Start(DesktopBehavior behavior, double x, bool faceLeft, long monoMs) => _reaction = new Run(behavior, monoMs, x, faceLeft);
+
+    /// <summary>What set the reaction off is over: a repeated motion ends with its present round, and one still on its way gives up.</summary>
+    public void CauseEnded()
+    {
+        if (_reaction is not null)
+        {
+            _reaction.Ended = true;
+            _reaction = _reaction.Steps[_reaction.Step].Approach is null ? _reaction : null;
+        }
+    }
+
+    /// <summary>The partner does not come.</summary>
+    public void CallOff()
+    {
+        if (Meeting)
+        {
+            _reaction = null;
+        }
+    }
+
+    /// <summary>Both are in place: the behaviour goes on.</summary>
+    public void Meet()
+    {
+        if (_reaction is not null)
+        {
+            _reaction.Met = true;
+        }
+    }
 
     /// <summary>After anger or sobbing: it goes on as usual with a sulky face until a pet, a snack or the data time.</summary>
     public bool Sulking(long monoMs) => monoMs < _sulkUntil;
@@ -101,18 +149,6 @@ public sealed class ActorBrain
         _thanksUntil = _eatAfterUntil + thanks.Ms;
     }
 
-    /// <summary>Applauds from where it is: only a resting character that is standing or sitting.</summary>
-    public void Clap(long monoMs)
-    {
-        bool sitting = _pose is not null && _pose.Motions.Contains(Motion("sit"));
-        if (Resting && (_pose is null || sitting))
-        {
-            _clapSitting = sitting;
-            _clapFrom = monoMs;
-            _clapUntil = monoMs + _cfg.ClapMs;
-        }
-    }
-
     public void Bonk(long monoMs)
     {
         DesktopAnger anger = _cfg.Anger;
@@ -125,40 +161,7 @@ public sealed class ActorBrain
     }
 
     /// <summary>The answer to a click while sulking. It waits behind the reactions already running.</summary>
-    public void Pout(long monoMs)
-    {
-        _meetX = null;
-        _socialUntil = 0;
-        _poutUntil = monoMs + _cfg.Sulk.Ms;
-    }
-
-    /// <summary>Walk to x and wait there for the other one; anything but resting calls it off.</summary>
-    public void Meet(double x)
-    {
-        if (Resting)
-        {
-            _meetX = x;
-        }
-    }
-
-    public void Highfive(bool faceLeft, long monoMs)
-    {
-        _meetX = null;
-        _restAction = null;
-        _socialKey = _cfg.Motions["highfive"];
-        _socialLeft = faceLeft;
-        _socialUntil = monoMs + _cfg.Highfive.Ms;
-    }
-
-    public void Social(string motion, bool faceLeft, long monoMs)
-    {
-        if (Resting)
-        {
-            _socialKey = motion;
-            _socialLeft = faceLeft;
-            _socialUntil = monoMs + _cfg.BubbleMs;
-        }
-    }
+    public void Pout(long monoMs) => _poutUntil = monoMs + _cfg.Sulk.Ms;
 
     public BrainStep Tick(ActorInput input, BodyState body, long monoMs, DesktopBounds bounds, double callOffsetX)
     {
@@ -190,13 +193,12 @@ public sealed class ActorBrain
 
         if (input.Situation is not (Situation.Rest or Situation.Complete))
         {
-            _meetX = null;
+            _reaction = null;
         }
 
         if (body.Mode is BodyMode.Held or BodyMode.Falling)
         {
             Interrupt();
-            _meetX = null;
             bool held = body.Mode == BodyMode.Held;
             if (held && _letGo)
             {
@@ -206,7 +208,7 @@ public sealed class ActorBrain
             // From the hand until the landing; a fall of its own is neither.
             _held |= held;
             _letGo = _held && !held;
-            _restAction = null;
+            _idle = null;
             _home = null;
             _eatAfter = null;
             _landing = null;
@@ -333,8 +335,13 @@ public sealed class ActorBrain
         }
 
         _completeUntil += used.Ms;
-        _clapUntil += used.Ms;
         _thanksUntil += used.Ms;
+        if (_reaction is not null)
+        {
+            _reaction.Until += used.Ms;
+        }
+
+        Resting = false;
         return step with { Motion = _between, Body = Stop(step.Body) };
     }
 
@@ -344,7 +351,7 @@ public sealed class ActorBrain
         _pose = null;
         _betweenUntil = 0;
         _pendingX = null;
-        _clapUntil = 0;
+        _reaction = null;
     }
 
     private static BodyState Stop(BodyState body) =>
@@ -354,12 +361,10 @@ public sealed class ActorBrain
 
     private void Timed(string key, long until)
     {
-        _meetX = null;
         _timedKey = key;
         _timedUntil = until;
         _eatAfter = null;
         _landing = null;
-        _socialUntil = 0;
     }
 
     private void Sulk(long fromMs) => _sulkUntil = fromMs + (_cfg.Sulk.Sec * 1000L);
@@ -378,7 +383,7 @@ public sealed class ActorBrain
     /// </summary>
     private BrainStep Call(ActorInput input, BodyState body, long monoMs, DesktopBounds bounds, double offset, CallBubble bubble)
     {
-        _restAction = null;
+        _idle = null;
         string sid = input.Sid ?? input.Key;
         if (_callSid != sid)
         {
@@ -415,7 +420,7 @@ public sealed class ActorBrain
 
     private BrainStep Work(BodyState body, long monoMs)
     {
-        _restAction = null;
+        _idle = null;
         if (_nextMove == 0)
         {
             _nextMove = monoMs + Between(_cfg.MoveWhileWorkingSec);
@@ -469,69 +474,125 @@ public sealed class ActorBrain
             _completeUntil = monoMs + pick.Ms;
         }
 
-        return monoMs < _completeUntil
-            ? new BrainStep(_completeMotion, Stop(body), CallBubble.None)
-            : Rest(body, monoMs, bounds);
+        if (monoMs < _completeUntil)
+        {
+            _reaction = null;
+            return new BrainStep(_completeMotion, Stop(body), CallBubble.None);
+        }
+
+        return Rest(body, monoMs, bounds);
     }
 
+    /// <summary>The reaction to another character if there is one, otherwise one idle behaviour after another.</summary>
     private BrainStep Rest(BodyState body, long monoMs, DesktopBounds bounds)
     {
         Resting = true;
-        if (monoMs < _clapUntil)
+        string? motion = _reaction is null ? null : Play(_reaction, ref body, monoMs, bounds);
+        if (motion is null)
         {
-            string clap = (_clapSitting ? "clap_sit" : "clap_stand") + (monoMs - _clapFrom < _cfg.ClapInitMs ? "_init" : string.Empty);
-            return new BrainStep(Motion(clap), Stop(body), CallBubble.None);
-        }
-
-        if (_socialKey is not null && monoMs < _socialUntil)
-        {
-            _restAction = null;
-            return new BrainStep(_socialKey, Stop(body) with { FacingLeft = _socialLeft }, CallBubble.None);
-        }
-
-        if (_meetX is double meet)
-        {
-            _restAction = null;
-            return Math.Abs(body.X - meet) > 0.5
-                ? new BrainStep(Motion("walk"), BodyPhysics.WalkTo(body, meet), CallBubble.None)
-                : new BrainStep(Motion("stand"), Stop(body), CallBubble.None);
-        }
-
-        // A walk that reached its end (or an edge) is over; the next idle action is picked right away.
-        if (_restAction == "walk" && body.Mode != BodyMode.Walking)
-        {
-            _restAction = null;
-        }
-
-        if (_restAction is null || monoMs >= _restUntil)
-        {
-            DesktopRestAction pick = Pick();
-            _restAction = pick.Action;
-            _restUntil = monoMs + Between(pick.Sec);
-            body = pick.Action == "walk"
-                ? BodyPhysics.WalkTo(body, bounds.Left + (_rng.NextDouble() * (bounds.Right - bounds.Left)))
-                : Stop(body);
-        }
-
-        return new BrainStep(Motion(_restAction), body, CallBubble.None);
-    }
-
-    private DesktopRestAction Pick()
-    {
-        List<DesktopRestAction> open = _cfg.Rest
-            .Where(r => r.While is null || (_pose is not null && _pose == _cfg.Transitions[r.While])).ToList();
-        int roll = _rng.Next(open.Sum(r => r.Weight));
-        foreach (DesktopRestAction r in open)
-        {
-            roll -= r.Weight;
-            if (roll < 0)
+            _reaction = null;
+            while (_idle is null || (motion = Play(_idle, ref body, monoMs, bounds)) is null)
             {
-                return r;
+                _idle = new Run(DesktopBehavior.Pick(_behaviors.Where(b => b.Idle && Fits(b)).ToList(), _rng), monoMs);
             }
         }
 
-        return open[0];
+        return new BrainStep(motion, body, CallBubble.None);
+    }
+
+    /// <summary>The motion of the step the behaviour is at, or null when all of its steps are over.</summary>
+    private string? Play(Run run, ref BodyState body, long monoMs, DesktopBounds bounds)
+    {
+        for (; run.Step < run.Steps.Count; run.Step++, run.Begun = false)
+        {
+            BehaviorStep step = run.Steps[run.Step];
+            if (!run.Begun)
+            {
+                run.Begun = true;
+                run.Until += step.Ms ?? (step.Sec is null ? 0 : Between(step.Sec));
+                if (step.Motion is not null)
+                {
+                    Round++;
+                }
+                else if (step.Walk)
+                {
+                    body = BodyPhysics.WalkTo(body, bounds.Left + (_rng.NextDouble() * (bounds.Right - bounds.Left)));
+                }
+                else if (step.Approach is not null)
+                {
+                    // What it was doing is over, also when nothing comes of the approach.
+                    _idle = null;
+                    body = Math.Abs(body.X - run.X) > 0.5 ? BodyPhysics.WalkTo(body, run.X) : Stop(body);
+                }
+            }
+
+            if (step.Motion is not null)
+            {
+                if (step.While && !run.Ended && monoMs >= run.Until)
+                {
+                    run.Until += step.Ms!.Value;
+                    Round++;
+                }
+
+                if (monoMs < run.Until)
+                {
+                    body = Stop(body);
+                    return step.Motion;
+                }
+
+                continue;
+            }
+
+            // A walk that reached its end (or an edge) is over.
+            if (body.Mode == BodyMode.Walking && (step.Approach is not null || (step.Walk && monoMs < run.Until)))
+            {
+                return Motion("walk");
+            }
+
+            if (step.Approach is not null && !run.Met)
+            {
+                run.Arrived = true;
+                return Motion("stand");
+            }
+
+            if (!step.Walk)
+            {
+                // Turning to someone ends what it was doing; a reaction without it is done on the side.
+                _idle = null;
+                body = Stop(body) with { FacingLeft = run.FaceLeft };
+            }
+
+            run.Until = monoMs;
+        }
+
+        return null;
     }
 
     private long Between(IReadOnlyList<int> sec) => _rng.Next(sec[0], sec[1] + 1) * 1000L;
+
+    /// <summary>A behaviour going on: the step it is at and until when.</summary>
+    private sealed class Run(DesktopBehavior behavior, long fromMs, double x = 0, bool faceLeft = false)
+    {
+        public IReadOnlyList<BehaviorStep> Steps { get; } = behavior.Steps;
+
+        public int Step { get; set; }
+
+        public bool Begun { get; set; }
+
+        public long Until { get; set; } = fromMs;
+
+        public double X { get; } = x;
+
+        public bool FaceLeft { get; } = faceLeft;
+
+        /// <summary>Only an approach of two waits for the partner.</summary>
+        public bool Met { get; set; } = behavior.With is null || behavior.Steps[0].Approach is null;
+
+        public bool Arrived { get; set; }
+
+        public bool Ended { get; set; }
+
+        public bool Over(long monoMs) =>
+            Begun && Step == Steps.Count - 1 && Steps[Step].Motion is not null && (!Steps[Step].While || Ended) && monoMs >= Until;
+    }
 }

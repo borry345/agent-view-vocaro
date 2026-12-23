@@ -8,7 +8,6 @@
   "gravity": 1600,
   "max_fall_speed": 1200,
   "call_spacing": 110,
-  "talk_distance": 220,
   "move_while_working_sec": [ 60, 180 ],
   "wave_ms": 2000,
   "attention_after_ms": 30000,
@@ -21,8 +20,6 @@
     { "motion": "eat_yummy_cheek", "ms": 3000 },
     { "motion": "eat_yummy_jump", "ms": 2200 }
   ],
-  "clap_ms": 2900,
-  "clap_init_ms": 500,
   "thanks": [
     { "motion": "hum_sit", "ms": 2000 },
     { "motion": "nod", "ms": 3000 }
@@ -80,12 +77,9 @@
   },
   "sulk": { "sec": 300, "face": "sulk", "motion": "sulk", "ms": 3000 },
   "throw": { "min_speed": 300, "max_speed": 2500, "power": 1.0, "size_exponent": 1.5, "bounce": 0.4, "window_ms": 100 },
-  "highfive": { "every_sec": [ 60, 180 ], "ms": 1600, "gap": 0.5 },
   "motions": {
     "stand": "stand",
     "walk": "walk",
-    "sit": "sit",
-    "sleep": "sleep",
     "wave": "wave",
     "carried": "carried",
     "falling": "fall",
@@ -94,29 +88,7 @@
     "working": "work_floor",
     "asking": "question",
     "permission": "alert",
-    "chat": "talk",
-    "praise": "greet",
-    "prank": "laugh",
-    "highfive": "highfive",
     "attention": "attention",
-    "stretch": "stretch",
-    "hum_sit": "hum_sit",
-    "hum_stand": "hum_stand",
-    "nod": "nod",
-    "snack": "eat",
-    "clap_stand_init": "clap_stand_init",
-    "clap_stand": "clap_stand",
-    "clap_sit_init": "clap_sit_init",
-    "clap_sit": "clap_sit"
-  },
-  "rest": [
-    { "action": "stand", "weight": 4, "sec": [ 4, 10 ] },
-    { "action": "walk", "weight": 3, "sec": [ 3, 8 ] },
-    { "action": "sit", "weight": 2, "sec": [ 10, 30 ] },
-    { "action": "sleep", "weight": 1, "sec": [ 30, 90 ] },
-    { "action": "stretch", "weight": 1, "sec": [ 4, 4 ], "while": "sit" },
-    { "action": "hum_sit", "weight": 1, "sec": [ 4, 8 ] },
-    { "action": "hum_stand", "weight": 1, "sec": [ 4, 8 ] },
-    { "action": "nod", "weight": 1, "sec": [ 2, 2 ] }
-  ]
+    "snack": "eat"
+  }
 }

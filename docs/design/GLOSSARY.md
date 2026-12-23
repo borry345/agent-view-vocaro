@@ -108,7 +108,7 @@ GAME_DESIGN·ART_SPEC·`docs/spec/`·`docs/tech/`·코드·데이터 파일은 �
 |---|---|---|---|
 | 리그 | Rig | `rig/` | 캐릭터×스킨의 chibi-rig 폴더. 바탕화면 캐릭터가 쓴다(ART_SPEC §2) |
 | 초상화 | Portrait | `portrait.png` | 세션 아바타용 캐릭터×스킨 1장(ART_SPEC §2) |
-| 동작 | Motion | `desktop.json`에 적는 동작 이름 | 바탕화면 캐릭터가 재생하는 리그 동작의 이름(ART_SPEC §2) |
+| 동작 | Motion | `desktop.json`과 `behaviors.json`에 적는 동작 이름 | 바탕화면 캐릭터가 재생하는 리그 동작의 이름(ART_SPEC §2) |
 | 화내기 | Anger | `anger` | 콩 때리기를 이어서 했을 때 나오는 화내는 동작(F23) |
 | 울기 | Sob | `sob` | 공중에서 여러 번 낚아챈 뒤 착지해 앉아 우는 동작(F23) |
 | 토라짐 | Sulk | `sulk` | 화내기나 울기 뒤에 얼굴만 토라진 표정이 되는 상태. 좌클릭하면 말 걸기 대신 토라진 동작을 한다(F23) |

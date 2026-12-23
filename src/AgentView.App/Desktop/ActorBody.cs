@@ -38,6 +38,11 @@ internal abstract class ActorBody
     /// <summary>Starts the current motion again (a second pat while patted).</summary>
     internal abstract void Restart();
 
+    /// <summary>Plays a motion that comes to an end once more; a loop just goes on.</summary>
+    internal virtual void Repeat()
+    {
+    }
+
     internal abstract void Advance(double dtSec, bool faceLeft);
 
     internal static ActorBody Load(string assetsDir, string? charId, string skinId, bool gray, DesktopConfig cfg)

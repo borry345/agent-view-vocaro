@@ -606,7 +606,8 @@ public partial class App : Application, Desktop.IDesktopActions
         bool on = _gateOpen && Settings.ExportDesktop;
         if (on && _desktop is null)
         {
-            _desktop = new Desktop.DesktopStage(Data with { Desktop = Data.Desktop.Sized(Settings.DesktopSize) }, Text, _clock, Path.Combine(AppContext.BaseDirectory, "assets"), this,
+            GameData data = Data with { Desktop = Data.Desktop.Sized(Settings.DesktopSize), Behaviors = Data.Behaviors.Sized(Settings.DesktopSize) };
+            _desktop = new Desktop.DesktopStage(data, Text, _clock, Path.Combine(AppContext.BaseDirectory, "assets"), this,
                 new Desktop.SystemDesktop(), new Random(), AppSounds)
             {
                 DevMode = () => Settings.DevMode,

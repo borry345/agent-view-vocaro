@@ -7,7 +7,7 @@ using AgentView.Core.Types;
 
 namespace AgentView.Data;
 
-/// <summary>Loads the 18 data files: embedded defaults, per-file user overrides, schema then cross validation (F20, N13).</summary>
+/// <summary>Loads the 20 data files: embedded defaults, per-file user overrides, schema then cross validation (F20, N13).</summary>
 public static class GameDataLoader
 {
     /// <summary>
@@ -164,7 +164,8 @@ public static class GameDataLoader
             Get<UiConfig>(files, DataFiles.Ui),
             Get<CreditsData>(files, DataFiles.Credits),
             Get<BadgesConfig>(files, DataFiles.Badges),
-            Get<DesktopConfig>(files, DataFiles.Desktop));
+            Get<DesktopConfig>(files, DataFiles.Desktop),
+            Get<BehaviorsConfig>(files, DataFiles.Behaviors));
     }
 
     private static T Get<T>(Dictionary<string, JsonNode> files, string name)
@@ -197,6 +198,7 @@ public static class GameDataLoader
             DataFiles.Credits => Get<CreditsData>(single, name),
             DataFiles.Badges => Get<BadgesConfig>(single, name),
             DataFiles.Desktop => Get<DesktopConfig>(single, name),
+            DataFiles.Behaviors => Get<BehaviorsConfig>(single, name),
             _ => throw new InvalidOperationException("Unknown data file " + name + "."),
         };
     }

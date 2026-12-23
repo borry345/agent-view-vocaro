@@ -10,7 +10,8 @@ namespace AgentView.Band.Tests;
 /// <summary>TA23-4: which motion a character plays and where it walks.</summary>
 public sealed class DesktopBrainTests
 {
-    private static readonly DesktopConfig Cfg = AgentView.Data.GameDataLoader.Load(string.Empty).Data.Desktop;
+    private static readonly GameData Data = AgentView.Data.GameDataLoader.Load(string.Empty).Data;
+    private static readonly DesktopConfig Cfg = Data.Desktop;
     private static readonly DesktopBounds Bounds = new(0, 0, 1920, 1040);
     private static readonly Surface[] Floor = { new(0, 1920, 1040, 0) };
     private static readonly PhysicsConfig Physics = new(1600, 1200, 60);
@@ -22,7 +23,15 @@ public sealed class DesktopBrainTests
 
     private static ActorInput In(Situation s, string? sid = "s1") => new("hatsune_miku", "hatsune_miku", s, sid, null, null);
 
-    private static ActorBrain Brain(int seed = 1) => new(Cfg, new Random(seed));
+    private static ActorBrain Brain(int seed = 1) => new(Cfg, Data.Behaviors, new Random(seed));
+
+    /// <summary>Data behaviour by id.</summary>
+    private static DesktopBehavior B(string id) => Data.Behaviors.Behaviors.Single(b => b.Id == id);
+
+    private static DesktopBehavior Idle(string motion, int sec = 60) =>
+        new(motion, new BehaviorStart(1), new BehaviorStep[] { new(motion, Sec: new[] { sec, sec }) });
+
+    private static BehaviorsConfig Only(params DesktopBehavior[] behaviors) => new(1, behaviors);
 
     private List<BrainStep> Run(ActorBrain brain, ActorInput input, double seconds)
     {
@@ -75,7 +84,7 @@ public sealed class DesktopBrainTests
     private static string[] AngerMotions => Cfg.Anger.Motions.Select(m => m.Motion).ToArray();
 
     private static ActorBrain Angry(double chance) =>
-        new(Cfg with { Anger = Cfg.Anger with { Chance = chance } }, new Random(1));
+        new(Cfg with { Anger = Cfg.Anger with { Chance = chance } }, Data.Behaviors, new Random(1));
 
     [Fact]
     public void The_third_bonk_in_a_row_can_end_in_anger()
@@ -117,15 +126,17 @@ public sealed class DesktopBrainTests
     {
         ActorBrain brain = Brain();
         Run(brain, In(Situation.Rest), 0.1);
-        brain.Meet(500);
-        Assert.True(brain.Meeting);
+        brain.Start(B("highfive"), 500, faceLeft: true, _now);
+        Assert.Equal((true, false), (brain.Meeting, brain.Waiting));
         Run(brain, In(Situation.Rest), 12);
         Assert.Equal(500, _body.X, 0);
+        Assert.Equal((true, true), (brain.Meeting, brain.Waiting));
 
-        brain.Highfive(faceLeft: true, _now);
+        brain.Meet();
         BrainStep step = brain.Tick(In(Situation.Rest), _body, _now + 33, Bounds, 0);
         Assert.Equal(("highfive", true), (step.Motion, step.Body.FacingLeft));
         Assert.False(brain.Meeting);
+        PlaysFor(new DesktopTimedMotion("highfive", 1600), Run(brain, In(Situation.Rest), 3));
     }
 
     [Fact]
@@ -133,7 +144,7 @@ public sealed class DesktopBrainTests
     {
         ActorBrain brain = Brain();
         Run(brain, In(Situation.Rest), 0.1);
-        brain.Meet(500);
+        brain.Start(B("highfive"), 500, false, _now);
         Run(brain, In(Situation.Working), 0.1);
 
         Assert.False(brain.Meeting);
@@ -340,8 +351,8 @@ public sealed class DesktopBrainTests
     /// <summary>Bonked until angry, and the anger motion is over.</summary>
     private ActorBrain Sulky(string rest = "stand")
     {
-        ActorBrain brain = new(Cfg with { Anger = Cfg.Anger with { After = 1, Chance = 1, Motions = new[] { Cfg.Anger.Motions[0] } }, Rest = new[] { new DesktopRestAction(rest, 1, new[] { 60, 60 }) } },
-            new Random(1));
+        ActorBrain brain = new(Cfg with { Anger = Cfg.Anger with { After = 1, Chance = 1, Motions = new[] { Cfg.Anger.Motions[0] } } },
+            Only(Idle(rest)), new Random(1));
         brain.Bonk(_now);
         Run(brain, In(Situation.Rest), ((Cfg.BonkMs + Cfg.Anger.Motions[0].Ms) / 1000.0) - 0.2);
         Assert.False(brain.Sulking(_now));
@@ -401,14 +412,13 @@ public sealed class DesktopBrainTests
             {
                 Completes = new[] { m },
                 CompleteVariants = new Dictionary<string, IReadOnlyList<DesktopTimedMotion>>(),
-                Rest = new[] { new DesktopRestAction("stand", 1, new[] { 60, 60 }) },
-            }, new Random(1));
+            }, Only(Idle("stand")), new Random(1));
             PlaysFor(m, Run(brain, In(Situation.Complete), 5));
         }
 
         foreach (DesktopTimedMotion m in Cfg.Anger.Motions)
         {
-            ActorBrain brain = new(Cfg with { Anger = Cfg.Anger with { After = 1, Chance = 1, Motions = new[] { m } } }, new Random(1));
+            ActorBrain brain = new(Cfg with { Anger = Cfg.Anger with { After = 1, Chance = 1, Motions = new[] { m } } }, Data.Behaviors, new Random(1));
             brain.Bonk(_now);
             PlaysFor(m, Run(brain, In(Situation.Working), 8));
         }
@@ -416,7 +426,7 @@ public sealed class DesktopBrainTests
         // The way down to a sitting one does not count.
         foreach (DesktopTimedMotion m in Cfg.Thanks)
         {
-            ActorBrain brain = new(Cfg with { Thanks = new[] { m } }, new Random(1));
+            ActorBrain brain = new(Cfg with { Thanks = new[] { m } }, Data.Behaviors, new Random(1));
             brain.Eat(_now);
             PlaysFor(m, Run(brain, In(Situation.Working), 12));
         }
@@ -428,7 +438,7 @@ public sealed class DesktopBrainTests
         var seen = new List<string>();
         for (int seed = 0; seed < 400; seed++)
         {
-            ActorBrain brain = new(Cfg with { Completes = Cfg.Completes.Where(m => m.Motion == "cheer").ToArray() }, new Random(seed));
+            ActorBrain brain = new(Cfg with { Completes = Cfg.Completes.Where(m => m.Motion == "cheer").ToArray() }, Data.Behaviors, new Random(seed));
             seen.Add(Run(brain, In(Situation.Complete), 0.05)[0].Motion);
         }
 
@@ -439,20 +449,21 @@ public sealed class DesktopBrainTests
     [Fact]
     public void Rest_uses_only_the_data_actions()
     {
-        string[] actions = Cfg.Rest.Select(r => r.Action).ToArray();
+        string[] actions = Data.Behaviors.Behaviors.Where(b => b.Idle).Select(b => b.Steps[0].Motion ?? "walk").ToArray();
         string[] allowed = actions.Concat(Cfg.Transitions.Values.Select(t => t.Enter)).ToArray();
         var seen = new HashSet<string>();
         for (int seed = 0; seed < 100; seed++)
         {
             _body = At(900);
-            foreach (BrainStep s in Run(Brain(seed: seed), In(Situation.Rest, null), 2))
+            foreach (BrainStep s in Run(Brain(seed: seed), In(Situation.Rest, null), 20))
             {
                 seen.Add(s.Motion);
             }
         }
 
-        Assert.Subset(allowed.ToHashSet(), seen);
-        Assert.Subset(seen, Cfg.Rest.Where(r => r.While is null).Select(r => r.Action).ToHashSet());
+        Assert.DoesNotContain("sleep", seen);
+        Assert.Subset(allowed.Concat(Cfg.Transitions.Values.Select(t => t.Exit)).ToHashSet(), seen);
+        Assert.Subset(seen, actions.ToHashSet());
     }
 
     [Fact]
@@ -467,8 +478,7 @@ public sealed class DesktopBrainTests
         Assert.Equal("work_floor", Run(brain, In(Situation.Working), 2)[^1].Motion);
     }
 
-    private static ActorBrain Only(string action) =>
-        new(Cfg with { Rest = new[] { new DesktopRestAction(action, 1, new[] { 60, 60 }) } }, new Random(1));
+    private static ActorBrain Only(string motion) => new(Cfg, Only(Idle(motion)), new Random(1));
 
     [Fact]
     public void Sitting_down_and_getting_up_are_played_in_between()
@@ -493,22 +503,34 @@ public sealed class DesktopBrainTests
         Assert.InRange(_body.X, 40, 220);
     }
 
+    /// <summary>What the stage does when another one's work is done.</summary>
+    private void Clap(ActorBrain brain)
+    {
+        foreach (DesktopBehavior b in Data.Behaviors.Behaviors.Where(b => b.Start.On == "finished" && brain.Fits(b)))
+        {
+            brain.Start(b, _body.X, false, _now);
+        }
+    }
+
     [Fact]
     public void A_resting_character_claps_standing_or_sitting_but_not_asleep()
     {
         ActorBrain standing = Only("stand");
         Run(standing, In(Situation.Rest), 1);
-        standing.Clap(_now);
-        Assert.Equal(new[] { "clap_stand_init", "clap_stand", "stand" }, Distinct(Run(standing, In(Situation.Rest), 4)));
+        Clap(standing);
+        List<BrainStep> clap = Run(standing, In(Situation.Rest), 4);
+        Assert.Equal(new[] { "clap_stand_init", "clap_stand", "stand" }, Distinct(clap));
+        PlaysFor(new DesktopTimedMotion("clap_stand_init", 500), clap);
+        PlaysFor(new DesktopTimedMotion("clap_stand", 2400), clap);
 
         ActorBrain sitting = Only("sit");
         Run(sitting, In(Situation.Rest), 2);
-        sitting.Clap(_now);
+        Clap(sitting);
         Assert.Equal(new[] { "clap_sit_init", "clap_sit", "sit" }, Distinct(Run(sitting, In(Situation.Rest), 4)));
 
         ActorBrain asleep = Only("sleep");
         Run(asleep, In(Situation.Rest), 2);
-        asleep.Clap(_now);
+        Clap(asleep);
         Assert.Equal(new[] { "sleep" }, Distinct(Run(asleep, In(Situation.Rest), 4)));
     }
 
@@ -517,7 +539,7 @@ public sealed class DesktopBrainTests
     {
         ActorBrain brain = Only("sit");
         Run(brain, In(Situation.Rest), 61);
-        ActorBrain hum = new(Cfg with { Rest = new[] { new DesktopRestAction("sit", 1, new[] { 2, 2 }), new DesktopRestAction("hum_sit", 1, new[] { 2, 2 }) } }, new Random(1));
+        ActorBrain hum = new(Cfg, Only(Idle("sit", 2), Idle("hum_sit", 2)), new Random(1));
         string[] motions = Distinct(Run(hum, In(Situation.Rest), 60));
         Assert.Contains("hum_sit", motions);
         Assert.Contains("sit", motions);
@@ -528,16 +550,9 @@ public sealed class DesktopBrainTests
     [Fact]
     public void Stretching_is_only_done_by_a_sitting_character()
     {
-        DesktopRestAction stretch = Cfg.Rest.Single(r => r.Action == "stretch");
-        Assert.Equal("sit", stretch.While);
-        ActorBrain brain = new(Cfg with
-        {
-            Rest = new[]
-            {
-                new DesktopRestAction("stand", 1, new[] { 2, 2 }), new DesktopRestAction("sit", 1, new[] { 2, 2 }),
-                stretch with { Weight = 3, Sec = new[] { 2, 2 } },
-            },
-        }, new Random(1));
+        DesktopBehavior stretch = B("stretch");
+        Assert.Equal("sit", stretch.When!.Pose);
+        ActorBrain brain = new(Cfg, Only(Idle("stand", 2), Idle("sit", 2), stretch with { Start = new BehaviorStart(3) }), new Random(1));
         string[] motions = Distinct(Run(brain, In(Situation.Rest), 600));
 
         Assert.Contains("stretch", motions);
@@ -616,16 +631,147 @@ public sealed class DesktopBrainTests
     }
 
     [Fact]
-    public void Social_is_taken_only_while_resting()
+    public void A_chat_is_dropped_by_work_and_turns_a_resting_one()
     {
         ActorBrain brain = Brain();
         Run(brain, In(Situation.Working), 1);
-        brain.Social("talk", true, _now);
+        Assert.False(brain.Resting);
+        brain.Start(B("chat"), _body.X, true, _now);
         Assert.Equal("work_floor", Run(brain, In(Situation.Working), 1)[^1].Motion);
 
         Run(brain, In(Situation.Rest, null), 1);
-        brain.Social("talk", true, _now);
+        brain.Start(B("chat"), _body.X, true, _now);
+        Run(brain, In(Situation.Rest, null), 1);
+        brain.Meet();
         BrainStep step = Run(brain, In(Situation.Rest, null), 1)[^1];
         Assert.Equal(("talk", true), (step.Motion, step.Body.FacingLeft));
+    }
+
+    [Theory]
+    [InlineData("pet", "pet")]
+    [InlineData("call", "wave")]
+    [InlineData("work", "stand_to_floor")]
+    [InlineData("complete", null)]
+    [InlineData("lift", "carried")]
+    public void Anything_above_ends_a_data_behaviour_for_good(string what, string? motion)
+    {
+        foreach (string id in new[] { "highfive", "chat", "clap_stand", "cheer_worker", "sing_clap_stand" })
+        {
+            _body = At(500);
+            ActorBrain brain = Only("stand");
+            Run(brain, In(Situation.Rest), 0.5);
+            brain.Start(B(id), B(id).With is null ? 500 : 560, false, _now);
+            string[] own = Distinct(Run(brain, In(Situation.Rest), 0.3));
+            Assert.DoesNotContain("stand", own);
+
+            Situation then = what switch { "call" => Situation.Asking, "work" => Situation.Working, "complete" => Situation.Complete, _ => Situation.Rest };
+            if (what == "pet")
+            {
+                brain.Pet(_now);
+            }
+            else if (what == "lift")
+            {
+                _body = BodyPhysics.Hold(_body, 500, 1000);
+            }
+
+            List<BrainStep> after = Run(brain, In(then), 0.1);
+            Assert.False(brain.Meeting);
+            _body = _body.Mode == BodyMode.Held ? BodyPhysics.Release(_body) : _body;
+
+            // A walk begun before work starts is finished first.
+            string[] motions = Distinct(after.Concat(Run(brain, In(then), 8))).SkipWhile(m => m == "walk").ToArray();
+            string[] completes = Cfg.Completes.Concat(Cfg.CompleteVariants["cheer"]).Select(m => m.Motion).ToArray();
+            Assert.Contains(motions[0], motion is null ? completes : new[] { motion });
+            Assert.Empty(motions.Skip(1).Intersect(own.Except(new[] { "walk" })));
+        }
+    }
+
+    [Fact]
+    public void Clapping_on_the_side_keeps_the_seat_and_a_chat_does_not()
+    {
+        ActorBrain brain = new(Cfg, Only(Idle("sit", 60)), new Random(1));
+        Run(brain, In(Situation.Rest), 2);
+        brain.Start(B("clap_sit"), _body.X, false, _now);
+        Assert.Equal(new[] { "clap_sit_init", "clap_sit", "sit" }, Distinct(Run(brain, In(Situation.Rest), 4)));
+        brain.Start(B("chat"), _body.X, false, _now);
+        Assert.Equal(new[] { "sit_to_stand", "stand" }, Distinct(Run(brain, In(Situation.Rest), 1)));
+        brain.Meet();
+        Assert.Equal(new[] { "talk", "stand_to_sit", "sit" }, Distinct(Run(brain, In(Situation.Rest), 8)));
+    }
+
+    [Theory]
+    [InlineData("sing_clap_stand", "clap_stand", 1200)]
+    [InlineData("sing_cheer", "cheer", 1800)]
+    [InlineData("sing_clap_sit", "clap_sit", 1200)]
+    public void A_held_motion_goes_on_until_its_cause_ends_and_stops_on_a_whole_round(string id, string motion, int unit)
+    {
+        ActorBrain brain = Only("stand");
+        Run(brain, In(Situation.Rest), 0.5);
+        brain.Start(B(id), _body.X, false, _now);
+        List<BrainStep> steps = Run(brain, In(Situation.Rest), 20.3);
+        Assert.False(brain.Free(_now));
+        brain.CauseEnded();
+        steps.AddRange(Run(brain, In(Situation.Rest), 4));
+
+        string[] before = B(id).Steps.Where(s => s.Motion is not null && !s.While).Select(s => s.Motion!).ToArray();
+        string[] seat = motion == "clap_sit" ? new[] { "stand_to_sit" } : System.Array.Empty<string>();
+        Assert.Equal(seat.Concat(before).Append(motion), Distinct(steps).Take(seat.Length + before.Length + 1));
+        Assert.Single(Distinct(steps), motion);
+
+        // A whole number of rounds: none cut off, and no further one after the end.
+        double rounds = steps.Count(s => s.Motion == motion) * 33.0 / unit;
+        Assert.InRange(rounds, Math.Round(rounds) - 0.04, Math.Round(rounds) + 0.04);
+        Assert.InRange(rounds * unit, 19_000, 20_300 + unit);
+        Assert.All(before, m => PlaysFor(new DesktopTimedMotion(m, 500), steps));
+    }
+
+    [Fact]
+    public void One_on_its_way_gives_up_when_the_cause_ends()
+    {
+        ActorBrain brain = Only("stand");
+        Run(brain, In(Situation.Rest), 0.5);
+        brain.Start(B("sing_cheer"), 900, false, _now);
+        Assert.Equal(new[] { "walk" }, Distinct(Run(brain, In(Situation.Rest), 2)));
+        brain.CauseEnded();
+        Assert.False(brain.Reacting);
+        Assert.Equal(new[] { "stand" }, Distinct(Run(brain, In(Situation.Rest), 3)));
+        Assert.InRange(_body.X, 200, 240);
+    }
+
+    [Fact]
+    public void Every_repeated_motion_is_a_new_round()
+    {
+        ActorBrain brain = Only("stand");
+        Run(brain, In(Situation.Rest), 0.5);
+        int before = brain.Round;
+        brain.Start(B("sing_cheer"), _body.X, false, _now);
+        Run(brain, In(Situation.Rest), 1.8 * 3.5);
+        Assert.Equal(before + 4, brain.Round);
+    }
+
+    [Fact]
+    public void A_partner_that_was_walking_stops_and_waits()
+    {
+        BehaviorsConfig walk = Only(new DesktopBehavior("walk", new BehaviorStart(1), new BehaviorStep[] { new(Walk: true, Sec: new[] { 8, 8 }) }));
+        ActorBrain brain = new(Cfg, walk, new Random(1));
+        Assert.Equal("walk", Run(brain, In(Situation.Rest), 0.5)[^1].Motion);
+        double x = _body.X;
+        brain.Start(B("highfive"), x, false, _now);
+        Assert.Equal(new[] { "stand" }, Distinct(Run(brain, In(Situation.Rest), 3)));
+        Assert.Equal((x, true), (_body.X, brain.Waiting));
+
+        brain.CallOff();
+        Assert.Equal("walk", Run(brain, In(Situation.Rest), 0.1)[^1].Motion);
+    }
+
+    [Fact]
+    public void The_steps_of_a_behaviour_follow_each_other()
+    {
+        DesktopBehavior three = new("three", new BehaviorStart(1), new BehaviorStep[]
+        {
+            new("nod", Ms: 1400), new(Walk: true, Sec: new[] { 2, 2 }), new("sit", Sec: new[] { 3, 3 }),
+        });
+        ActorBrain brain = new(Cfg, Only(three), new Random(1));
+        Assert.Equal(new[] { "nod", "walk", "stand_to_sit", "sit", "sit_to_stand", "nod" }, Distinct(Run(brain, In(Situation.Rest), 7.5)));
     }
 }

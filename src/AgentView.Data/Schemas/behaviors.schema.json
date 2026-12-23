@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "behaviors.json",
+  "type": "object",
+  "properties": {
+    "schema_version": { "type": "integer", "minimum": 1 },
+    "behaviors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "#/$defs/name" },
+          "start": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": { "weight": { "$ref": "#/$defs/count" } },
+                "required": [ "weight" ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": { "every_sec": { "$ref": "#/$defs/range" } },
+                "required": [ "every_sec" ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "on": { "enum": [ "finished", "working" ] },
+                  "within": { "type": "number", "exclusiveMinimum": 0 },
+                  "weight": { "$ref": "#/$defs/count" },
+                  "cooldown_sec": { "$ref": "#/$defs/count" }
+                },
+                "required": [ "on" ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "on": { "const": "motion" },
+                  "of": { "$ref": "#/$defs/name" },
+                  "within": { "type": "number", "exclusiveMinimum": 0 },
+                  "weight": { "$ref": "#/$defs/count" },
+                  "cooldown_sec": { "$ref": "#/$defs/count" }
+                },
+                "required": [ "on", "of" ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "on": { "const": "chatter" },
+                  "of": { "enum": [ "chat", "praise", "prank" ] },
+                  "within": { "type": "number", "exclusiveMinimum": 0 },
+                  "weight": { "$ref": "#/$defs/count" }
+                },
+                "required": [ "on", "of" ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "with": { "const": "partner" },
+          "when": {
+            "type": "object",
+            "properties": { "pose": { "$ref": "#/$defs/name" } },
+            "required": [ "pose" ],
+            "additionalProperties": false
+          },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": { "motion": { "$ref": "#/$defs/name" }, "ms": { "$ref": "#/$defs/count" }, "while": { "const": true } },
+                  "required": [ "motion", "ms" ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": { "motion": { "$ref": "#/$defs/name" }, "sec": { "$ref": "#/$defs/range" } },
+                  "required": [ "motion", "sec" ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": { "walk": { "const": true }, "sec": { "$ref": "#/$defs/range" } },
+                  "required": [ "walk", "sec" ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "approach": { "type": "number", "exclusiveMinimum": 0 },
+                    "spacing": { "type": "number", "exclusiveMinimum": 0 }
+                  },
+                  "required": [ "approach" ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": { "face": { "const": true } },
+                  "required": [ "face" ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          }
+        },
+        "required": [ "id", "start", "steps" ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [ "schema_version", "behaviors" ],
+  "additionalProperties": false,
+  "$defs": {
+    "name": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "count": { "type": "integer", "minimum": 1 },
+    "range": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 1 } }
+  }
+}

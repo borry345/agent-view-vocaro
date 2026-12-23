@@ -44,6 +44,18 @@ public sealed class DesktopBodyTests
         Assert.True(body.HasPicture);
     });
 
+    [Theory]
+    [InlineData("cheer", 0)]
+    [InlineData("clap_stand", 1)]
+    public void Repeating_starts_a_motion_that_ends_over_and_leaves_a_loop_alone(string motion, double at) => Sta(() =>
+    {
+        var body = (RigBody)Load(Assets, "hatsune_miku");
+        body.Play(motion);
+        body.Advance(1, false);
+        body.Repeat();
+        Assert.Equal(at, body.MotionTime, 3);
+    });
+
     [Fact]
     public void Sitting_and_lying_motions_are_lowered_onto_the_surface() => Sta(() =>
     {

@@ -42,6 +42,7 @@ public static class CrossValidator
         CheckChatter(data.Chatter, issues);
         CheckDialogue(data.Dialogue, issues);
         CheckBadges(data.Badges, issues);
+        CheckBehaviors(data, issues);
         CheckStringKeys(data, issues);
         return issues;
     }
@@ -393,6 +394,58 @@ public static class CrossValidator
         if (c.IntervalSec.Count != 2 || c.IntervalSec[0] > c.IntervalSec[1])
         {
             issues.Add(new DataIssue(DataFiles.Chatter, "/interval_sec", null));
+        }
+    }
+
+    private static void CheckBehaviors(GameData data, List<DataIssue> issues)
+    {
+        IReadOnlyList<DesktopBehavior> all = data.Behaviors.Behaviors;
+        for (int i = 0; i < all.Count; i++)
+        {
+            DesktopBehavior b = all[i];
+            string at = "/behaviors/" + Num(i);
+            if (all.Take(i).Any(o => o.Id == b.Id))
+            {
+                issues.Add(new DataIssue(DataFiles.Behaviors, at + "/id", null));
+            }
+
+            if (b.Start.EverySec is { } every && every[0] > every[1])
+            {
+                issues.Add(new DataIssue(DataFiles.Behaviors, at + "/start/every_sec", null));
+            }
+
+            // A timer and a chatter line are for two; everything else is done by one.
+            bool forTwo = b.Start.EverySec is not null || b.Start.On == "chatter";
+            if (forTwo != (b.With is not null))
+            {
+                issues.Add(new DataIssue(DataFiles.Behaviors, at + "/with", null));
+            }
+
+            if (b.When is { Pose: not "stand" } when && !data.Desktop.Transitions.ContainsKey(when.Pose))
+            {
+                issues.Add(new DataIssue(DataFiles.Behaviors, at + "/when/pose", DataFiles.Desktop));
+            }
+
+            for (int s = 0; s < b.Steps.Count; s++)
+            {
+                BehaviorStep step = b.Steps[s];
+                if (step.Sec is { } sec && sec[0] > sec[1])
+                {
+                    issues.Add(new DataIssue(DataFiles.Behaviors, at + "/steps/" + Num(s) + "/sec", null));
+                }
+
+                // An idle behaviour has no other one, coming closer is only how a behaviour begins, and an event does not last.
+                if ((b.Idle && step.Face) || (step.Approach is not null && (b.Idle || s > 0)) || (step.While && !b.Lasting))
+                {
+                    issues.Add(new DataIssue(DataFiles.Behaviors, at + "/steps/" + Num(s), null));
+                }
+            }
+        }
+
+        // There is always something to pick, in every posture.
+        if (!all.Any(b => b.Idle && b.When is null))
+        {
+            issues.Add(new DataIssue(DataFiles.Behaviors, "/behaviors", null));
         }
     }
 
