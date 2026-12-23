@@ -16,6 +16,7 @@ public sealed class EffectAssetTests
         ActorEffects fx = ActorEffects.Load(Assets);
 
         Assert.Equal((7, 14), (fx.Pat.Count, fx.Bonk.Count));
+        Assert.Equal((30, 6), (fx.Glowstick.Count, fx.Notes.Count));
         Assert.NotNull(fx.Question);
         Assert.NotNull(fx.Bolt);
     });
@@ -26,6 +27,7 @@ public sealed class EffectAssetTests
         using var temp = new TempDirectory();
         ActorEffects fx = ActorEffects.Load(temp.Path);
         Assert.Equal((0, 0), (fx.Pat.Count, fx.Bonk.Count));
+        Assert.Equal((0, 0), (fx.Glowstick.Count, fx.Notes.Count));
         Assert.Null(fx.Question);
 
         using var sounds = new Sounds(temp.Path, () => true);

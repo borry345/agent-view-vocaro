@@ -29,7 +29,16 @@
   ],
   "bonk_ms": 3000,
   "bubble_ms": 6000,
-  "effect_fps": { "pet": 16, "bonk": 12 },
+  "effect_fps": { "pet": 16, "bonk": 12, "glowstick": 33 },
+  "motion_effects": {
+    "cheer": "glowstick",
+    "cheer_jump": "glowstick",
+    "clap_stand": "glowstick",
+    "clap_sit": "glowstick",
+    "sing": "notes_pop",
+    "hum_sit": "notes_float",
+    "hum_stand": "notes_float"
+  },
   "effect_size": 70,
   "mark_size": 40,
   "size_options": [ 75, 100, 150, 200 ],

@@ -442,6 +442,96 @@ public sealed class DesktopStageTests
         Assert.InRange(most, 1, 5);
     });
 
+    [Theory]
+    [InlineData("cheer", true, 0)]
+    [InlineData("cheer_jump", true, 0)]
+    [InlineData("clap_stand", true, 0)]
+    [InlineData("clap_sit", true, 0)]
+    [InlineData("clap_stand_init", false, 0)]
+    [InlineData("clap_sit_init", false, 0)]
+    [InlineData("hum_sit", false, 1)]
+    [InlineData("hum_stand", false, 1)]
+    [InlineData("sing", false, 4)]
+    [InlineData("stand", false, 0)]
+    public void The_motion_picks_the_glowstick_or_the_notes(string motion, bool glowstick, int notes) => Sta(r =>
+    {
+        r.Stage.DevMode = () => true;
+        r.Stage.Apply(Model("hatsune_miku"));
+        r.Run(0.5);
+        Pick(r, motion);
+        r.Run(1);
+
+        ActorWindow window = r.Stage.WindowOf("hatsune_miku")!;
+        Assert.Equal(motion, r.Stage.MotionOf("hatsune_miku"));
+        Assert.Equal((glowstick, notes), (window.GlowstickShown, window.NotesShown));
+
+        Pick(r, "stand");
+        r.Run(0.1);
+        Assert.Equal((false, 0), (window.GlowstickShown, window.NotesShown));
+    });
+
+    [Fact]
+    public void Notes_start_over_when_the_motion_does() => Sta(r =>
+    {
+        r.Stage.DevMode = () => true;
+        r.Stage.Apply(Model("hatsune_miku"));
+        r.Run(0.5);
+        ActorWindow window = r.Stage.WindowOf("hatsune_miku")!;
+        foreach (string motion in new[] { "sing", "sing" })
+        {
+            Pick(r, motion);
+            r.Run(0.05);
+            Assert.Equal(1, window.NotesShown);
+            r.Run(1);
+            Assert.Equal(4, window.NotesShown);
+        }
+    });
+
+    [Theory]
+    [InlineData("hatsune_miku", "sing")]
+    [InlineData("hatsune_miku", "clap_sit")]
+    [InlineData("nobody", "sing")]
+    public void Glowstick_and_notes_stay_inside_the_window_at_every_size(string charId, string motion) => DesktopBodyTests.Sta(() =>
+    {
+        string assets = Path.Combine(Fx.RepoRoot(), "assets");
+        ActorEffects fx = ActorEffects.Load(assets);
+        foreach (int percent in Fx.Defaults.Desktop.SizeOptions)
+        {
+            DesktopConfig cfg = Fx.Defaults.Desktop.Sized(percent);
+            ActorBody body = ActorBody.Load(assets, charId, "default", false, cfg);
+            body.Play(motion);
+            var window = new ActorWindow(body);
+            double size = cfg.MarkSize * 0.6;
+            window.ShowGlowstick(fx.Glowstick[0], cfg.EffectSize);
+            for (double t = 0; t < 30; t += 0.033)
+            {
+                window.ShowNotes(fx.Notes, EffectTimeline.PopNotes(t, 7, 6, window.HeadRadius, size), size);
+                AssertInside(window);
+                window.ShowNotes(fx.Notes, EffectTimeline.FloatNotes(t, 7, 6, window.HeadRadius, size), size);
+                AssertInside(window);
+            }
+
+            window.Shut();
+        }
+    });
+
+    private static void AssertInside(ActorWindow window)
+    {
+        foreach (Image image in ((Canvas)window.Content).Children.OfType<Image>().Where(i => i.Visibility == Visibility.Visible))
+        {
+            double scale = image.RenderTransform is System.Windows.Media.ScaleTransform s ? s.ScaleX : 1;
+            double grown = image.Width * (scale - 1) / 2;
+            double left = Canvas.GetLeft(image) - grown;
+            double top = Canvas.GetTop(image) - grown;
+            Assert.True(left >= 0 && top >= 0 && left + (image.Width * scale) <= window.Width && top + (image.Height * scale) <= window.Height,
+                $"{left:0.0},{top:0.0} size {image.Width * scale:0.0} in {window.Width:0.0}x{window.Height:0.0}");
+        }
+    }
+
+    private static void Pick(Rig r, string motion) =>
+        r.Stage.MenuFor("hatsune_miku")!.Items.OfType<MenuItem>().Single(i => (string)i.Tag == "motion")
+            .Items.OfType<MenuItem>().Single(i => (string)i.Tag == motion).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
     [Fact]
     public void A_permission_call_has_the_lettered_bubble_not_a_picture() => Sta(r =>
     {

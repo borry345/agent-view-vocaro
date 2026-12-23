@@ -23,6 +23,7 @@ internal sealed class RigBody : ActorBody
     private double _sinkTo;
     private double _sinkSec;
     private double _sinkAge;
+    private double _sunk;
 
     internal RigBody(ChibiCharacter character, DesktopConfig cfg)
     {
@@ -67,7 +68,7 @@ internal sealed class RigBody : ActorBody
         _sinkFrom = between?.Exit == name ? SinkOf(between.Motions[0]) : up is not null ? SinkOf(up.SinkFrom!) : Sunk;
         _sinkSec = (between?.Ms ?? up?.Ms ?? 0) / 1000.0;
         _sinkAge = 0;
-        Sunk = between is null && up is null ? _sinkTo : _sinkFrom;
+        _sunk = between is null && up is null ? _sinkTo : _sinkFrom;
         Restart();
     }
 
@@ -109,13 +110,13 @@ internal sealed class RigBody : ActorBody
     {
         _player.Update(dtSec);
         _sinkAge += dtSec;
-        Sunk = _sinkAge >= _sinkSec ? _sinkTo : _sinkFrom + ((_sinkTo - _sinkFrom) * _sinkAge / _sinkSec);
+        _sunk = _sinkAge >= _sinkSec ? _sinkTo : _sinkFrom + ((_sinkTo - _sinkFrom) * _sinkAge / _sinkSec);
         // The art faces right.
         _player.FacingRight = faceLeft;
         _surface.InvalidateVisual();
     }
 
-    internal double Sunk { get; private set; }
+    internal override double Sunk => _sunk;
 
     private double SinkOf(string motion) => _cfg.Sink.TryGetValue(motion, out double part) ? part * _cfg.DisplayHeight : 0;
 

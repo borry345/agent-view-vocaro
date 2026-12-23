@@ -8,7 +8,7 @@ public sealed record DesktopConfig(
     int SchemaVersion, double DisplayHeight, double MarginRatio, int FramesPerSec, int SurfacePollMs,
     double WalkSpeed, double Gravity, double MaxFallSpeed, double CallSpacing, double TalkDistance,
     IReadOnlyList<int> MoveWhileWorkingSec, int WaveMs, int AttentionAfterMs, int PetMs, int BonkMs, int BubbleMs,
-    IReadOnlyDictionary<string, int> EffectFps, double EffectSize, double MarkSize,
+    IReadOnlyDictionary<string, int> EffectFps, IReadOnlyDictionary<string, string> MotionEffects, double EffectSize, double MarkSize,
     IReadOnlyDictionary<string, string> Motions, IReadOnlyList<DesktopRestAction> Rest, IReadOnlyList<int> SizeOptions,
     IReadOnlyDictionary<string, double> Sink, DesktopAnger Anger, DesktopHighfive Highfive,
     int EatMs, int ClapMs, int ClapInitMs, IReadOnlyList<DesktopTimedMotion> Completes, IReadOnlyDictionary<string, DesktopTransition> Transitions,

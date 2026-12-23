@@ -197,7 +197,12 @@ internal sealed class DesktopStage : IDisposable
 
             BrainStep step = actor.Brain.Tick(actor.Input, actor.State, mono, _bounds, offset);
             actor.State = BodyPhysics.Step(step.Body, _surfaces, _bounds, physics, dt);
-            actor.Motion = step.Motion;
+            if (actor.Motion != step.Motion)
+            {
+                actor.Motion = step.Motion;
+                actor.MotionFrom = mono;
+            }
+
             actor.Body.Play(step.Motion);
             actor.Body.Face(actor.Brain.Sulking(mono) ? Cfg.Sulk.Face : null);
             actor.Body.Advance(dt, actor.State.FacingLeft);
@@ -215,6 +220,7 @@ internal sealed class DesktopStage : IDisposable
             actor.Window.Bubble.Show(actor.Line, mark is null ? step.Bubble : CallBubble.None);
             actor.Window.ShowMark(mark, Cfg.MarkSize, mono / 1000.0);
             Effect(actor, mono);
+            MotionEffect(actor, mono);
             bool angry = Cfg.Anger.Motions.Any(m => m.Motion == step.Motion);
             actor.Window.ShowBolts(_effects.Bolt,
                 angry ? EffectTimeline.AngerBolts(step.Motion.StartsWith("angry", StringComparison.Ordinal), mono) : Array.Empty<int>(),
@@ -448,6 +454,7 @@ internal sealed class DesktopStage : IDisposable
                 // Picking the motion on screen plays it again from the start.
                 actor.Body.Play(motion ?? "stand");
                 actor.Body.Restart();
+                actor.MotionFrom = _clock.MonoMs();
             }
         };
         return entry;
@@ -555,6 +562,27 @@ internal sealed class DesktopStage : IDisposable
         }
 
         actor.DoneSec = t;
+    }
+
+    /// <summary>The glowstick or notes that belong to the motion on screen (data motion_effects).</summary>
+    private void MotionEffect(Actor actor, long mono)
+    {
+        string? effect = Cfg.MotionEffects.GetValueOrDefault(actor.Motion!);
+        double t = (mono - actor.MotionFrom) / 1000.0;
+
+        IReadOnlyList<ImageSource> sticks = _effects.Glowstick;
+        int? frame = effect == "glowstick" ? EffectTimeline.Loop(t, Cfg.EffectFps["glowstick"], sticks.Count) : null;
+        actor.Window.ShowGlowstick(frame is { } i ? sticks[i] : null, Cfg.EffectSize);
+
+        double size = Cfg.MarkSize * 0.6;
+        double radius = actor.Window.HeadRadius;
+        int colours = _effects.Notes.Count;
+        actor.Window.ShowNotes(_effects.Notes, effect switch
+        {
+            "notes_pop" when colours > 0 => EffectTimeline.PopNotes(t, actor.Seed, colours, radius, size),
+            "notes_float" when colours > 0 => EffectTimeline.FloatNotes(t, actor.Seed, colours, radius, size),
+            _ => Array.Empty<NoteSpot>(),
+        }, size);
     }
 
     private Actor Create(ActorInput input, string skin, BodyState? state)
@@ -683,6 +711,12 @@ internal sealed class DesktopStage : IDisposable
         public ActorBody Body { get; } = body;
 
         public string? Motion { get; set; }
+
+        /// <summary>When the motion on screen started.</summary>
+        public long MotionFrom { get; set; }
+
+        /// <summary>Makes the notes of each character differ from the others'.</summary>
+        public int Seed { get; } = input.Key.GetHashCode(StringComparison.Ordinal);
 
         /// <summary>"pet" or "bonk" while its effect runs.</summary>
         public string? Doing { get; set; }

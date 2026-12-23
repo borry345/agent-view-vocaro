@@ -9,7 +9,8 @@ characters/<캐릭터 id>/<스킨 id>/
     character.json
     images/
     animations/
-effects/              화면 효과 그림. 여러 장이면 폴더 하나에 번호 두 자리(bat_00.png)
+effects/              화면 효과 그림. 이어지는 장면은 폴더 하나에 번호 두 자리(bonk/bat_00.png),
+                      종류가 여럿이면 폴더 하나에 이름으로(notes/note_blue.png)
 sounds/               효과음
 furniture/  ui/       가구·화면 그림
 ```

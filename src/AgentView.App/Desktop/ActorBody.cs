@@ -21,6 +21,9 @@ internal abstract class ActorBody
     /// <summary>Y of the top of the head in the window (DIP); effects and marks sit above it.</summary>
     internal virtual double HeadTop => Layout.Art.Y;
 
+    /// <summary>How far the current motion is lowered onto the surface (DIP); the head comes down with it.</summary>
+    internal virtual double Sunk => 0;
+
     /// <summary>The motions the files offer (developer mode lists them); a picture has none.</summary>
     internal virtual IReadOnlyList<string> Motions => Array.Empty<string>();
 

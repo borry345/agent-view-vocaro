@@ -18,7 +18,7 @@ GAME_DESIGN·ART_SPEC·`docs/spec/`·`docs/tech/`·코드·데이터 파일은 �
 | 정면 뷰 | Front View | `front_view` | 숙소 창의 시점. 뒷벽은 화면과 나란하고 바닥은 네모 격자(화면 위쪽 = 방 안쪽). 대각선 요소 없음 | 쿼터뷰, 사이드 뷰 |
 | 바탕화면 모드 | Desktop Mode | `desktop_mode` | 캐릭터가 바탕화면을 걸어다니는 표시 모드 | 바탕화면 내보내기 |
 | 응답 창 | Reply Popup | `reply_popup` | "?"·"!" 상태에서 여는 작은 창(F22) | 응답창, 리플라이 |
-| 통합 메뉴 | Context Menu | `context_menu` | 우클릭 메뉴. 표시 모드마다 구성이 다르다 — 요약 띠: 머리글·응답…·터미널로·숙소 창에서 보기·잠시 치우기 / 숙소 창·바탕화면: 세션·지목 행동·캐릭터 세 묶음(F22) | 우클릭 메뉴 |
+| 통합 메뉴 | Context Menu | `context_menu` | 우클릭 메뉴. 표시 모드마다 구성이 다르다 — 요약 띠: 머리글·응답…·터미널로·캐릭터 교체·숙소 창에서 보기·잠시 치우기 / 바탕화면: 세션·지목 행동·캐릭터 교체(F23) / 숙소 창(만들지 않았다): 세션·지목 행동·캐릭터 세 묶음(F22) | 우클릭 메뉴 |
 | 설치 안내 화면 | Setup Screen | `setup_screen` | 훅 미설치(`hook_not_installed`) 또는 설치 깨짐(`hook_broken`)일 때 띠 대신 보이는 화면(F1·F16). 세션 악수·활동 대조 실패 때는 뜨지 않는다 | 안내 화면 |
 | 앱 경고 아이콘 | App Warning | `app_warning` | 앱 이상 4종(데이터 손상·세이브 복구·저장 실패·훅 무응답)이 미해결일 때 HUD에 보이는 ⚠ + 건수. 좌클릭 → 문제 목록 | 경고 배지 |
 | 문제 목록 | Issue List | `issue_list` | 설정 창 정보 탭의 앱 이상 목록(종류·시각·요약·조치 버튼, 해결됨 표시) | — |
@@ -28,8 +28,8 @@ GAME_DESIGN·ART_SPEC·`docs/spec/`·`docs/tech/`·코드·데이터 파일은 �
 | 설치 점검 | Install Check | `install_check` | 세 단계 확인의 ①. 시점 = 앱 시작, 훅 설치 직후, 주기 검사가 설정 변경을 본 회차. 보는 것: 설정 파일의 앱 훅 항목, 훅 전체 끄기 여부, 훅 프로그램 자가 시험. 결과는 통과 / `hook_not_installed` / `hook_broken` | 자가 시험 |
 | 훅 미설치 | Hook Not Installed | `hook_not_installed` | 설정 파일에 앱 훅 항목이 하나도 없는 상태(첫 실행 동의 전, 또는 사용자가 지움 — 앱이 예전에 설치했더라도). 앱 이상이 아니다: 설치 안내 화면만, `hook_silent` 건 없음 | 훅 끊김 |
 | 설치 깨짐 | Hook Broken | `hook_broken` | 앱 훅 항목이 하나라도 있는데 설치 점검을 통과하지 못한 상태(항목 일부 누락, 훅 전체 끄기, 자가 시험 실패). 설치 안내 화면 + `hook_silent` 설치 점검 건 | 끊김, 훅 끊김 |
-| 1회성 안내 | One-time Hint | `hint`(표시 기록 = `hints_shown`) | 한 번만 보이는 짧은 안내. 표시 여부를 세이브에 기록한다. 앱 상태 안내(설치 전 세션 안내 등)의 문구는 `strings`, 띠가 안 보이는 동안 생긴 것은 띠가 다시 보일 때 보인다 | 힌트, 토스트 |
-| 세션 악수 | Session Handshake | `session_handshake` | 세션 기록 파일 첫 줄 관측 뒤 데이터 값 시간 안에 그 세션의 SessionStart 훅 이벤트(ack)가 오는지 보는 확인 | ack 확인 |
+| 1회성 안내 | One-time Hint | `hint`(표시 기록 = `hints_shown`) | 한 번만 보이는 짧은 안내. 표시 여부를 세이브에 기록한다. 앱 상태 안내(설치 전 세션 안내 등)의 문구는 `strings`, 띠 옆에 띄우는 화면은 만들지 않았다(F13) | 힌트, 토스트 |
+| 세션 악수 | Session Handshake | `session_handshake` | 세션 기록 파일 첫 줄 관측 뒤 데이터 값 시간 안에 그 세션의 훅 이벤트가 오는지 보는 확인 | ack 확인 |
 | 활동 대조 | Activity Match | `activity_match` | 세 단계 확인의 ③. 세션 기록 파일의 도구 사용에 대응하는 훅 이벤트가 허용 시간 안에 있는지 보는 확인 | — |
 | 트레이 아이콘 배지 | Tray Badge | `tray_badge` | 띠를 숨긴 동안 트레이 아이콘 그림이 바뀌는 수동 표시(경고 > "!" > "?"). 팝업 아님 | 트레이 배지 |
 
@@ -46,9 +46,9 @@ GAME_DESIGN·ART_SPEC·`docs/spec/`·`docs/tech/`·코드·데이터 파일은 �
 | 토큰 링 | Token Ring | `token_ring` | 아바타 테두리의 사용량 게이지. 만들지 않았다 | 3번 원 테두리, 토큰량 |
 | 호출 강조 | Call Highlight | `call_highlight` | "?"·"!" 카드의 테두리 강조(`call_ring` 에셋) | 강조 테두리 |
 | 넘침 표시 | Overflow Chip | `overflow_chip` | 화면(작업 영역) 높이를 넘는 카드 수를 "+N"으로 | +N 배지 |
-| HUD 축약 | Bar HUD | `bar_hud` | 세로 띠 맨 아래의 음표 잔액·호출 수·잠금 토글·앱 경고 아이콘·접힌 수 표시 | HUD, 미니 HUD |
+| HUD 축약 | Bar HUD | `bar_hud` | 세로 띠 맨 아래의 음표 잔액·호출 수·앱 경고 아이콘·접힌 수 표시. 잠금 토글은 만들지 않았다 | HUD, 미니 HUD |
 | 띠 집어넣기 | Bar Stow | `bar_stow` | 요약 띠를 오른쪽으로 끌어 화면 가장자리 안으로 넣는 조작과 그 상태. 가장자리에 손잡이만 남고, 끌거나 눌러 다시 꺼낸다. 트레이 "띠 숨기기"(완전 숨김)와 다르다 | 띠 숨기기, 접기 |
-| 손잡이 | Stow Handle | `stow_handle` | 집어넣은 띠가 가장자리에 남기는 얇은 표시. 꺼내는 자리이며 미해결 앱 경고가 있으면 작은 표시가 붙는다 | 탭 |
+| 손잡이 | Stow Handle | `stow_handle` | 집어넣은 띠가 가장자리에 남기는 얇은 표시. 꺼내는 자리이며 미해결 앱 경고의 표시는 만들지 않았다 | 탭 |
 | 빼꼼 알림 | Peek Alert | `peek_alert` | 띠를 집어넣은 동안 어떤 세션이 호출("?"·"!")하면 그 세션의 초상과 알림 말풍선이 가장자리에서 미끄러져 나오는 표시. 말풍선에 아이콘과 세션 라벨 전체를 보이고, 호출이 풀릴 때까지 15초(데이터 값) 주기로 나왔다 들어간다. 좌클릭 = 응답 창. 운영체제 알림이 아니다 | 토스트, 팝업 알림 |
 | 펼침 토글 | Tree Toggle | `tree_toggle` | 카드 아래 ▼. 하위 에이전트가 있을 때만 활성 | 6번, details/summary |
 | 하위 트리 | Subagent Tree | `subagent_tree` | 카드 아래로 펼쳐지는 하위 에이전트 목록(띠 안에 그리며 펼치면 띠가 길어지고 다른 카드가 밀린다) | 트리 구조, tasks 엿보기 |
@@ -57,8 +57,8 @@ GAME_DESIGN·ART_SPEC·`docs/spec/`·`docs/tech/`·코드·데이터 파일은 �
 | 행 라벨 | Row Label | `row_label` | "종류 이름 · 도구 이름 중"(`agent_type`·`tool_name`). 종류 이름이 없으면 "하위 n" | 6-2 |
 | 휴식 카드 | Idle Card | `idle_card` | 세션이 배정되지 않은 명단 캐릭터의 카드. `bar_scope = everyone`일 때만 보이고 정렬 맨 뒤. 휴직 캐릭터는 제외. 배지 `badge_idle` | 휴식 칸 |
 | 퇴근 카드 | Off-duty Card | `off_duty_card` | 세션이 퇴근한 뒤 데이터 값 N분 동안 반투명으로 남는 카드. 같은 세션이 다시 출근하면 즉시 지운다 | 퇴근 오버레이 |
-| 남은 시간 게이지 | Deadline Gauge | `deadline_gauge` | 응답 창 버튼이 유효한 남은 시간. 응답 창 안과 카드의 "!"·"?" 배지 둘레 두 곳에 렌더러가 그린다. 토큰 링과 다른 자리 | 유효 고리, 남은 시간 고리 |
-| 설치 전 세션 안내 | Pre-install Hint | `pre_install_hint` | 훅 설치 전에 켜 둔 세션이 감지되면 띠 옆에 한 번 보이는 안내 + 정보 탭 한 줄. 문구는 `strings` | — |
+| 남은 시간 게이지 | Deadline Gauge | `deadline_gauge` | 응답 창 버튼이 유효한 남은 시간. 응답 창 안과 카드의 "!"·"?" 배지 둘레 두 곳에 렌더러가 그린다. 토큰 링과 다른 자리. 만들지 않았다 | 유효 고리, 남은 시간 고리 |
+| 설치 전 세션 안내 | Pre-install Hint | `pre_install_hint` | 훅 설치 전에 켜 둔 세션이 감지되면 정보 탭의 문제 목록 위에 보이는 한 줄. 문구는 `strings`. 띠 옆에 한 번 보이는 안내는 만들지 않았다 | — |
 | 잠시 치우기 | Tuck Away | `tuck_away` | 카드 우클릭 항목. 세션 유무와 무관하게 그 카드를 접는다. 세션이 "?"·"!"가 되면 자동으로 펼침, 퇴근하면 해제 | 숨기기 |
 | 띠 표시 범위 | Bar Scope | `bar_scope` | 전역 설정. `sessions_only`(기본: 세션 카드만) / `everyone`(휴식 카드 포함). 세션 0개면 띠는 HUD만 | 표시 모드 토글 |
 | 접힌 수 표시 | Tucked Chip | `tucked_chip` | HUD 옆의 접힌 카드 수. 클릭 = 전부 펼침 | 접힌 숫자 |
@@ -79,7 +79,7 @@ GAME_DESIGN·ART_SPEC·`docs/spec/`·`docs/tech/`·코드·데이터 파일은 �
 | 하위 에이전트 대기(플래그) | Subagent Wait | `subagent_wait` | `working`인데 메인 도구 활동 없이 n호기만 활동 | `badge_subagent_wait` |
 | 완료 효과(플래그) | Complete Effect | `complete_effect` | 턴 완료 직후 [기본값 n초] 동안 참 | `badge_complete`(v) |
 | 퇴근 원인(플래그) | Exit Cause | `exit_cause` ∈ {`normal`, `unplugged`} | `normal` = SessionEnd 도착, 임계 경과, 또는 콧노래·심심 중 에이전트 프로세스 소멸 / `unplugged` = 일·질문·허락 중 SessionEnd 없이 프로세스 사라짐(`agent_pid` 생존 확인) | 플러그 뽑힘 = `badge_unplugged` |
-| 해석 오류(플래그) | Error | `error` | 그 세션의 이벤트 파싱 실패·순서 모순(훅 전체 끊김은 설치 안내 화면) | `badge_error`(X) |
+| 해석 오류(플래그) | Error | `error` | 그 세션의 이벤트 파싱 실패·순서 모순·`StopFailure`(훅 전체 끊김은 설치 안내 화면) | `badge_error`(X) |
 | 호출 중(파생 값) | Calling | `calling` | `asking` 또는 `permission`. 플래그가 아니라 상태에서 계산되는 값 | 호출 강조 |
 | 머문 시간(파생 값) | Dwell Time | `dwell_time` | 현재 상태에 들어간 뒤 경과 시간. 플래그가 아니라 계산되는 값 | 툴팁·응답 창에 표시 |
 | 턴 마감 | Turn Close | `turn_close` | 턴이 끝나는 모든 경우(정상 종료, API 오류 종료, 사용자 중단). 하위 트리를 비우는 시점. `turn_completed`는 이 중 정상 종료에만 난다 | 턴 종료 |
@@ -95,7 +95,7 @@ GAME_DESIGN·ART_SPEC·`docs/spec/`·`docs/tech/`·코드·데이터 파일은 �
 | 캐릭터 | Character | `char_id` | 보컬로이드 한 종(애정·배정 단위) | — |
 | 스킨 | Skin | `skin_id` | 같은 캐릭터의 외형 바리에이션(그림 묶음) | 의상 |
 | 개명 | Rename | `rename` | **캐릭터의 표시 이름(별명)**을 바꾸는 지목 행동(숙소 창·바탕화면 통합 메뉴). 그림·대사·정체성은 그대로이고 1~12자(데이터 값). 세션 라벨(세션 제목·폴더명)과는 무관하다(F9 ③) | 이름 바꾸기(세션 이름으로 오해하기 쉬움) |
-| 널 캐릭터 | Null Character | `null_char` | 명단을 넘은 초과 세션이 맡는 회색 틴트 캐릭터 | 회색 실루엣 |
+| 널 캐릭터 | Null Character | `null_character` | 명단을 넘은 초과 세션이 맡는 회색 틴트 캐릭터 | 회색 실루엣 |
 | 세션 제목 | Session Title | `session_title` | SessionStart 훅이 주는 세션 제목(선택 필드). 세션 라벨의 원천이며 없으면 `sid` 앞 8자. 이벤트 파일과 앱 메모리에만 둔다 | 세션명, 닉네임 |
 | 폴더명 | Folder Label | `folder_label` | cwd 마지막 경로 요소 | 작업 환경 위치 |
 | 터미널 호스트 PID | Host PID | `host_pid` | 세션이 도는 터미널 창 프로세스("터미널로"에 쓴다) | — |
@@ -108,7 +108,10 @@ GAME_DESIGN·ART_SPEC·`docs/spec/`·`docs/tech/`·코드·데이터 파일은 �
 |---|---|---|---|
 | 리그 | Rig | `rig/` | 캐릭터×스킨의 chibi-rig 폴더. 바탕화면 캐릭터가 쓴다(ART_SPEC §2) |
 | 초상화 | Portrait | `portrait.png` | 세션 아바타용 캐릭터×스킨 1장(ART_SPEC §2) |
-| 동작 | Motion | `desktop.json`의 `motions` | 바탕화면 캐릭터가 재생하는 리그 동작의 이름 |
+| 동작 | Motion | `desktop.json`에 적는 동작 이름 | 바탕화면 캐릭터가 재생하는 리그 동작의 이름(ART_SPEC §2) |
+| 화내기 | Anger | `anger` | 콩 때리기를 이어서 했을 때 나오는 화내는 동작(F23) |
+| 울기 | Sob | `sob` | 공중에서 여러 번 낚아챈 뒤 착지해 앉아 우는 동작(F23) |
+| 토라짐 | Sulk | `sulk` | 화내기나 울기 뒤에 얼굴만 토라진 표정이 되는 상태. 좌클릭하면 말 걸기 대신 토라진 동작을 한다(F23) |
 | 벽 격자 | Wall Grid | `wall_cell` | 숙소 뒷벽의 벽 장식 칸. 열은 바닥 칸과 폭이 같고 세로로 맞으며 행은 기본 3줄(데이터 값). 벽 장식은 n열 × m행을 차지하고 겹칠 수 없다(ART_SPEC §6a) |
 | 뒤집기 | Flip | `flippable` | 가구의 좌우 뒤집기(배치 모드 토글). 회전은 없다(ART_SPEC §6b) |
 | 끌어서 옮기기 | Drag and Drop | `drag_carry` | 숙소 창·바탕화면의 캐릭터를 눌러 끌어 다른 자리에 놓는 조작. 지목 행동이 아니다(애정·척도 무변화) |
@@ -117,4 +120,4 @@ GAME_DESIGN·ART_SPEC·`docs/spec/`·`docs/tech/`·코드·데이터 파일은 �
 
 ## 6. 게임 시스템
 
-음표(재화) `currency` / 안락도 `comfort` / 룰 팩 `rule_pack` / `{master}` 호칭 토큰 / 심심함 척도 `boredom` / 격자 타일 `tile` / 벽 격자 `wall_cell` / 세트 `set` / 완수 연출 `complete_effect`(§3과 같은 식별자).
+음표(재화) `currency` / 안락도 `comfort` / 룰 팩 `rule_pack` / `{master}` 호칭 토큰 / 심심함 척도 `mood` / 격자 타일 `tile` / 벽 격자 `wall_cell` / 세트 `set` / 완수 연출 `complete_effect`(§3과 같은 식별자).

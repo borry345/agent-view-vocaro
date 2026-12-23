@@ -58,18 +58,19 @@
 
 | 넣는 것 | 고칠 곳 |
 |---|---|
-| 쉬는 동안의 혼자 하는 동작 | 리그에 동작 파일, `desktop.json`의 `motions`와 `rest`. 코드는 고치지 않는다 |
+| 쉬는 동안의 혼자 하는 동작 | 리그에 동작 파일, `desktop.json`의 `motions`와 `rest`, `desktop.schema.json`의 `motions` 키 목록과 `rest`의 `action` 이름 목록, 기본값을 단언하는 `DesktopDataTests`. `ActorBrain`은 고치지 않는다 |
 | 완료·감사·화내기의 변형 | 리그에 동작 파일, `desktop.json`의 `completes`·`thanks`·`anger.motions`에 동작과 시간. 완료 동작 하나가 뽑혔을 때 대신 나올 수 있는 동작은 `complete_variants`(뽑힌 동작과 같은 확률) |
 | 착지 동작 | 리그에 동작 파일, `desktop.json`의 `splat`·`sob.motions`에 순서와 시간. 바닥에서 뜨는 동작은 `sink`, 거기서 이어지는 동작은 `sink_from`(시작 높이를 가져올 동작) |
 | 앉거나 누워서 하는 동작 | 위에 더해 `transitions`의 그 자세 목록과 `sink` |
 | 사용자가 시키는 새 반응 | `ActorBrain`에 메서드, 무대의 메뉴 처리, 메뉴 항목(`IDesktopActions`) |
 | 둘이 하는 새 동작 | 무대에 짝을 고르고 자리를 잡는 코드, `ActorBrain`에 받는 메서드 |
 | 효과 그림·소리를 동작에 맞추기 | `Core/Desktop/EffectTimeline`, `SoundCues`, 무대의 `Effect` |
+| 동작에 응원봉·음표 띄우기 | `desktop.json`의 `motion_effects`에 동작과 효과 이름. 새 효과 이름은 `desktop.schema.json`의 이름 목록, `EffectTimeline`, `ActorEffects`, `ActorWindow`, 무대의 `MotionEffect` |
 
 ## 한계
 
-- 사용자 반응과 둘이 하는 동작은 종류마다 코드를 고쳐야 한다. 데이터만으로 늘릴 수 있는 것은 혼자 하는 동작뿐이다.
+- 사용자 반응과 둘이 하는 동작은 종류마다 코드를 고쳐야 한다. 혼자 하는 동작도 스키마가 이름을 정해 두고 있어 데이터 파일만으로는 늘릴 수 없다.
 - 둘이 하는 동작의 자리 맞춤은 하이파이브용 값 하나(`highfive.gap`)뿐이다. 동작마다 다른 간격이나 겹침 방지는 없다.
 - 셋 이상이 함께 하는 동작, 한 캐릭터의 동작에 주변이 반응하는 일반 규칙은 없다. 박수만 따로 구현돼 있다.
-- 동작이 끝났는지는 `desktop.json`의 시간 값으로 판단한다. 리그 동작의 실제 길이를 읽지 않으므로 둘을 손으로 맞춰야 한다. 반응·착지·완료 동작의 시간은 `RigAssetTests`가 세 리그의 길이와 비교하고, `rest`와 잡담의 시간은 비교하지 않는다.
+- 동작이 끝났는지는 `desktop.json`의 시간 값으로 판단한다. 리그 동작의 실제 길이를 읽지 않으므로 둘을 손으로 맞춰야 한다. 반응·착지·완료 동작의 시간은 `RigAssetTests`가 세 리그의 길이와 비교하고, `rest`, 잡담, 손 흔들기, 박수, 하이파이브, 자세 바꾸기의 시간은 비교하지 않는다.
 - 우선순위가 `Tick`의 코드 순서에 박혀 있다. 동작이 늘면 이 순서에 끼워 넣을 자리를 매번 정해야 한다.

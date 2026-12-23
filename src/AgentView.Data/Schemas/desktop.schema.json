@@ -208,10 +208,16 @@
       "type": "object",
       "properties": {
         "pet": { "type": "integer", "minimum": 1 },
-        "bonk": { "type": "integer", "minimum": 1 }
+        "bonk": { "type": "integer", "minimum": 1 },
+        "glowstick": { "type": "integer", "minimum": 1 }
       },
-      "required": [ "pet", "bonk" ],
+      "required": [ "pet", "bonk", "glowstick" ],
       "additionalProperties": false
+    },
+    "motion_effects": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9_]+$" },
+      "additionalProperties": { "enum": [ "glowstick", "notes_pop", "notes_float" ] }
     },
     "effect_size": {
       "type": "number",
@@ -473,6 +479,7 @@
     "bonk_ms",
     "bubble_ms",
     "effect_fps",
+    "motion_effects",
     "effect_size",
     "mark_size",
     "size_options",

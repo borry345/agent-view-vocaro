@@ -41,4 +41,20 @@ public sealed class DesktopDataTests
         Assert.Equal(new DesktopTimedMotion[] { new("hum_sit", 2000), new("nod", 3000) }, cfg.Thanks);
         Assert.Equal((1750, 16, 12), (cfg.PetMs, cfg.EffectFps["pet"], cfg.EffectFps["bonk"]));
     }
+
+    [Fact]
+    public void Motion_effects_defaults_TA23_2()
+    {
+        using var temp = new TempDirectory();
+        DesktopConfig cfg = GameDataLoader.Load(temp.Path).Data.Desktop;
+
+        Assert.Equal(33, cfg.EffectFps["glowstick"]);
+        Assert.Equal(new[] { "cheer", "cheer_jump", "clap_sit", "clap_stand" }, Motions(cfg, "glowstick"));
+        Assert.Equal(new[] { "sing" }, Motions(cfg, "notes_pop"));
+        Assert.Equal(new[] { "hum_sit", "hum_stand" }, Motions(cfg, "notes_float"));
+        Assert.Equal(7, cfg.MotionEffects.Count);
+    }
+
+    private static string[] Motions(DesktopConfig cfg, string effect) =>
+        cfg.MotionEffects.Where(m => m.Value == effect).Select(m => m.Key).OrderBy(k => k, System.StringComparer.Ordinal).ToArray();
 }

@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using AgentView.App.Win32;
+using AgentView.Core.Desktop;
 
 namespace AgentView.App.Desktop;
 
@@ -27,7 +28,9 @@ internal sealed class ActorWindow : Window
     private readonly ActorBody _body;
     private readonly Image _mark = new() { Stretch = Stretch.Uniform, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
     private readonly Image _effect = new() { IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+    private readonly Image _glowstick = new() { IsHitTestVisible = false, Visibility = Visibility.Collapsed };
     private readonly Image[] _bolts = new Image[5];
+    private readonly Image[] _notes = new Image[EffectTimeline.NoteSlots];
     private (int X, int Y) _at = (int.MinValue, int.MinValue);
     private bool _pressed;
     private bool _allowClose;
@@ -58,11 +61,18 @@ internal sealed class ActorWindow : Window
         _stage.Children.Add(_bubbleHost);
         RenderOptions.SetBitmapScalingMode(_effect, BitmapScalingMode.NearestNeighbor);
         _stage.Children.Add(_effect);
+        _stage.Children.Add(_glowstick);
         _stage.Children.Add(_mark);
         for (int i = 0; i < _bolts.Length; i++)
         {
             _bolts[i] = new Image { Stretch = Stretch.Uniform, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
             _stage.Children.Add(_bolts[i]);
+        }
+
+        for (int i = 0; i < _notes.Length; i++)
+        {
+            _notes[i] = new Image { Stretch = Stretch.Uniform, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+            _stage.Children.Add(_notes[i]);
         }
 
         Content = _stage;
@@ -73,6 +83,13 @@ internal sealed class ActorWindow : Window
     internal bool EffectShown => _effect.Visibility == Visibility.Visible;
 
     internal int BoltsShown => _bolts.Count(b => b.Visibility == Visibility.Visible);
+
+    internal bool GlowstickShown => _glowstick.Visibility == Visibility.Visible;
+
+    internal int NotesShown => _notes.Count(n => n.Visibility == Visibility.Visible);
+
+    /// <summary>Half the size of the head, roughly (DIP).</summary>
+    internal double HeadRadius => (_body.Layout.FootY - _body.HeadTop) * 0.3;
 
     /// <summary>Top of the head in window coordinates.</summary>
     private Point Head => new(_body.Layout.FootX, BubbleRoom + _body.HeadTop);
@@ -114,7 +131,7 @@ internal sealed class ActorWindow : Window
     /// <summary>Lightning bolts bursting outwards around the head, in the given places (0 left .. 4 right).</summary>
     internal void ShowBolts(ImageSource? picture, IReadOnlyList<int> places, double markSize, double tSec)
     {
-        double radius = (_body.Layout.FootY - _body.HeadTop) * 0.3;
+        double radius = HeadRadius;
         var centre = new Point(Head.X, Head.Y + radius);
         double size = markSize * 0.75;
         for (int i = 0; i < _bolts.Length; i++)
@@ -142,6 +159,52 @@ internal sealed class ActorWindow : Window
             Canvas.SetLeft(bolt, centre.X + (Math.Sin(angle * Math.PI / 180) * reach) - (size / 2));
             Canvas.SetTop(bolt, centre.Y - (Math.Cos(angle * Math.PI / 180) * reach) - (size / 2));
             bolt.Visibility = Visibility.Visible;
+        }
+    }
+
+    /// <summary>A glowstick picture standing on the top of the head, or nothing. It comes down with a sitting body.</summary>
+    internal void ShowGlowstick(ImageSource? picture, double size)
+    {
+        if (picture is null)
+        {
+            _glowstick.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        _glowstick.Source = picture;
+        _glowstick.Width = size;
+        _glowstick.Height = size;
+        Canvas.SetLeft(_glowstick, Head.X - (size / 2));
+        Canvas.SetTop(_glowstick, Head.Y + _body.Sunk - size);
+        _glowstick.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>Notes around the head, at their places from its centre; the rest of the pool is hidden.</summary>
+    internal void ShowNotes(IReadOnlyList<ImageSource> pictures, IReadOnlyList<NoteSpot> notes, double size)
+    {
+        var centre = new Point(Head.X, Head.Y + _body.Sunk + HeadRadius);
+        for (int i = 0; i < _notes.Length; i++)
+        {
+            Image image = _notes[i];
+            if (i >= notes.Count)
+            {
+                image.Visibility = Visibility.Collapsed;
+                continue;
+            }
+
+            NoteSpot note = notes[i];
+            image.Source = pictures[note.Picture];
+            image.Width = size;
+            image.Height = size;
+            image.Opacity = note.Opacity;
+            image.RenderTransformOrigin = new Point(0.5, 0.5);
+            image.RenderTransform = new ScaleTransform(note.Scale, note.Scale);
+
+            // A narrow picture leaves little room beside the head: keep the note, at its largest (1.2), inside the window.
+            double x = Math.Clamp(centre.X + note.X, size * 0.6, Width - (size * 0.6));
+            Canvas.SetLeft(image, x - (size / 2));
+            Canvas.SetTop(image, centre.Y + note.Y - (size / 2));
+            image.Visibility = Visibility.Visible;
         }
     }
 
