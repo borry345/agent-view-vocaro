@@ -750,6 +750,61 @@ public sealed class DesktopBrainTests
     }
 
     [Fact]
+    public void A_motion_is_repeated_the_given_number_of_times()
+    {
+        var nods = new DesktopBehavior("nods", new BehaviorStart(On: "finished"), new BehaviorStep[] { new("nod", 1400, Times: new[] { 3, 3 }) });
+        ActorBrain brain = Only("stand");
+        Run(brain, In(Situation.Rest), 0.5);
+        int before = brain.Round;
+        brain.Start(nods, _body.X, false, _now);
+        List<BrainStep> steps = Run(brain, In(Situation.Rest), 6);
+        Assert.Equal(new[] { "nod", "stand" }, Distinct(steps));
+        PlaysFor(new DesktopTimedMotion("nod", 4200), steps);
+        Assert.Equal(before + 3, brain.Round);
+    }
+
+    [Fact]
+    public void A_held_motion_ends_after_its_rounds_though_the_cause_goes_on()
+    {
+        var held = new DesktopBehavior("held", new BehaviorStart(On: "motion", Of: "sing"),
+            new BehaviorStep[] { new("clap_stand", 1200, While: true, Times: new[] { 3, 3 }) });
+        ActorBrain brain = Only("stand");
+        Run(brain, In(Situation.Rest), 0.5);
+        brain.Start(held, _body.X, false, _now);
+        List<BrainStep> steps = Run(brain, In(Situation.Rest), 3.5);
+        Assert.Equal("clap_stand", steps[^1].Motion);
+
+        // Free for the next one at the end of the third round, not before.
+        Assert.False(brain.Free(_now));
+        Assert.True(brain.Free(_now + 150));
+        steps.AddRange(Run(brain, In(Situation.Rest), 2));
+        Assert.Equal(new[] { "clap_stand", "stand" }, Distinct(steps));
+        PlaysFor(new DesktopTimedMotion("clap_stand", 3600), steps);
+
+        // The end of the cause still ends it sooner.
+        brain.Start(held, _body.X, false, _now);
+        Run(brain, In(Situation.Rest), 0.5);
+        brain.CauseEnded();
+        List<BrainStep> cut = Run(brain, In(Situation.Rest), 3);
+        Assert.Equal(new[] { "clap_stand", "stand" }, Distinct(cut));
+        Assert.InRange(cut.Count(s => s.Motion == "clap_stand") * 33, 600, 760);
+    }
+
+    [Fact]
+    public void An_idle_motion_lasts_its_time_from_the_end_of_the_change_of_posture()
+    {
+        var hum = new DesktopBehavior("hum", new BehaviorStart(1), new BehaviorStep[] { new("hum_sit", 2000, Times: new[] { 2, 2 }) });
+        ActorBrain brain = new(Cfg, Only(hum), new Random(1));
+        List<BrainStep> steps = Run(brain, In(Situation.Rest), 4.4);
+        Assert.Equal(new[] { "stand_to_sit", "hum_sit" }, Distinct(steps));
+
+        // Sitting down, then two whole rounds: the next one has not begun.
+        Assert.Equal(2, brain.Round);
+        Run(brain, In(Situation.Rest), 0.4);
+        Assert.Equal(3, brain.Round);
+    }
+
+    [Fact]
     public void A_partner_that_was_walking_stops_and_waits()
     {
         BehaviorsConfig walk = Only(new DesktopBehavior("walk", new BehaviorStart(1), new BehaviorStep[] { new(Walk: true, Sec: new[] { 8, 8 }) }));
@@ -772,6 +827,6 @@ public sealed class DesktopBrainTests
             new("nod", Ms: 1400), new(Walk: true, Sec: new[] { 2, 2 }), new("sit", Sec: new[] { 3, 3 }),
         });
         ActorBrain brain = new(Cfg, Only(three), new Random(1));
-        Assert.Equal(new[] { "nod", "walk", "stand_to_sit", "sit", "sit_to_stand", "nod" }, Distinct(Run(brain, In(Situation.Rest), 7.5)));
+        Assert.Equal(new[] { "nod", "walk", "stand_to_sit", "sit", "sit_to_stand", "nod" }, Distinct(Run(brain, In(Situation.Rest), 8)));
     }
 }

@@ -5,15 +5,15 @@
     { "id": "walk", "start": { "weight": 3 }, "steps": [ { "walk": true, "sec": [ 3, 8 ] } ] },
     { "id": "sit", "start": { "weight": 2 }, "steps": [ { "motion": "sit", "sec": [ 10, 30 ] } ] },
     { "id": "stretch", "start": { "weight": 1 }, "when": { "pose": "sit" }, "steps": [ { "motion": "stretch", "sec": [ 4, 4 ] } ] },
-    { "id": "hum_sit", "start": { "weight": 1 }, "steps": [ { "motion": "hum_sit", "sec": [ 4, 8 ] } ] },
-    { "id": "hum_stand", "start": { "weight": 1 }, "steps": [ { "motion": "hum_stand", "sec": [ 4, 8 ] } ] },
+    { "id": "hum_sit", "start": { "weight": 1 }, "steps": [ { "motion": "hum_sit", "ms": 2000, "times": [ 2, 4 ] } ] },
+    { "id": "hum_stand", "start": { "weight": 1 }, "steps": [ { "motion": "hum_stand", "ms": 2000, "times": [ 2, 4 ] } ] },
     { "id": "nod", "start": { "weight": 1 }, "steps": [ { "motion": "nod", "sec": [ 2, 2 ] } ] },
 
     { "id": "highfive", "start": { "every_sec": [ 60, 180 ] }, "with": "partner",
-      "steps": [ { "approach": 0.5 }, { "motion": "highfive", "ms": 1600 } ] },
+      "steps": [ { "approach": 0.55 }, { "motion": "highfive", "ms": 1600 } ] },
 
     { "id": "chat", "start": { "on": "chatter", "of": "chat", "within": 220 }, "with": "partner",
-      "steps": [ { "approach": 0.65 }, { "face": true }, { "motion": "talk", "ms": 6000 } ] },
+      "steps": [ { "approach": 0.65 }, { "face": true }, { "motion": "talk", "ms": 4000 } ] },
     { "id": "praise", "start": { "on": "chatter", "of": "praise", "within": 220 }, "with": "partner",
       "steps": [ { "approach": 0.65 }, { "face": true }, { "motion": "greet", "ms": 6000 } ] },
     { "id": "prank", "start": { "on": "chatter", "of": "prank", "within": 220 }, "with": "partner",
@@ -28,10 +28,18 @@
       "steps": [ { "approach": 0.7, "spacing": 0.6 }, { "motion": "cheer", "ms": 1800 } ] },
 
     { "id": "sing_clap_stand", "start": { "on": "motion", "of": "sing", "within": 1200, "weight": 2 },
-      "steps": [ { "approach": 0.9, "spacing": 0.6 }, { "motion": "clap_stand_init", "ms": 500 }, { "motion": "clap_stand", "ms": 1200, "while": true } ] },
-    { "id": "sing_clap_sit", "start": { "on": "motion", "of": "sing", "within": 1200, "weight": 1 },
-      "steps": [ { "approach": 0.9, "spacing": 0.6 }, { "motion": "clap_sit_init", "ms": 500 }, { "motion": "clap_sit", "ms": 1200, "while": true } ] },
+      "steps": [ { "approach": 0.9, "spacing": 0.6 }, { "motion": "clap_stand_init", "ms": 500 },
+                 { "motion": "clap_stand", "ms": 1200, "while": true, "times": [ 25, 50 ] } ] },
+    { "id": "sing_clap_sit", "start": { "on": "motion", "of": "sing", "within": 1200, "weight": 2 },
+      "steps": [ { "approach": 0.9, "spacing": 0.6 }, { "motion": "clap_sit_init", "ms": 500 },
+                 { "motion": "clap_sit", "ms": 1200, "while": true, "times": [ 25, 50 ] } ] },
     { "id": "sing_cheer", "start": { "on": "motion", "of": "sing", "within": 1200, "weight": 1 },
-      "steps": [ { "approach": 0.9, "spacing": 0.6 }, { "motion": "cheer", "ms": 1800, "while": true } ] }
+      "steps": [ { "approach": 0.9, "spacing": 0.6 }, { "motion": "cheer", "ms": 1800, "while": true, "times": [ 17, 33 ] } ] },
+    { "id": "sing_hum_stand", "start": { "on": "motion", "of": "sing", "within": 1200, "weight": 1 },
+      "steps": [ { "approach": 0.9, "spacing": 0.6 }, { "motion": "hum_stand", "ms": 2000, "while": true, "times": [ 15, 30 ] } ] },
+    { "id": "sing_hum_sit", "start": { "on": "motion", "of": "sing", "within": 1200, "weight": 1 },
+      "steps": [ { "approach": 0.9, "spacing": 0.6 }, { "motion": "hum_sit", "ms": 2000, "while": true, "times": [ 15, 30 ] } ] },
+    { "id": "sing_sit", "start": { "on": "motion", "of": "sing", "within": 1200, "weight": 1 },
+      "steps": [ { "approach": 0.9, "spacing": 0.6 }, { "motion": "sit", "ms": 3000, "while": true, "times": [ 10, 20 ] } ] }
   ]
 }

@@ -56,6 +56,30 @@ public sealed class DesktopBodyTests
         Assert.Equal(at, body.MotionTime, 3);
     });
 
+    [Theory]
+    [InlineData("hatsune_miku")]
+    [InlineData("kasane_teto")]
+    [InlineData("adachi_rei")]
+    public void The_head_drop_follows_the_posture_of_the_motion(string id) => Sta(() =>
+    {
+        var body = (RigBody)Load(Assets, id);
+        double h = Fx.Defaults.Desktop.DisplayHeight;
+        foreach (string motion in new[] { "stand", "cheer", "cheer_jump", "clap_stand", "sing", "hum_stand" })
+        {
+            body.Play(motion);
+            body.Advance(0.03, false);
+            Assert.True(Math.Abs(body.HeadDrop) <= 0.03 * h, $"{motion} {body.HeadDrop}");
+        }
+
+        // A seated head is lower than the seat alone brings it.
+        foreach (string motion in new[] { "clap_sit", "hum_sit" })
+        {
+            body.Play(motion);
+            body.Advance(0.03, false);
+            Assert.True(body.HeadDrop >= body.Sunk + (0.03 * h) && body.HeadDrop <= 0.3 * h, $"{motion} {body.HeadDrop}");
+        }
+    });
+
     [Fact]
     public void Sitting_and_lying_motions_are_lowered_onto_the_surface() => Sta(() =>
     {

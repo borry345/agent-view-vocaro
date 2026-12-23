@@ -317,7 +317,9 @@ internal sealed class DesktopStage : IDisposable
         foreach (Actor actor in actors)
         {
             var open = new List<(DesktopBehavior Behavior, Actor Other, double X)>();
-            foreach (DesktopBehavior b in Behaviors.Where(b => b.With is null && actor.Brain.Fits(b)))
+            // What it has just done long enough gives way to something else.
+            DesktopBehavior? done = actor.Brain.Reacting && actor.Reaction is var (last, _, _) && last.Lasting ? last : null;
+            foreach (DesktopBehavior b in Behaviors.Where(b => b.With is null && b != done && actor.Brain.Fits(b)))
             {
                 if (Cause(actor, b, sets, mono) is { } cause && Place(actor, cause, b) is double place)
                 {

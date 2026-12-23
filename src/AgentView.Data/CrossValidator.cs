@@ -434,6 +434,11 @@ public static class CrossValidator
                     issues.Add(new DataIssue(DataFiles.Behaviors, at + "/steps/" + Num(s) + "/sec", null));
                 }
 
+                if (step.Times is { } times && times[0] > times[1])
+                {
+                    issues.Add(new DataIssue(DataFiles.Behaviors, at + "/steps/" + Num(s) + "/times", null));
+                }
+
                 // An idle behaviour has no other one, coming closer is only how a behaviour begins, and an event does not last.
                 if ((b.Idle && step.Face) || (step.Approach is not null && (b.Idle || s > 0)) || (step.While && !b.Lasting))
                 {

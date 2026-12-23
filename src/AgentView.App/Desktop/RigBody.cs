@@ -17,6 +17,7 @@ internal sealed class RigBody : ActorBody
     private readonly ChibiPlayer _player;
     private readonly Surface _surface;
     private readonly double _headTop;
+    private readonly Dictionary<string, double> _headTops = new();
     private string _motion = string.Empty;
     private readonly DesktopConfig _cfg;
     private double _sinkFrom;
@@ -129,6 +130,20 @@ internal sealed class RigBody : ActorBody
 
     internal override double Sunk => _sunk;
 
+    /// <summary>Measured once for each motion, where it is when first asked.</summary>
+    internal override double HeadDrop
+    {
+        get
+        {
+            if (!_headTops.TryGetValue(_motion, out double top))
+            {
+                top = _headTops[_motion] = MeasureHeadTop();
+            }
+
+            return Sunk + top - _headTop;
+        }
+    }
+
     private double SinkOf(string motion) => _cfg.Sink.TryGetValue(motion, out double part) ? part * _cfg.DisplayHeight : 0;
 
     private SKRect Dest => new((float)Layout.Art.Left, (float)(Layout.Art.Top + Sunk), (float)Layout.Art.Right, (float)(Layout.Art.Bottom + Sunk));
@@ -139,7 +154,7 @@ internal sealed class RigBody : ActorBody
         using (var canvas = new SKCanvas(bitmap))
         {
             canvas.Clear(SKColors.Transparent);
-            _player.Draw(canvas, Dest);
+            _player.Draw(canvas, new SKRect((float)Layout.Art.Left, (float)Layout.Art.Top, (float)Layout.Art.Right, (float)Layout.Art.Bottom));
         }
 
         // Only the columns over the feet: twin tails and ornaments at the sides are not the head.

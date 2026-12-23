@@ -37,7 +37,7 @@ public sealed class RigAssetTests
             }
 
             // A repeated motion is repeated as a whole.
-            Assert.All(b.Steps.Where(s => s.While), s => Assert.Equal(s.Ms!.Value, (int)Math.Round(c.Animations[s.Motion!].Duration * 1000)));
+            Assert.All(b.Steps.Where(s => s.While || s.Times is not null), s => Assert.Equal(s.Ms!.Value, (int)Math.Round(c.Animations[s.Motion!].Duration * 1000)));
         }
 
         Assert.Contains(Fx.Defaults.Desktop.Sulk.Face, c.Swaps["face"].Keys);

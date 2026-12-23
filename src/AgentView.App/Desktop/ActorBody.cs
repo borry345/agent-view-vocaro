@@ -24,6 +24,9 @@ internal abstract class ActorBody
     /// <summary>How far the current motion is lowered onto the surface (DIP); the head comes down with it.</summary>
     internal virtual double Sunk => 0;
 
+    /// <summary>How far the head is below its standing height in the current motion (DIP): the lowering and the posture.</summary>
+    internal virtual double HeadDrop => Sunk;
+
     /// <summary>The motions the files offer (developer mode lists them); a picture has none.</summary>
     internal virtual IReadOnlyList<string> Motions => Array.Empty<string>();
 

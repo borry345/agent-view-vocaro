@@ -219,7 +219,7 @@ public sealed class DesktopStageTests
     private static double Gap(Rig r, string a, string b) => Math.Abs(r.Stage.FootOf(a).X - r.Stage.FootOf(b).X);
 
     [Fact]
-    public void A_song_is_met_from_afar_and_accompanied_in_one_way_until_it_ends() => Sta(Idling("stand", "highfive"), r =>
+    public void A_song_is_met_from_afar_and_accompanied_in_one_way_for_a_long_time() => Sta(Idling("stand", "highfive"), r =>
     {
         r.Stage.DevMode = () => true;
         Settle(r, -500);
@@ -231,8 +231,8 @@ public sealed class DesktopStageTests
         r.Run(5);
         Assert.False(r.Stage.FacesLeft(Teto));
         Assert.Equal(0.9 * 150, Gap(r, Teto, Miku), 0);
-        string kept = Assert.Single(Watch(r, Teto, 40));
-        Assert.Contains(kept, new[] { "clap_stand", "clap_sit", "cheer" });
+        string kept = Assert.Single(Watch(r, Teto, 20));
+        Assert.Contains(kept, Ways);
 
         Pick(r, "sing_end");
         Assert.InRange(Watch(r, Teto, 3).Count, 2, 4);
@@ -274,6 +274,28 @@ public sealed class DesktopStageTests
         r.Run(0.1);
         Assert.Equal(new[] { "stand" }, Watch(r, Teto, 5));
         Assert.InRange(Gap(r, Teto, Miku), 560, 600);
+    });
+
+    private static readonly string[] Ways = { "clap_stand", "clap_sit", "cheer", "hum_stand", "hum_sit", "sit" };
+
+    [Fact]
+    public void The_audience_changes_its_way_now_and_then_and_keeps_its_place() => Sta(Idling("stand", "highfive"), r =>
+    {
+        r.Stage.DevMode = () => true;
+        Settle(r, -300);
+        Pick(r, "sing");
+        r.Run(10);
+        double place = r.Stage.FootOf(Teto).X;
+        List<string> seen = Watch(r, Teto, 200);
+
+        // Each way for half a minute to a minute, and never the same one twice in a row.
+        string[] ways = seen.Where(Ways.Contains).ToArray();
+        Assert.InRange(ways.Length, 4, 8);
+        Assert.True(ways.Distinct().Count() > 2, string.Join(" ", ways));
+        Assert.All(ways.Zip(ways.Skip(1)), w => Assert.NotEqual(w.First, w.Second));
+        Assert.DoesNotContain("walk", seen);
+        Assert.DoesNotContain("stand", seen);
+        Assert.Equal(place, r.Stage.FootOf(Teto).X);
     });
 
     private static readonly string[] Crowd = { Miku, Teto, "adachi_rei", "kagamine_rin", "kagamine_len", "megurine_luka" };

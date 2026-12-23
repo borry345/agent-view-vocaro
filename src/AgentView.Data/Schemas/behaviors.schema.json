@@ -75,7 +75,12 @@
               "oneOf": [
                 {
                   "type": "object",
-                  "properties": { "motion": { "$ref": "#/$defs/name" }, "ms": { "$ref": "#/$defs/count" }, "while": { "const": true } },
+                  "properties": {
+                    "motion": { "$ref": "#/$defs/name" },
+                    "ms": { "$ref": "#/$defs/count" },
+                    "while": { "const": true },
+                    "times": { "$ref": "#/$defs/range" }
+                  },
                   "required": [ "motion", "ms" ],
                   "additionalProperties": false
                 },

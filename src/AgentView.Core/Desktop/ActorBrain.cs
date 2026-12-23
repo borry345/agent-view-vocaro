@@ -341,6 +341,11 @@ public sealed class ActorBrain
             _reaction.Until += used.Ms;
         }
 
+        if (_idle is not null)
+        {
+            _idle.Until += used.Ms;
+        }
+
         Resting = false;
         return step with { Motion = _between, Body = Stop(step.Body) };
     }
@@ -510,6 +515,7 @@ public sealed class ActorBrain
             {
                 run.Begun = true;
                 run.Until += step.Ms ?? (step.Sec is null ? 0 : Between(step.Sec));
+                run.Left = step.Times is { } times ? _rng.Next(times[0], times[1] + 1) - 1 : step.While ? int.MaxValue : 0;
                 if (step.Motion is not null)
                 {
                     Round++;
@@ -528,9 +534,10 @@ public sealed class ActorBrain
 
             if (step.Motion is not null)
             {
-                if (step.While && !run.Ended && monoMs >= run.Until)
+                if (run.Left > 0 && !(step.While && run.Ended) && monoMs >= run.Until)
                 {
                     run.Until += step.Ms!.Value;
+                    run.Left--;
                     Round++;
                 }
 
@@ -592,7 +599,10 @@ public sealed class ActorBrain
 
         public bool Ended { get; set; }
 
+        /// <summary>How often the motion of the step is still to be repeated.</summary>
+        public int Left { get; set; }
+
         public bool Over(long monoMs) =>
-            Begun && Step == Steps.Count - 1 && Steps[Step].Motion is not null && (!Steps[Step].While || Ended) && monoMs >= Until;
+            Begun && Step == Steps.Count - 1 && Steps[Step].Motion is not null && (Left == 0 || (Steps[Step].While && Ended)) && monoMs >= Until;
     }
 }

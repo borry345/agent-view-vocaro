@@ -162,7 +162,7 @@ internal sealed class ActorWindow : Window
         }
     }
 
-    /// <summary>A glowstick picture standing on the top of the head, or nothing. It comes down with a sitting body.</summary>
+    /// <summary>A glowstick picture standing on the top of the head, or nothing. It comes down with the head of a sitting body.</summary>
     internal void ShowGlowstick(ImageSource? picture, double size)
     {
         if (picture is null)
@@ -175,14 +175,14 @@ internal sealed class ActorWindow : Window
         _glowstick.Width = size;
         _glowstick.Height = size;
         Canvas.SetLeft(_glowstick, Head.X - (size / 2));
-        Canvas.SetTop(_glowstick, Head.Y + _body.Sunk - size);
+        Canvas.SetTop(_glowstick, Head.Y + _body.HeadDrop - size);
         _glowstick.Visibility = Visibility.Visible;
     }
 
     /// <summary>Notes around the head, at their places from its centre; the rest of the pool is hidden.</summary>
     internal void ShowNotes(IReadOnlyList<ImageSource> pictures, IReadOnlyList<NoteSpot> notes, double size)
     {
-        var centre = new Point(Head.X, Head.Y + _body.Sunk + HeadRadius);
+        var centre = new Point(Head.X, Head.Y + _body.HeadDrop + HeadRadius);
         for (int i = 0; i < _notes.Length; i++)
         {
             Image image = _notes[i];

@@ -46,9 +46,10 @@ public sealed record BehaviorStart(int Weight = 1, IReadOnlyList<int>? EverySec 
 public sealed record BehaviorWhen(string Pose);
 
 /// <summary>
-/// One of: Motion for Ms or for Sec [min, max] seconds, or with While for Ms again and again as long as what set the
-/// behaviour off goes on; Walk to a random spot for at most Sec; Approach the other one up to this part of the display
-/// height, or Spacing further out for each place that is taken, and turn to it; Face the other one.
+/// One of: Motion for Ms or for Sec [min, max] seconds; with Times [min, max] for Ms that many times over; with While for
+/// Ms again and again as long as what set the behaviour off goes on, and at most Times; Walk to a random spot for at most
+/// Sec; Approach the other one up to this part of the display height, or Spacing further out for each place that is taken,
+/// and turn to it; Face the other one.
 /// </summary>
 public sealed record BehaviorStep(string? Motion = null, int? Ms = null, IReadOnlyList<int>? Sec = null, bool While = false,
-    bool Walk = false, double? Approach = null, double? Spacing = null, bool Face = false);
+    bool Walk = false, double? Approach = null, double? Spacing = null, bool Face = false, IReadOnlyList<int>? Times = null);
