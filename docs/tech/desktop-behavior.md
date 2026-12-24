@@ -88,6 +88,22 @@
 - 반응이 끝나면 하던 혼자 하는 행동의 남은 시간을 잇는다. `face`나 `approach`가 있었으면 새로 고른다.
 - 손이 닿는지는 리그 그림에 달려 있고 코드는 확인하지 않는다.
 
+## 말풍선
+
+캐릭터마다 무대가 말풍선 목록(`BubbleLine`: 글자, 이모티콘인지, 시작과 끝 시각)을 가지고, 프레임마다 지금 시각에 맞는 것을 `SpeechBubble`에 넘긴다.
+
+- `Emote`는 이모티콘 이름 목록을 `bubble_ms`씩 이어 붙인다. `Say`는 글 하나를 띄우고, 실패 안내에만 쓴다. 둘 다 목록을 비우고 새로 채운다.
+- 잡담의 답은 상대의 목록에 `bubble_ms` 뒤에 시작하는 것으로 미리 넣는다. 그 사이에 상대에게 새 말풍선이 생기면 답은 사라진다. 답이 시작되면 그 전에 보이던 것과 남은 것을 버린다.
+- 이모티콘은 Windows의 `Segoe UI Emoji` 글꼴로 그린다. WPF는 이 글꼴을 한 가지 색으로 그린다.
+
+```json
+"smile": "🙂"
+{ "kind": "chat", "icon": "coffee", "reply": [ "thumbsup" ], "min_stage": null }
+{ "action": "gift", "reaction": "like", "icons": [ "gift", "love" ], "min_stage": null, "max_stage": null, "mood_band": null, "state": null }
+```
+
+차례로 `emotes.json`의 `emotes`, `chatter.json`의 `lines`, `dialogue.json`의 세트에 들어가는 한 줄이다.
+
 ## 새 동작을 넣을 때 고칠 곳
 
 | 넣는 것 | 고칠 곳 |
@@ -98,6 +114,7 @@
 | 착지 동작 | 리그에 동작 파일, `desktop.json`의 `splat`·`sob.motions`에 순서와 시간. 바닥에서 뜨는 동작은 `sink`, 거기서 이어지는 동작은 `sink_from`(시작 높이를 가져올 동작) |
 | 앉거나 누워서 하는 동작 | 위에 더해 `transitions`의 그 자세 목록과 `sink` |
 | 사용자가 시키는 새 반응 | `ActorBrain`에 메서드, 무대의 메뉴 처리, 메뉴 항목(`IDesktopActions`) |
+| 새 이모티콘 | `emotes.json`에 이름과 글자, 쓰는 곳(`chatter.json`, `dialogue.json`)에 그 이름, 기본값을 단언하는 `DefaultDataTests` |
 | 효과 그림·소리를 동작에 맞추기 | `Core/Desktop/EffectTimeline`, `SoundCues`, 무대의 `Effect` |
 | 동작에 응원봉·음표 띄우기 | `desktop.json`의 `motion_effects`에 동작과 효과 이름. 높이는 리그가 동작마다 한 번 잰 머리 위치를 따른다(`ActorBody.HeadDrop`). 새 효과 이름은 `desktop.schema.json`의 이름 목록, `EffectTimeline`, `ActorEffects`, `ActorWindow`, 무대의 `MotionEffect` |
 

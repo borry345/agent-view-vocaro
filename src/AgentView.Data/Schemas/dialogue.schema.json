@@ -47,10 +47,13 @@
             "invalid"
           ]
         },
-        "line_key": {
-          "type": "string",
-          "minLength": 1,
-          "pattern": "^[a-z0-9_.]+$"
+        "icons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
         },
         "min_stage": {
           "type": [
@@ -89,7 +92,7 @@
       "required": [
         "action",
         "reaction",
-        "line_key",
+        "icons",
         "min_stage",
         "max_stage",
         "mood_band",

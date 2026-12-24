@@ -25,7 +25,7 @@ Claude Code 훅을 설치하면 세션마다 캐릭터가 붙어, 일하는 중�
 
 ## 데이터 덮어쓰기
 
-- 콘텐츠 데이터(캐릭터·대사·가구·수치 등)를 바꾸려면 같은 이름의 파일을 `%APPDATA%\agentview\data\`에 두세요. 파일 단위로
+- 콘텐츠 데이터(캐릭터·이모티콘·가구·수치 등)를 바꾸려면 같은 이름의 파일을 `%APPDATA%\agentview\data\`에 두세요. 파일 단위로
   기본값을 대체하며, 검증에 실패한 파일은 무시되고 설정 → 정보 탭에 표시됩니다.
 - 배포 폴더의 `data-reference\`는 **참고용 사본**입니다. 이 폴더의 파일을 고쳐도 앱에 반영되지 않습니다.
 
@@ -61,6 +61,7 @@ Claude Code 훅을 설치하면 세션마다 캐릭터가 붙어, 일하는 중�
 |---|---|
 | 캐릭터 동작 순서·호출 | `src/AgentView.Core/Desktop/ActorBrain.cs` |
 | 쉬는 행동·캐릭터끼리의 행동과 반응 | `src/AgentView.Data/Default/behaviors.json` |
+| 이모티콘과 쓰는 곳 | `src/AgentView.Data/Default/`의 `emotes.json`, `dialogue.json`(반응), `chatter.json`(잡담) |
 | 던지기·낙하·착지 | `src/AgentView.Core/Desktop/BodyPhysics.cs` |
 | 수치(크기·속도·동작 시간·던지기) | `src/AgentView.Data/Default/desktop.json` (+ `Schemas/desktop.schema.json`) |
 | 바탕화면 캐릭터·우클릭 메뉴 | `src/AgentView.App/Desktop/DesktopStage.cs` |

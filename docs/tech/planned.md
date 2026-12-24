@@ -103,14 +103,13 @@ ample_ratio 0.6, cramped_ratio 0.3      걸을 수 있는 비율이 0.3 미만�
   ```
 
   `append`의 심볼이 없으면 만든다. `replace`·`remove`의 id가 없으면 그 패치 파일은 실패다.
-- 첫 팩: `dialogue`, `chatter`, `chronicle`, `guide`, `furniture_events`. 심볼 이름은 `[a-z0-9_.]+`.
+- 첫 팩: `chronicle`, `guide`, `furniture_events`. 심볼 이름은 `[a-z0-9_.]+`.
 - `when`의 값: 문자열이면 앞 두 글자가 연산(`>=`, `<=` 등)이고 없으면 같음. 배열이면 "이 중 하나". `count_range`만 `[최소, 최대]`(양끝 포함). `weekday`는 mon~sun.
 - 본문의 `[심볼]`은 같은 팩에 그 심볼이 있을 때만 참조이고 없으면 글자 그대로 둔다. 읽을 때 순환과 깊이 8 초과를 검사한다.
 - 문맥에 값이 없는 `{토큰}`은 빈 문자열로 두고 경고를 한 번 남긴다. 치환기 하나가 룰 팩과 `strings`를 모두 맡는다.
 - 최근에 쓴 것 피하기: `rulepacks.recent_k`개를 (팩, 심볼)마다 기억한다. 피하고 남는 것이 없으면 가장 오래된 것부터 허용한다. 저장하지 않는다.
 - 지금 파일에서 옮기는 법:
-  - 대사: 심볼 `<행동>.<반응>`. `min_stage`는 `">=a"`, `max_stage`는 `"<=b"`.
-  - 잡담: 줄마다 심볼 `chatter.<종류>.<n>`. 아이콘은 `chatter.json`에 남긴다.
+  - 반응과 잡담은 이모티콘이라 옮길 문장이 없다. `dialogue.json`과 `chatter.json`에 남긴다.
   - 연대기: 심볼 `chronicle.<종류>`. 자막 설정과 파일 회전 설정은 `chronicle.json`에 남긴다.
 
 ## 응답 창에서 허용·거부하기 (F22의 일부)

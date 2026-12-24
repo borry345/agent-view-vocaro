@@ -66,12 +66,28 @@ public sealed class ChatterTests
         for (int seed = 0; seed < 300; seed++)
         {
             ChatLine? low = FireOnce(new Chatter(Fx.Data.Chatter, new Random(seed)), new[] { "hatsune_miku", "kagamine_rin" }, _ => 1);
-            Assert.NotEqual("chatter.praise.2", low!.TextKey);
+            Assert.NotEqual("praise/heart", low!.Kind + "/" + low.Icon);
             ChatLine? high = FireOnce(new Chatter(Fx.Data.Chatter, new Random(seed)), new[] { "hatsune_miku", "kagamine_rin" }, _ => 3);
-            picked.Add(high!.TextKey);
+            picked.Add(high!.Kind + "/" + high.Icon);
         }
 
-        Assert.Contains("chatter.praise.2", picked);
+        Assert.Contains("praise/heart", picked);
+    }
+
+    [Fact]
+    public void TheAnswer_IsOneOfTheReplies_AndASoloLineHasNone_F10()
+    {
+        ChatterLine prank = Assert.Single(Fx.Data.Chatter.Lines, l => l.Kind == "prank");
+        Assert.Equal(new[] { "anger", "dizzy", "grin", "sweat" }, prank.Reply!);
+        ChatterConfig only = Fx.Data.Chatter with { Lines = new[] { prank, Fx.Data.Chatter.Lines.Single(l => l.Kind == "solo") } };
+        var answers = new HashSet<string?>();
+        for (int seed = 0; seed < 200; seed++)
+        {
+            answers.Add(FireOnce(new Chatter(only, new Random(seed)), new[] { "hatsune_miku", "kagamine_rin" })!.Reply);
+            Assert.Null(FireOnce(new Chatter(only, new Random(seed)), new[] { "hatsune_miku" })!.Reply);
+        }
+
+        Assert.Equal(prank.Reply!.Order(), answers.Order());
     }
 
     [Fact]

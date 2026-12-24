@@ -221,18 +221,14 @@ internal sealed class DesktopStage : IDisposable
             actor.Body.Play(step.Motion);
             actor.Body.Face(actor.Brain.Sulking(mono) ? Cfg.Sulk.Face : null);
             actor.Body.Advance(dt, actor.State.FacingLeft);
-            if (actor.Line is not null && mono >= actor.LineUntil)
-            {
-                actor.Line = null;
-            }
-
-            ImageSource? mark = actor.Line is not null ? null : step.Bubble switch
+            BubbleLine? line = actor.LineAt(mono);
+            ImageSource? mark = line is not null ? null : step.Bubble switch
             {
                 CallBubble.Question => _effects.Question,
                 _ => null,
             };
-            // The picture replaces the lettered bubble; a spoken line replaces both until it fades.
-            actor.Window.Bubble.Show(actor.Line, mark is null ? step.Bubble : CallBubble.None);
+            // The picture replaces the lettered bubble; a line or an emote replaces both until it is over.
+            actor.Window.Bubble.Show(line, mark is null ? step.Bubble : CallBubble.None);
             actor.Window.ShowMark(mark, Cfg.MarkSize, mono / 1000.0);
             Effect(actor, mono);
             MotionEffect(actor, mono);
@@ -410,14 +406,23 @@ internal sealed class DesktopStage : IDisposable
         actor.Brain.Start(behavior, x, faceLeft, mono);
     }
 
-    /// <summary>Shows a line over a character for the data bubble time.</summary>
-    internal void Say(string key, string line)
+    /// <summary>Shows a system notice in words over a character for the data bubble time.</summary>
+    internal void Say(string key, string text) => Show(key, new[] { text }, emote: false);
+
+    /// <summary>Shows emotes (names of emotes.json) over a character one after another, each for the data bubble time.</summary>
+    internal void Emote(string key, IReadOnlyList<string> icons) => Show(key, icons.Select(Glyph), emote: true);
+
+    private string Glyph(string icon) => _data.Emotes.Emotes[icon];
+
+    /// <summary>The new bubbles replace what the character was showing or was about to show.</summary>
+    private void Show(string key, IEnumerable<string> texts, bool emote)
     {
         if (_actors.TryGetValue(key, out Actor? actor))
         {
-            actor.Line = line;
-            actor.LineUntil = _clock.MonoMs() + Cfg.BubbleMs;
-            actor.Window.Bubble.Show(line, CallBubble.None);
+            long mono = _clock.MonoMs();
+            actor.Lines.Clear();
+            actor.Lines.AddRange(texts.Select((t, i) => new BubbleLine(t, emote, mono + ((long)i * Cfg.BubbleMs), mono + ((i + 1L) * Cfg.BubbleMs))));
+            actor.Window.Bubble.Show(actor.LineAt(mono), CallBubble.None);
         }
     }
 
@@ -792,7 +797,10 @@ internal sealed class DesktopStage : IDisposable
         _surfaces = SurfaceMap.Build(_env.Windows(), _bounds, headroom, Cfg.DisplayHeight * 0.3 * _dpr);
     }
 
-    /// <summary>A new chatter line (F10) is said by its speaker; two resting neighbours also do what the data has for it.</summary>
+    /// <summary>
+    /// A new chat (F10): the speaker shows its emote and then the partner its answer; two resting neighbours also do what the
+    /// data has for it.
+    /// </summary>
     private void Chatter(BandModel model)
     {
         ChatLine? chat = model.Chat;
@@ -807,9 +815,19 @@ internal sealed class DesktopStage : IDisposable
             return;
         }
 
-        Say(chat.CharA, _text.Get(chat.TextKey));
-        if (chat.CharB is not { } other || !_actors.TryGetValue(other, out Actor? listener)
-            || !speaker.Brain.Resting || !listener.Brain.Resting)
+        Emote(chat.CharA, new[] { chat.Icon });
+        if (chat.CharB is not { } other || !_actors.TryGetValue(other, out Actor? listener))
+        {
+            return;
+        }
+
+        if (chat.Reply is { } reply)
+        {
+            long from = _clock.MonoMs() + Cfg.BubbleMs;
+            listener.Lines.Add(new BubbleLine(Glyph(reply), true, from, from + Cfg.BubbleMs));
+        }
+
+        if (!speaker.Brain.Resting || !listener.Brain.Resting)
         {
             return;
         }
@@ -860,9 +878,8 @@ internal sealed class DesktopStage : IDisposable
 
         public double DoneSec { get; set; }
 
-        public string? Line { get; set; }
-
-        public long LineUntil { get; set; }
+        /// <summary>The bubble on screen and the ones to come.</summary>
+        public List<BubbleLine> Lines { get; } = new();
 
         public Point? PressAt { get; set; }
 
@@ -871,5 +888,13 @@ internal sealed class DesktopStage : IDisposable
         public bool Dragging { get; set; }
 
         public List<(long At, Point Px)> Trail { get; } = new();
+
+        /// <summary>The bubble to show now, or null. The one that started last drops those before it, and one that is over goes too.</summary>
+        public BubbleLine? LineAt(long mono)
+        {
+            Lines.RemoveRange(0, Math.Max(0, Lines.FindLastIndex(l => l.From <= mono)));
+            Lines.RemoveAll(l => l.Until <= mono);
+            return Lines.Count > 0 && Lines[0].From <= mono ? Lines[0] : null;
+        }
     }
 }

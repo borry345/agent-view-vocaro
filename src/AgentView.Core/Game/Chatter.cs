@@ -86,7 +86,8 @@ public sealed class Chatter
         }
 
         ChatterLine line = lines[_rng.Next(lines.Count)];
-        return new ChatLine(line.Kind, line.Icon, line.TextKey, a, b);
+        string? reply = line.Reply is { Count: > 0 } replies ? replies[_rng.Next(replies.Count)] : null;
+        return new ChatLine(line.Kind, line.Icon, reply, a, b);
     }
 
     /// <summary>Draws one interval in milliseconds, uniform over [min, max] seconds (inclusive).</summary>

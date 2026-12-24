@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "emotes": {
+    "tired": "😪",
+    "smile": "🙂",
+    "grin": "😆",
+    "laptop": "💻",
+    "heart": "💗",
+    "stop": "✋",
+    "yum": "😋",
+    "starstruck": "🤩",
+    "dizzy": "😵",
+    "blush": "😊",
+    "hearts": "💕",
+    "gift": "🎁",
+    "love": "😍",
+    "muscle": "💪",
+    "ok": "👌",
+    "chat": "💬",
+    "coffee": "☕",
+    "thumbsup": "👍",
+    "star": "⭐",
+    "tease": "😜",
+    "anger": "💢",
+    "sweat": "💦",
+    "note": "🎵"
+  }
+}

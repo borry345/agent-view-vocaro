@@ -27,7 +27,7 @@ public sealed class F10_ChatterTests
     }
 
     [Fact]
-    public void TA10_1_TwoCharacters_GetIconPlusOneLineBubble_FromDataRows()
+    public void TA10_1_TwoCharacters_GetAnEmoteAndAnAnswer_FromDataRows()
     {
         for (int seed = 0; seed < 100; seed++)
         {
@@ -39,10 +39,9 @@ public sealed class F10_ChatterTests
             Assert.Contains(line.CharA, new[] { "hatsune_miku", "kagamine_rin" });
             Assert.Contains(line.CharB!, new[] { "hatsune_miku", "kagamine_rin" });
             Assert.False(string.IsNullOrEmpty(line.Icon));
-            Assert.Contains(Cfg.Lines, r => r.Kind == line.Kind && r.Icon == line.Icon && r.TextKey == line.TextKey);
-            string text = Fx.Defaults.Strings.Strings[line.TextKey];
-            Assert.DoesNotContain('\n', text);
-            Assert.False(string.IsNullOrWhiteSpace(text));
+            Assert.Contains(Cfg.Lines, r => r.Kind == line.Kind && r.Icon == line.Icon && r.Reply!.Contains(line.Reply));
+            Assert.False(string.IsNullOrWhiteSpace(Fx.Defaults.Emotes.Emotes[line.Icon]));
+            Assert.False(string.IsNullOrWhiteSpace(Fx.Defaults.Emotes.Emotes[line.Reply!]));
         }
     }
 
@@ -139,7 +138,8 @@ public sealed class F10_ChatterTests
             Assert.Equal("solo", line.Kind);
             Assert.Equal("hatsune_miku", line.CharA);
             Assert.Null(line.CharB);
-            Assert.Contains(Cfg.Lines, r => r.Kind == "solo" && r.TextKey == line.TextKey && r.Icon == line.Icon);
+            Assert.Null(line.Reply);
+            Assert.Contains(Cfg.Lines, r => r.Kind == "solo" && r.Icon == line.Icon);
         }
     }
 
@@ -157,15 +157,16 @@ public sealed class F10_ChatterTests
         for (int seed = 0; seed < 300; seed++)
         {
             ChatLine low = DrawDue(new Chatter(Cfg, new Random(seed)), new[] { "hatsune_miku", "kagamine_rin" }, _ => 2);
-            Assert.NotEqual("chatter.praise.2", low.TextKey);
+            Assert.NotEqual(("praise", "heart"), (low.Kind, low.Icon));
             ChatLine none = DrawDue(new Chatter(Cfg, new Random(seed)), new[] { "hatsune_miku", "kagamine_rin" });
-            Assert.NotEqual("chatter.praise.2", none.TextKey);
+            Assert.NotEqual(("praise", "heart"), (none.Kind, none.Icon));
         }
 
         bool seen = false;
         for (int seed = 0; seed < 300 && !seen; seed++)
         {
-            seen = DrawDue(new Chatter(Cfg, new Random(seed)), new[] { "hatsune_miku", "kagamine_rin" }, _ => 3).TextKey == "chatter.praise.2";
+            ChatLine high = DrawDue(new Chatter(Cfg, new Random(seed)), new[] { "hatsune_miku", "kagamine_rin" }, _ => 3);
+            seen = (high.Kind, high.Icon) == ("praise", "heart");
         }
 
         Assert.True(seen);
@@ -176,26 +177,28 @@ public sealed class F10_ChatterTests
     {
         ChatterConfig only = Cfg with
         {
-            Lines = new[] { new ChatterLine("chat", "note", "chatter.chat.2", null), new ChatterLine("solo", "zzz", "chatter.solo.2", null) },
+            Lines = new[] { new ChatterLine("chat", "star", new[] { "ok" }, null), new ChatterLine("solo", "yum", null, null) },
         };
         for (int seed = 0; seed < 50; seed++)
         {
             ChatLine pair = DrawDue(new Chatter(only, new Random(seed)), new[] { "hatsune_miku", "kagamine_rin" });
             ChatLine solo = DrawDue(new Chatter(only, new Random(seed)), new[] { "hatsune_miku" });
-            Assert.Equal(("chat", "note", "chatter.chat.2"), (pair.Kind, pair.Icon, pair.TextKey));
-            Assert.Equal(("solo", "zzz", "chatter.solo.2"), (solo.Kind, solo.Icon, solo.TextKey));
+            Assert.Equal(("chat", "star", "ok"), (pair.Kind, pair.Icon, pair.Reply));
+            Assert.Equal(("solo", "yum", null), (solo.Kind, solo.Icon, solo.Reply));
         }
     }
 
     [Fact]
-    public void TA10_6_EveryDataRowHasExistingSingleLineText()
+    public void TA10_6_EveryDataRowHasExistingEmotes()
     {
         Assert.NotEmpty(Cfg.Lines);
         foreach (ChatterLine row in Cfg.Lines)
         {
-            Assert.True(Fx.Defaults.Strings.Strings.TryGetValue(row.TextKey, out string? text), row.TextKey);
-            Assert.DoesNotContain('\n', text!);
-            Assert.False(string.IsNullOrWhiteSpace(row.Icon));
+            foreach (string name in (row.Reply ?? Array.Empty<string>()).Append(row.Icon))
+            {
+                Assert.True(Fx.Defaults.Emotes.Emotes.TryGetValue(name, out string? glyph), name);
+                Assert.False(string.IsNullOrWhiteSpace(glyph));
+            }
         }
     }
 

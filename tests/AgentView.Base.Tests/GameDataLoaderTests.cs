@@ -64,6 +64,23 @@ public sealed class GameDataLoaderTests : IDisposable
         Assert.Equal(60, data.Timing.HummingMin);
     }
 
+    [Fact]
+    public void UserEmotes_ReplaceTheGlyphs_AndAreDroppedWhenAUsedNameIsMissing_F20()
+    {
+        JsonNode emotes = DataFiles.ReadDefaultNode(DataFiles.Emotes);
+        emotes["emotes"]!["smile"] = "\u263A";
+        WriteUser(DataFiles.Emotes, emotes);
+        (GameData data, IReadOnlyList<DataIssue> issues) = Load();
+        Assert.Empty(issues);
+        Assert.Equal("\u263A", data.Emotes.Emotes["smile"]);
+
+        emotes["emotes"]!.AsObject().Remove("tired");
+        WriteUser(DataFiles.Emotes, emotes);
+        (data, issues) = Load();
+        Assert.Equal(new DataIssue(DataFiles.Emotes, "/sets/default/0/icons/0", DataFiles.Dialogue), Assert.Single(issues));
+        Assert.Equal("\U0001F642", data.Emotes.Emotes["smile"]);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(6)]

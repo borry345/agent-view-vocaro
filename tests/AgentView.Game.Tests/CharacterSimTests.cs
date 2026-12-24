@@ -175,7 +175,7 @@ public sealed class CharacterSimTests
 
         Assert.Equal(ReactionKind.Refuse, sim.Talk("hatsune_miku", Fx.T0 + (5 * Fx.Min)).Kind);
         Assert.Equal(ReactionKind.Refuse, sim.Talk("hatsune_miku", Fx.T0 + (9 * Fx.Min)).Kind);
-        Assert.Equal("dialogue.talk.refuse", sim.Talk("hatsune_miku", Fx.T0 + (9 * Fx.Min)).LineKey);
+        Assert.Equal(new[] { "stop" }, sim.Talk("hatsune_miku", Fx.T0 + (9 * Fx.Min)).Icons);
 
         Assert.Equal(ReactionKind.Normal, sim.Talk("hatsune_miku", Fx.T0 + (10 * Fx.Min)).Kind);
         Assert.Equal(new StreakState(Fx.T0 + (10 * Fx.Min), 1), save.Streaks["hatsune_miku"]["talk"]);
@@ -243,7 +243,7 @@ public sealed class CharacterSimTests
         Reaction full = sim.Snack("hatsune_miku", Fx.T0 + 2);
 
         Assert.Equal(ReactionKind.Full, full.Kind);
-        Assert.Equal("dialogue.snack.full", full.LineKey);
+        Assert.Equal(new[] { "dizzy" }, full.Icons);
         Assert.Equal(60, state.Mood, 9);
     }
 
@@ -331,14 +331,24 @@ public sealed class CharacterSimTests
     {
         (CharacterSim sim, SaveModel save) = Make();
 
-        Assert.Equal("dialogue.talk.normal.mid", sim.Talk("hatsune_miku", Fx.T0).LineKey);
+        Assert.Equal(new[] { "smile" }, sim.Talk("hatsune_miku", Fx.T0).Icons);
         sim.SimTick(0, new[] { MainUnit("hatsune_miku", UnitState.Working) }, 0);
-        Assert.Equal("dialogue.talk.normal.working", sim.Talk("hatsune_miku", Fx.T0 + 1).LineKey);
+        Assert.Equal(new[] { "laptop" }, sim.Talk("hatsune_miku", Fx.T0 + 1).Icons);
         sim.SimTick(0, NoUnits, 0);
         save.Characters["hatsune_miku"].Affection = 600;
         Reaction close = sim.Talk("hatsune_miku", Fx.T0 + 2);
-        Assert.Equal("dialogue.talk.normal.close", close.LineKey);
+        Assert.Equal(new[] { "heart" }, close.Icons);
         Assert.Equal("react", close.PoseKey);
+    }
+
+    [Fact]
+    public void AReaction_CarriesTheIconsOfItsLineInOrder_OrNoneWithoutALine_F9()
+    {
+        (CharacterSim sim, _) = Make();
+        Assert.Equal(new[] { "gift", "smile" }, sim.Gift("hatsune_miku", "negi", Fx.T0).Icons);
+
+        var bare = Fx.Data with { Dialogue = Fx.Data.Dialogue with { Sets = new Dictionary<string, IReadOnlyList<DialogueLine>>() } };
+        Assert.Empty(new CharacterSim(bare, Fx.Save(0, "hatsune_miku")).Talk("hatsune_miku", Fx.T0).Icons);
     }
 
     [Fact]

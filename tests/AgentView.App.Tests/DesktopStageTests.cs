@@ -116,6 +116,8 @@ public sealed class DesktopStageTests
             .Append(new DesktopBehavior("idle", new BehaviorStart(1), new BehaviorStep[] { new(motion, Sec: new[] { 9, 9 }) })).ToList()),
     };
 
+    private static string Glyph(string emote) => Fx.Defaults.Emotes.Emotes[emote];
+
     /// <summary>Miku and Teto with one session each in the given state; null is without a session.</summary>
     private static BandModel Two(UnitState? miku, UnitState? teto)
     {
@@ -436,8 +438,8 @@ public sealed class DesktopStageTests
     public void A_chatter_line_brings_two_neighbours_side_by_side_before_its_motion(string kind, double apart, string motion) => Sta(Idling("stand", "highfive"), r =>
     {
         Settle(r, apart);
-        r.Stage.Apply(Two(null, null) with { Chat = new ChatLine(kind, "note", "chatter.chat.1", Teto, Miku) });
-        Assert.Equal("오늘 뭐 했어?", r.Stage.BubbleTextOf(Teto));
+        r.Stage.Apply(Two(null, null) with { Chat = new ChatLine(kind, "chat", "smile", Teto, Miku) });
+        Assert.Equal(Glyph("chat"), r.Stage.BubbleTextOf(Teto));
         for (int i = 0; i < 100 && r.Stage.MotionOf(Teto) != motion; i++)
         {
             Assert.NotEqual(motion, r.Stage.MotionOf(Miku));
@@ -454,7 +456,7 @@ public sealed class DesktopStageTests
     public void A_chatter_line_between_distant_ones_is_only_said() => Sta(Idling("stand", "highfive"), r =>
     {
         Settle(r, 300);
-        r.Stage.Apply(Two(null, null) with { Chat = new ChatLine("chat", "note", "chatter.chat.1", Teto, Miku) });
+        r.Stage.Apply(Two(null, null) with { Chat = new ChatLine("chat", "chat", "smile", Teto, Miku) });
         Assert.NotNull(r.Stage.BubbleTextOf(Teto));
         Assert.Equal(new[] { "stand" }, Watch(r, Miku, 5));
     });
@@ -467,7 +469,7 @@ public sealed class DesktopStageTests
         Put(r, Miku, -29980, -28970);
         Put(r, Teto, -29990, -28970);
         r.Run(4);
-        r.Stage.Apply(Two(null, null) with { Chat = new ChatLine("chat", "note", "chatter.chat.1", Teto, Miku) });
+        r.Stage.Apply(Two(null, null) with { Chat = new ChatLine("chat", "chat", "smile", Teto, Miku) });
         r.Run(3);
         Assert.Equal(("talk", "talk"), (r.Stage.MotionOf(Miku), r.Stage.MotionOf(Teto)));
         Assert.Equal(0.65 * 150, r.Stage.FootOf(Teto).X - r.Stage.FootOf(Miku).X, 0);
@@ -709,15 +711,115 @@ public sealed class DesktopStageTests
     [Fact]
     public void A_chatter_line_is_said_once_and_the_pair_faces_each_other() => Sta(r =>
     {
-        BandModel model = Model("hatsune_miku", "kasane_teto") with { Chat = new ChatLine("chat", "note", "chatter.chat.1", "hatsune_miku", "kasane_teto") };
+        BandModel model = Model("hatsune_miku", "kasane_teto") with { Chat = new ChatLine("chat", "chat", "smile", "hatsune_miku", "kasane_teto") };
         r.Stage.Apply(model);
         r.Run(0.5);
 
-        Assert.Equal("오늘 뭐 했어?", r.Stage.BubbleTextOf("hatsune_miku"));
+        Assert.Equal(Glyph("chat"), r.Stage.BubbleTextOf("hatsune_miku"));
         r.Run(7);
         r.Stage.Apply(model);
         r.Run(0.1);
         Assert.Null(r.Stage.BubbleTextOf("hatsune_miku"));
+    });
+
+    /// <summary>The bubbles of a character over some seconds, each once; "-" is none.</summary>
+    private static List<string> Bubbles(Rig r, string key, double seconds)
+    {
+        var seen = new List<string>();
+        for (int i = 0; i < seconds * 30; i++)
+        {
+            string now = r.Stage.BubbleTextOf(key) ?? "-";
+            if (seen.Count == 0 || seen[^1] != now)
+            {
+                seen.Add(now);
+            }
+
+            r.Run(0.03);
+        }
+
+        return seen;
+    }
+
+    [Theory]
+    [InlineData(200, null)]
+    [InlineData(900, null)]
+    [InlineData(200, UnitState.Working)]
+    public void F10_the_partner_answers_when_the_bubble_of_the_speaker_is_over(double apart, UnitState? state) => Sta(Idling("stand", "highfive"), r =>
+    {
+        Settle(r, apart);
+        r.Stage.Apply(Two(state, state) with { Chat = new ChatLine("chat", "coffee", "thumbsup", Teto, Miku) });
+        long start = r.Clock.Now;
+        while (r.Stage.BubbleTextOf(Teto) is not null)
+        {
+            Assert.Equal((Glyph("coffee"), null), (r.Stage.BubbleTextOf(Teto), r.Stage.BubbleTextOf(Miku)));
+            r.Run(0.03);
+        }
+
+        Assert.InRange(r.Clock.Now - start, 6000, 6040);
+        Assert.Equal(new[] { Glyph("thumbsup"), "-" }, Bubbles(r, Miku, 8));
+        Assert.InRange(r.Clock.Now - start, 12000, 15000);
+        Assert.Null(r.Stage.BubbleTextOf(Teto));
+    });
+
+    [Fact]
+    public void F10_a_solo_line_and_a_partner_that_is_not_there_get_no_answer() => Sta(r =>
+    {
+        r.Stage.Apply(Model(Miku) with { Chat = new ChatLine("solo", "note", null, Miku, null) });
+        Assert.Equal(new[] { Glyph("note"), "-" }, Bubbles(r, Miku, 14));
+        r.Stage.Apply(Model(Miku) with { Chat = new ChatLine("chat", "chat", "smile", Miku, Teto) });
+        Assert.Equal(new[] { Glyph("chat"), "-" }, Bubbles(r, Miku, 14));
+    });
+
+    [Fact]
+    public void F9_the_icons_of_a_reaction_follow_each_other() => Sta(r =>
+    {
+        r.Stage.Apply(Model(Miku));
+        r.Stage.Emote(Miku, new[] { "gift", "smile" });
+        var text = (TextBlock)r.Stage.WindowOf(Miku)!.Bubble.Child;
+        Assert.Equal((20.0, "Segoe UI Emoji"), (text.FontSize, text.FontFamily.Source));
+        r.Run(5.9);
+        Assert.Equal(Glyph("gift"), r.Stage.BubbleTextOf(Miku));
+        r.Run(0.2);
+        Assert.Equal(Glyph("smile"), r.Stage.BubbleTextOf(Miku));
+        r.Run(5.7);
+        Assert.Equal(new[] { Glyph("smile"), "-" }, Bubbles(r, Miku, 8));
+
+        r.Stage.Emote(Miku, Array.Empty<string>());
+        Assert.Null(r.Stage.BubbleTextOf(Miku));
+    });
+
+    [Fact]
+    public void F9_a_new_bubble_replaces_the_one_shown_and_the_ones_to_come() => Sta(r =>
+    {
+        r.Stage.Apply(Model(Miku, Teto) with { Chat = new ChatLine("chat", "chat", "smile", Miku, Teto) });
+        r.Stage.Emote(Miku, new[] { "gift", "smile" });
+        r.Stage.Emote(Teto, new[] { "blush" });
+        r.Stage.Emote(Miku, new[] { "yum" });
+        Assert.Equal(Glyph("blush"), r.Stage.BubbleTextOf(Teto));
+        Assert.Equal(new[] { Glyph("yum"), "-" }, Bubbles(r, Miku, 14));
+        Assert.Null(r.Stage.BubbleTextOf(Teto));
+    });
+
+    [Fact]
+    public void F10_an_answer_replaces_the_rest_of_an_older_reaction() => Sta(r =>
+    {
+        r.Stage.Apply(Model(Miku, Teto));
+        r.Stage.Emote(Teto, new[] { "gift", "yum", "love" });
+        r.Run(1);
+        r.Stage.Apply(Model(Miku, Teto) with { Chat = new ChatLine("chat", "chat", "smile", Miku, Teto) });
+        Assert.Equal(new[] { Glyph("gift"), Glyph("yum"), Glyph("smile"), "-" }, Bubbles(r, Teto, 20));
+    });
+
+    [Fact]
+    public void F9_a_failed_command_is_told_in_words() => Sta(r =>
+    {
+        r.Stage.Apply(Model(Miku));
+        r.Stage.Emote(Miku, new[] { "smile" });
+        r.Stage.Say(Miku, "재화가 부족해요");
+        var text = (TextBlock)r.Stage.WindowOf(Miku)!.Bubble.Child;
+        Assert.Equal("재화가 부족해요", r.Stage.BubbleTextOf(Miku));
+        Assert.Equal((13.0, SystemFonts.MessageFontFamily), (text.FontSize, text.FontFamily));
+        Assert.Equal(new[] { "재화가 부족해요", "-" }, Bubbles(r, Miku, 14));
     });
 
     [Fact]

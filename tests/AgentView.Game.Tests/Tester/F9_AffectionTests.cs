@@ -222,20 +222,20 @@ public sealed class F9_AffectionTests
     [Fact]
     public void DifferentStage_SameAction_PicksDifferentLine()
     {
-        string LineAt(double affection)
+        string IconAt(double affection)
         {
             SaveModel save = Save();
             save.Characters["hatsune_miku"].Affection = affection;
             using var g = new G3Rig(save);
             g.Do(CommandKinds.Talk, "hatsune_miku");
-            return g.Last!.LineKey;
+            return Assert.Single(g.Last!.Icons);
         }
 
         // dialogue.json default set: talk/normal with min_stage 4 ("close") outranks the mood-band line.
-        Assert.Equal("dialogue.talk.normal.mid", LineAt(0));
+        Assert.Equal("smile", IconAt(0));
         // The line is chosen after the talk gain (+2): 597 -> 599 is stage 3, 598 -> 600 is stage 4.
-        Assert.Equal("dialogue.talk.normal.mid", LineAt(597));
-        Assert.Equal("dialogue.talk.normal.close", LineAt(598));
+        Assert.Equal("smile", IconAt(597));
+        Assert.Equal("heart", IconAt(598));
     }
 
     [Fact]
@@ -283,18 +283,18 @@ public sealed class F9_AffectionTests
     {
         using var g = new G3Rig(Save());
         var kinds = new List<ReactionKind>();
-        var lines = new List<string>();
+        var icons = new List<string>();
         for (int i = 0; i < 8; i++)
         {
             Assert.True(g.Do(CommandKinds.Talk, "hatsune_miku").Ok);
             kinds.Add(g.Last!.Kind);
-            lines.Add(g.Last!.LineKey);
+            icons.Add(Assert.Single(g.Last!.Icons));
         }
 
         Assert.Equal(new[] { ReactionKind.Normal, ReactionKind.Normal, ReactionKind.Normal, ReactionKind.Normal }, kinds.Take(4).ToArray());
         Assert.All(kinds.Skip(4), k => Assert.Equal(ReactionKind.Refuse, k));
-        Assert.Single(lines.Skip(4).Distinct());
-        Assert.Equal("dialogue.talk.refuse", lines[4]);
+        Assert.Single(icons.Skip(4).Distinct());
+        Assert.Equal("stop", icons[4]);
         Assert.Equal(0, g.Save.Economy.Balance); // talk is free
     }
 

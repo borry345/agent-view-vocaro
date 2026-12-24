@@ -125,6 +125,26 @@ public sealed class DefaultDataTests
     }
 
     [Fact]
+    public void Emotes_AreSingleGlyphs_AndTheLinesUseThem_F20()
+    {
+        Assert.Equal(23, Data.Emotes.Emotes.Count);
+        Assert.All(Data.Emotes.Emotes.Values, g => Assert.Single(g.EnumerateRunes()));
+        Assert.Equal("\U0001F642", Data.Emotes.Emotes["smile"]);
+        Assert.Equal(new[] { "chat > smile", "coffee > thumbsup", "star > blush", "heart > heart", "tease > anger dizzy grin sweat", "note" },
+            Data.Chatter.Lines.Select(l => l.Reply is null ? l.Icon : l.Icon + " > " + string.Join(' ', l.Reply)));
+        Assert.Equal(
+            new[]
+            {
+                "talk.normal tired", "talk.normal smile", "talk.normal grin", "talk.normal laptop", "talk.normal heart", "talk.refuse stop",
+                "snack.normal yum", "snack.like starstruck", "snack.full dizzy",
+                "pet.normal blush", "pet.special_like hearts", "pet.special_refuse stop",
+                "gift.normal gift smile", "gift.like gift love", "gift.full gift stop",
+                "cheer.normal muscle", "cheer.invalid ok",
+            },
+            Data.Dialogue.Sets["default"].Select(l => l.Action + "." + l.Reaction + " " + string.Join(' ', l.Icons)));
+    }
+
+    [Fact]
     public void Credits_TextIsCopiedVerbatimFromDraft()
     {
         string draft = File.ReadAllText(Path.Combine(TestSupport.RepoRoot(), "docs", "design", "credits_draft.md"), Encoding.UTF8)

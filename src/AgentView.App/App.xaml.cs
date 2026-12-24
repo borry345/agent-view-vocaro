@@ -631,12 +631,20 @@ public partial class App : Application, Desktop.IDesktopActions
 
     void Desktop.IDesktopActions.OpenTerminal(int pid) => _band?.OpenTerminal(pid);
 
-    /// <summary>Runs a talk, snack or pet command and lets the character say the answer (or why not).</summary>
+    /// <summary>Runs a talk, snack or pet command and lets the character show its reaction (or why not, in words).</summary>
     private Reaction? Interact(string kind, string charId)
     {
         TxResult result = RunCommand(new Command(kind, charId));
         Reaction? reaction = result.Ok ? Snapshot()?.LastReaction : null;
-        _desktop?.Say(charId, reaction is null ? ResultText(result) : Text.Get(reaction.LineKey));
+        if (reaction is null)
+        {
+            _desktop?.Say(charId, ResultText(result));
+        }
+        else
+        {
+            _desktop?.Emote(charId, reaction.Icons);
+        }
+
         return reaction;
     }
 

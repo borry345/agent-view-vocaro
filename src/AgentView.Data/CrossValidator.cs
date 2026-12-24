@@ -39,8 +39,8 @@ public static class CrossValidator
         CheckFurniture(data, issues);
         CheckPoses(data.Poses, issues);
         CheckUi(data.Ui, issues);
-        CheckChatter(data.Chatter, issues);
-        CheckDialogue(data.Dialogue, issues);
+        CheckChatter(data, issues);
+        CheckDialogue(data, issues);
         CheckBadges(data.Badges, issues);
         CheckBehaviors(data, issues);
         CheckStringKeys(data, issues);
@@ -389,11 +389,38 @@ public static class CrossValidator
         }
     }
 
-    private static void CheckChatter(ChatterConfig c, List<DataIssue> issues)
+    private static void CheckChatter(GameData data, List<DataIssue> issues)
     {
+        ChatterConfig c = data.Chatter;
         if (c.IntervalSec.Count != 2 || c.IntervalSec[0] > c.IntervalSec[1])
         {
             issues.Add(new DataIssue(DataFiles.Chatter, "/interval_sec", null));
+        }
+
+        for (int i = 0; i < c.Lines.Count; i++)
+        {
+            ChatterLine line = c.Lines[i];
+            string at = "/lines/" + Num(i);
+            IReadOnlyList<string> reply = line.Reply ?? Array.Empty<string>();
+            CheckEmotes(data, new[] { line.Icon }, DataFiles.Chatter, _ => at + "/icon", issues);
+            CheckEmotes(data, reply, DataFiles.Chatter, n => at + "/reply/" + Num(n), issues);
+
+            // Nobody is there to answer a solo line; every other line is answered.
+            if ((line.Kind == "solo") != (reply.Count == 0))
+            {
+                issues.Add(new DataIssue(DataFiles.Chatter, at + "/reply", null));
+            }
+        }
+    }
+
+    private static void CheckEmotes(GameData data, IReadOnlyList<string> names, string file, Func<int, string> path, List<DataIssue> issues)
+    {
+        for (int i = 0; i < names.Count; i++)
+        {
+            if (!data.Emotes.Emotes.ContainsKey(names[i]))
+            {
+                issues.Add(new DataIssue(file, path(i), DataFiles.Emotes));
+            }
         }
     }
 
@@ -454,16 +481,18 @@ public static class CrossValidator
         }
     }
 
-    private static void CheckDialogue(DialogueData d, List<DataIssue> issues)
+    private static void CheckDialogue(GameData data, List<DataIssue> issues)
     {
-        foreach (KeyValuePair<string, IReadOnlyList<DialogueLine>> set in d.Sets.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+        foreach (KeyValuePair<string, IReadOnlyList<DialogueLine>> set in data.Dialogue.Sets.OrderBy(kv => kv.Key, StringComparer.Ordinal))
         {
             for (int i = 0; i < set.Value.Count; i++)
             {
                 DialogueLine line = set.Value[i];
+                string at = "/sets/" + set.Key + "/" + Num(i);
+                CheckEmotes(data, line.Icons, DataFiles.Dialogue, n => at + "/icons/" + Num(n), issues);
                 if (line.MinStage is not null && line.MaxStage is not null && line.MinStage > line.MaxStage)
                 {
-                    issues.Add(new DataIssue(DataFiles.Dialogue, "/sets/" + set.Key + "/" + Num(i) + "/min_stage", null));
+                    issues.Add(new DataIssue(DataFiles.Dialogue, at + "/min_stage", null));
                 }
             }
         }
@@ -502,19 +531,6 @@ public static class CrossValidator
         }
 
         yield return (DataFiles.Characters, "/null_character/name_key", data.Characters.NullCharacter.NameKey);
-
-        foreach (KeyValuePair<string, IReadOnlyList<DialogueLine>> set in data.Dialogue.Sets.OrderBy(kv => kv.Key, StringComparer.Ordinal))
-        {
-            for (int i = 0; i < set.Value.Count; i++)
-            {
-                yield return (DataFiles.Dialogue, "/sets/" + set.Key + "/" + Num(i) + "/line_key", set.Value[i].LineKey);
-            }
-        }
-
-        for (int i = 0; i < data.Chatter.Lines.Count; i++)
-        {
-            yield return (DataFiles.Chatter, "/lines/" + Num(i) + "/text_key", data.Chatter.Lines[i].TextKey);
-        }
 
         foreach (KeyValuePair<string, string> t in data.Chronicle.Templates.OrderBy(kv => kv.Key, StringComparer.Ordinal))
         {

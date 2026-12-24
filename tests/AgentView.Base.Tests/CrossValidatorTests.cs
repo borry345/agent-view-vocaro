@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using AgentView.Core.Types;
@@ -166,6 +167,45 @@ public sealed class CrossValidatorTests
     {
         var strings = Data.Strings.Strings.Where(kv => kv.Key != "state.bored").ToDictionary(kv => kv.Key, kv => kv.Value);
         Assert.Equal(new DataIssue(DataFiles.Strings, "/strings/state.bored", null), Only(Data with { Strings = Data.Strings with { Strings = strings } }));
+    }
+
+    private static GameData WithChatterLine(int index, ChatterLine line)
+    {
+        var lines = Data.Chatter.Lines.ToList();
+        lines[index] = line;
+        return Data with { Chatter = Data.Chatter with { Lines = lines } };
+    }
+
+    [Fact]
+    public void Chatter_UnknownEmote_ReportsEmotesPeer_F10()
+    {
+        ChatterLine line = Data.Chatter.Lines[0];
+        Assert.Equal(new DataIssue(DataFiles.Chatter, "/lines/0/icon", DataFiles.Emotes), Only(WithChatterLine(0, line with { Icon = "zzz" })));
+        Assert.Equal(new DataIssue(DataFiles.Chatter, "/lines/0/reply/1", DataFiles.Emotes),
+            Only(WithChatterLine(0, line with { Reply = new[] { "smile", "zzz" } })));
+    }
+
+    [Fact]
+    public void Chatter_OnlyASoloLineGoesWithoutAReply_F10()
+    {
+        var missing = new DataIssue(DataFiles.Chatter, "/lines/0/reply", null);
+        ChatterLine line = Data.Chatter.Lines[0];
+        Assert.Equal(missing, Only(WithChatterLine(0, line with { Reply = null })));
+        Assert.Equal(missing, Only(WithChatterLine(0, line with { Reply = Array.Empty<string>() })));
+
+        int solo = Data.Chatter.Lines.Count - 1;
+        Assert.Equal(new DataIssue(DataFiles.Chatter, "/lines/" + solo + "/reply", null),
+            Only(WithChatterLine(solo, Data.Chatter.Lines[solo] with { Reply = new[] { "smile" } })));
+    }
+
+    [Fact]
+    public void Dialogue_UnknownEmote_ReportsEmotesPeer_F9()
+    {
+        var lines = Data.Dialogue.Sets["default"].ToList();
+        lines[2] = lines[2] with { Icons = new[] { "grin", "zzz" } };
+        var sets = new Dictionary<string, IReadOnlyList<DialogueLine>> { ["default"] = lines };
+        Assert.Equal(new DataIssue(DataFiles.Dialogue, "/sets/default/2/icons/1", DataFiles.Emotes),
+            Only(Data with { Dialogue = Data.Dialogue with { Sets = sets } }));
     }
 
     [Fact]

@@ -5,9 +5,15 @@ using AgentView.Core.Desktop;
 
 namespace AgentView.App.Desktop;
 
-/// <summary>What is over a character's head: a line of text, or else the call mark.</summary>
+/// <summary>One bubble of a character: a line of text or an emote glyph, and when (monotonic) it is on screen.</summary>
+internal sealed record BubbleLine(string Text, bool Emote, long From, long Until);
+
+/// <summary>What is over a character's head: a line of text or an emote, or else the call mark.</summary>
 internal sealed class SpeechBubble : Border
 {
+    private static readonly FontFamily EmojiFont = new("Segoe UI Emoji");
+    private static readonly FontFamily TextFont = SystemFonts.MessageFontFamily;
+
     private readonly TextBlock _text = new()
     {
         TextWrapping = TextWrapping.Wrap,
@@ -33,19 +39,22 @@ internal sealed class SpeechBubble : Border
     /// <summary>The text on screen, or null while hidden.</summary>
     internal string? Text => Visibility == Visibility.Visible ? _text.Text : null;
 
-    internal void Show(string? line, CallBubble call)
+    internal void Show(BubbleLine? line, CallBubble call)
     {
-        string? text = line ?? call switch
+        string? text = line?.Text ?? call switch
         {
             CallBubble.Question => "?",
             CallBubble.Alert => "!",
             _ => null,
         };
         Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
-        if (text is not null && _text.Text != text)
+        bool emote = line is { Emote: true };
+        FontFamily font = emote ? EmojiFont : TextFont;
+        if (text is not null && (_text.Text != text || _text.FontFamily != font))
         {
             _text.Text = text;
-            _text.FontSize = line is null ? 20 : 13;
+            _text.FontFamily = font;
+            _text.FontSize = line is null || emote ? 20 : 13;
             _text.FontWeight = line is null ? FontWeights.Bold : FontWeights.Normal;
         }
     }

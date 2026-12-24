@@ -249,17 +249,17 @@ public sealed class F8_MoodTests
     [Fact]
     public void BandChange_ChangesTheDialoguePoolPicked()
     {
-        string LineAt(double mood)
+        string IconAt(double mood)
         {
             using var g = new G3Rig(SaveCopyWithMood(mood));
             g.Do(CommandKinds.Talk, "hatsune_miku");
-            return g.Last!.LineKey;
+            return Assert.Single(g.Last!.Icons);
         }
 
         // dialogue.json default set: talk/normal has one line per mood band (low / mid / high).
-        Assert.Equal("dialogue.talk.normal.low", LineAt(10));
-        Assert.Equal("dialogue.talk.normal.mid", LineAt(50));
-        Assert.Equal("dialogue.talk.normal.high", LineAt(90));
+        Assert.Equal("tired", IconAt(10));
+        Assert.Equal("smile", IconAt(50));
+        Assert.Equal("grin", IconAt(90));
     }
 
     [Fact]

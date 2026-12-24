@@ -186,7 +186,7 @@ public sealed class F4_CharacterTests
         SaveModel save = Fx.Save(0, "hatsune_miku");
         using var g = new G3Rig(save);
         g.Do(CommandKinds.Talk, "hatsune_miku");
-        string firstLine = g.Last!.LineKey;
+        IReadOnlyList<string> firstIcons = g.Last!.Icons;
         string firstPose = g.Last!.PoseKey;
 
         Assert.True(g.Do(CommandKinds.Rename, "hatsune_miku", text: "Hachi").Ok);
@@ -195,7 +195,7 @@ public sealed class F4_CharacterTests
         Assert.Equal("Hachi", g.Snap.Characters!.Single().DisplayName);
         Assert.Equal("hatsune_miku", g.Snap.Roster.Single().CharId);
         Assert.Equal("default", g.Snap.Roster.Single().SkinId);
-        Assert.Equal(firstLine, g.Last!.LineKey);
+        Assert.Equal(firstIcons, g.Last!.Icons);
         Assert.Equal(firstPose, g.Last!.PoseKey);
         Assert.Contains(Fx.Data.Characters.Characters, c => c.Id == "hatsune_miku");
     }

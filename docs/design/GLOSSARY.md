@@ -117,6 +117,7 @@ GAME_DESIGN·ART_SPEC·`docs/spec/`·`docs/tech/`·코드·데이터 파일은 �
 | 끌어서 옮기기 | Drag and Drop | `drag_carry` | 숙소 창·바탕화면의 캐릭터를 눌러 끌어 다른 자리에 놓는 조작. 지목 행동이 아니다(애정·척도 무변화) |
 | 집힌 포즈 | Carried Pose | `carried` | 끌려 가는 동안의 동작 |
 | 말풍선 | Speech Bubble | `bubble_*` | 숙소 창·바탕화면의 상태 말풍선(띠에서는 상태 배지가 대신함) |
+| 이모티콘 | Emote | `emote` | 캐릭터가 문장 대신 말풍선에 보이는 글자 하나. 이름과 글자는 `emotes.json`이 정한다(F9, F10) |
 
 ## 6. 게임 시스템
 

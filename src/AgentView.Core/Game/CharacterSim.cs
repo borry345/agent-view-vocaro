@@ -443,8 +443,7 @@ public sealed class CharacterSim
             }
         }
 
-        string lineKey = best?.LineKey ?? "dialogue." + action + "." + reaction;
-        return new Reaction(kind, lineKey, PoseFor(reaction));
+        return new Reaction(kind, best?.Icons ?? Array.Empty<string>(), PoseFor(reaction));
     }
 
     private IReadOnlyList<DialogueLine> DialogueSet(string charId)
