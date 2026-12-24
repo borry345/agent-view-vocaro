@@ -5,6 +5,7 @@
 ```
 characters/<캐릭터 id>/<스킨 id>/
   portrait.png        초상화
+  original.png        리그를 만든 원본 그림 (쓰지 않는다)
   rig/                chibi-rig 캐릭터 폴더 (없어도 된다)
     character.json
     images/

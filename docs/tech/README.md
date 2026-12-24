@@ -62,7 +62,7 @@ AgentView.App     →  위 전부         WPF 창, 트레이, 조립
 | `Win32` | 창 목록, 전체 화면 감지, 모니터 배율 |
 | `Dialogs` | 알림 대화상자(`NoticeDialog`) |
 
-`BandRenderer`, `BandScene`, `BandMetrics`, `SpriteSheets`, `Core/Layout/BodyLayout`은 예전 가로 띠(방 그림)의 코드다. 지금은 온보딩 첫 쪽의 방 미리보기가 쓴다.
+`BandRenderer`, `BandScene`, `BandMetrics`, `SpriteSheets`, `Core/Layout/BodyLayout`은 예전 가로 띠(방 그림)의 코드다. 지금은 온보딩 첫 쪽의 방 미리보기와 상점 창이 쓴다.
 
 ## 디스크의 파일
 
@@ -143,7 +143,7 @@ Claude Code ──훅 실행──▶ agentview-hook.exe ──한 줄 추가─
 | 훅 명령 문자열 | `Installer/HookInstaller.BuildCommand` |
 | 스키마 검증 | `Data/SchemaValidator` |
 
-설정(`settings`), 훅 표시 정보(`hook`), 띠를 집어넣은 상태(`tucked`), 온보딩을 마칠 때의 읽은 위치(`ingest`)는 게임 규칙이 아니라서 `App`이 세이브를 직접 바꾸고 저장을 요청한다. 그 밖의 변경은 `Engine.Command`를 거친다.
+설정(`settings`), 훅 표시 정보(`hook`), 잠시 치운 카드(`tucked`), 온보딩을 마칠 때의 읽은 위치(`ingest`)는 게임 규칙이 아니라서 `App`이 세이브를 직접 바꾸고 저장을 요청한다. 그 밖의 변경은 `Engine.Command`를 거친다.
 
 ## 테스트
 

@@ -9,7 +9,7 @@
 | 파일 | 내용 |
 |---|---|
 | `save.json` | 세이브 |
-| `save.bak.json` | 직전에 성공한 세이브 |
+| `save.bak.json` | 마지막으로 앱을 켤 때 읽은 세이브 |
 | `save.json.tmp` | 쓰는 중인 파일 |
 | `save.corrupt-YYYYMMDD-HHMMSS.json` | 읽지 못한 세이브를 남겨 둔 것(백업은 `save.bak.corrupt-…`) |
 | `save.v<N>.bak.json` | 버전을 올리기 전의 원본 |
@@ -34,7 +34,7 @@ UTF-8, BOM 없음, 들여쓰기 2칸, 줄바꿈 `\n`. 한글은 `\uXXXX`로 바�
 | `cheer_cooldowns`, `last_big_gift_ms`, `streaks` | 응원·선물의 쿨다운과 연속 횟수 |
 | `ingest` | 읽은 위치(`transcript.md`) |
 | `gate_closed_at` | 설치 안내로 읽기가 멈춘 시각. 열려 있으면 null |
-| `settings`, `tucked` | 설정, 집어넣은 카드 |
+| `settings`, `tucked` | 설정, 잠시 치운 카드 |
 | `hook` | 훅 설치 상태의 표시용 사본. 원본은 `install_state.json`이다 |
 
 - 세션 하나를 가리키는 키는 메인 `<세션 ID>#m<배정 순번>`, 하위 `<세션 ID>#a<에이전트 ID>`다. `cheer_cooldowns`가 쓴다. 번호가 재사용돼도 쿨다운이 이어지지 않는다.

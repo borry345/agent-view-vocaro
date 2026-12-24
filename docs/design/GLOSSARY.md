@@ -44,7 +44,7 @@ GAME_DESIGN·ART_SPEC·`docs/spec/`·`docs/tech/`·코드·데이터 파일은 �
 | 세션 툴팁 | Session Tooltip | `session_tooltip` | 설정으로 켜는 말풍선. 카드의 왼쪽(화면 안쪽)에 뜬다. 머리글(라벨·폴더명) / 본문(도구 이름·상태) / 바닥글(하위 에이전트 수) | 1번 말풍선, quick chat bubble |
 | 라벨 내용 설정 | Label Source | `label_source` | 설정 항목. 값 `title` / `folder`. 기본값은 데이터(F20) | — |
 | 토큰 링 | Token Ring | `token_ring` | 아바타 테두리의 사용량 게이지. 만들지 않았다 | 3번 원 테두리, 토큰량 |
-| 호출 강조 | Call Highlight | `call_highlight` | "?"·"!" 카드의 테두리 강조(`call_ring` 에셋) | 강조 테두리 |
+| 호출 강조 | Call Highlight | `call_highlight` | "?"·"!" 카드의 테두리 강조(코드가 그린다) | 강조 테두리 |
 | 넘침 표시 | Overflow Chip | `overflow_chip` | 화면(작업 영역) 높이를 넘는 카드 수를 "+N"으로 | +N 배지 |
 | HUD 축약 | Bar HUD | `bar_hud` | 세로 띠 맨 아래의 음표 잔액·호출 수·앱 경고 아이콘·접힌 수 표시. 잠금 토글은 만들지 않았다 | HUD, 미니 HUD |
 | 띠 집어넣기 | Bar Stow | `bar_stow` | 요약 띠를 오른쪽으로 끌어 화면 가장자리 안으로 넣는 조작과 그 상태. 가장자리에 손잡이만 남고, 끌거나 눌러 다시 꺼낸다. 트레이 "띠 숨기기"(완전 숨김)와 다르다 | 띠 숨기기, 접기 |
@@ -54,7 +54,7 @@ GAME_DESIGN·ART_SPEC·`docs/spec/`·`docs/tech/`·코드·데이터 파일은 �
 | 하위 트리 | Subagent Tree | `subagent_tree` | 카드 아래로 펼쳐지는 하위 에이전트 목록(띠 안에 그리며 펼치면 띠가 길어지고 다른 카드가 밀린다) | 트리 구조, tasks 엿보기 |
 | 트리 행 | Subagent Row | `subagent_row` | 하위 에이전트 1개 = 상태 점 + 행 라벨 | 6-1·6-2 |
 | 상태 점 | Status Dot | `status_dot` | 트리 행의 작은 상태 표시(색 + 기호: `dot_working`·`dot_done`·`dot_calling`·`dot_error`) | 6-1 동그라미 |
-| 행 라벨 | Row Label | `row_label` | "종류 이름 · 도구 이름 중"(`agent_type`·`tool_name`). 종류 이름이 없으면 "하위 n" | 6-2 |
+| 행 라벨 | Row Label | `row_label` | "종류 이름 · 도구 이름"(`agent_type`·`tool_name`). 종류 이름이 없으면 "하위 n" | 6-2 |
 | 휴식 카드 | Idle Card | `idle_card` | 세션이 배정되지 않은 명단 캐릭터의 카드. `bar_scope = everyone`일 때만 보이고 정렬 맨 뒤. 휴직 캐릭터는 제외. 배지 `badge_idle` | 휴식 칸 |
 | 퇴근 카드 | Off-duty Card | `off_duty_card` | 세션이 퇴근한 뒤 데이터 값 N분 동안 반투명으로 남는 카드. 같은 세션이 다시 출근하면 즉시 지운다 | 퇴근 오버레이 |
 | 남은 시간 게이지 | Deadline Gauge | `deadline_gauge` | 응답 창 버튼이 유효한 남은 시간. 응답 창 안과 카드의 "!"·"?" 배지 둘레 두 곳에 렌더러가 그린다. 토큰 링과 다른 자리. 만들지 않았다 | 유효 고리, 남은 시간 고리 |
@@ -62,7 +62,7 @@ GAME_DESIGN·ART_SPEC·`docs/spec/`·`docs/tech/`·코드·데이터 파일은 �
 | 잠시 치우기 | Tuck Away | `tuck_away` | 카드 우클릭 항목. 세션 유무와 무관하게 그 카드를 접는다. 세션이 "?"·"!"가 되면 자동으로 펼침, 퇴근하면 해제 | 숨기기 |
 | 띠 표시 범위 | Bar Scope | `bar_scope` | 전역 설정. `sessions_only`(기본: 세션 카드만) / `everyone`(휴식 카드 포함). 세션 0개면 띠는 HUD만 | 표시 모드 토글 |
 | 접힌 수 표시 | Tucked Chip | `tucked_chip` | HUD 옆의 접힌 카드 수. 클릭 = 전부 펼침 | 접힌 숫자 |
-| 휴직 | On Leave | `on_leave` | 캐릭터 단위 토글(숙소 창 명단 우클릭 "휴직/복직"). 배정 풀 제외, 시간에 따른 척도 하락·애정 증가만 동결(지목 행동은 반영), 띠 미표시. 표시가 아니라 게임 규칙 | 비활성화, 휴가 |
+| 휴직 | On Leave | `on_leave` | 캐릭터 단위 토글(숙소 창 명단 우클릭 "휴직/복직", 만들지 않았다). 배정 풀 제외, 시간에 따른 척도 하락·애정 증가만 동결(지목 행동은 반영), 띠 미표시. 표시가 아니라 게임 규칙 | 비활성화, 휴가 |
 | 호출 대상 요청 | Call Target | `call_target` | 호출 중인 세션 카드의 좌클릭·통합 메뉴 "응답…"이 여는 요청 = 그 세션에서 가장 오래 기다린 요청(메인·하위 불문). 트리 행 좌클릭은 그 행의 요청 | |
 | 연대기 자막 | Chronicle Caption | `chronicle_caption` | 연대기 사건의 한 줄 표시. 숙소 창에만 나오고 요약 띠에는 없다. 숙소 창이 닫혀 있는 동안 생긴 것은 버린다 | 띠 자막 |
 
@@ -94,7 +94,7 @@ GAME_DESIGN·ART_SPEC·`docs/spec/`·`docs/tech/`·코드·데이터 파일은 �
 | 호기 | Unit | `unit` | 세션/하위 에이전트에 대응하는 몸. 메인 = 1호기, 하위 = n호기 | 몸 |
 | 캐릭터 | Character | `char_id` | 보컬로이드 한 종(애정·배정 단위) | — |
 | 스킨 | Skin | `skin_id` | 같은 캐릭터의 외형 바리에이션(그림 묶음) | 의상 |
-| 개명 | Rename | `rename` | **캐릭터의 표시 이름(별명)**을 바꾸는 지목 행동(숙소 창·바탕화면 통합 메뉴). 그림·대사·정체성은 그대로이고 1~12자(데이터 값). 세션 라벨(세션 제목·폴더명)과는 무관하다(F9 ③) | 이름 바꾸기(세션 이름으로 오해하기 쉬움) |
+| 개명 | Rename | `rename` | **캐릭터의 표시 이름(별명)**을 바꾸는 지목 행동(메뉴는 아직 없다). 그림·정체성은 그대로이고 1~12자(데이터 값). 세션 라벨(세션 제목·폴더명)과는 무관하다(F9 ③) | 이름 바꾸기(세션 이름으로 오해하기 쉬움) |
 | 널 캐릭터 | Null Character | `null_character` | 명단을 넘은 초과 세션이 맡는 회색 틴트 캐릭터 | 회색 실루엣 |
 | 세션 제목 | Session Title | `session_title` | SessionStart 훅이 주는 세션 제목(선택 필드). 세션 라벨의 원천이며 없으면 `sid` 앞 8자. 이벤트 파일과 앱 메모리에만 둔다 | 세션명, 닉네임 |
 | 폴더명 | Folder Label | `folder_label` | cwd 마지막 경로 요소 | 작업 환경 위치 |
@@ -116,7 +116,7 @@ GAME_DESIGN·ART_SPEC·`docs/spec/`·`docs/tech/`·코드·데이터 파일은 �
 | 뒤집기 | Flip | `flippable` | 가구의 좌우 뒤집기(배치 모드 토글). 회전은 없다(ART_SPEC §6b) |
 | 끌어서 옮기기 | Drag and Drop | `drag_carry` | 숙소 창·바탕화면의 캐릭터를 눌러 끌어 다른 자리에 놓는 조작. 지목 행동이 아니다(애정·척도 무변화) |
 | 집힌 포즈 | Carried Pose | `carried` | 끌려 가는 동안의 동작 |
-| 말풍선 | Speech Bubble | `bubble_*` | 숙소 창·바탕화면의 상태 말풍선(띠에서는 상태 배지가 대신함) |
+| 말풍선 | Speech Bubble | `bubble_*` | 바탕화면 캐릭터 머리 위의 이모티콘, 실패 안내 글, 호출 표시 "?"·"!"(띠에서는 상태 배지가 대신함) |
 | 이모티콘 | Emote | `emote` | 캐릭터가 문장 대신 말풍선에 보이는 글자 하나. 이름과 글자는 `emotes.json`이 정한다(F9, F10) |
 
 ## 6. 게임 시스템

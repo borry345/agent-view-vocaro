@@ -1,7 +1,7 @@
 # agentview
 
-캐릭터가 바탕화면을 돌아다니는 Windows 앱입니다. 창 위를 걷고, 끌어서 던지거나 쓰다듬거나 말을 걸 수 있고, 캐릭터끼리 인사하고 이야기합니다.
-Claude Code 훅을 설치하면 세션마다 캐릭터가 붙어, 일하는 중·질문·허락 요청을 몸짓과 화면 아래 카드 띠로 알려 줍니다.
+캐릭터가 바탕화면을 돌아다니는 Windows 앱입니다. 창 위를 걷고, 끌어서 던지거나 쓰다듬거나 말을 걸 수 있고, 캐릭터끼리 하이파이브하고 이모티콘으로 이야기합니다.
+Claude Code 훅을 설치하면 세션마다 캐릭터가 붙어, 일하는 중·질문·허락 요청을 몸짓과 화면 오른쪽 카드 띠로 알려 줍니다.
 지금 판(v0.1.0)은 훅을 설치해야 캐릭터가 나옵니다.
 비공식·비영리 팬 제작물이며, 공식 일러스트·로고·음성은 쓰지 않습니다(크레딧은 앱의 설정 → 정보 탭).
 
@@ -65,7 +65,7 @@ Claude Code 훅을 설치하면 세션마다 캐릭터가 붙어, 일하는 중�
 | 던지기·낙하·착지 | `src/AgentView.Core/Desktop/BodyPhysics.cs` |
 | 수치(크기·속도·동작 시간·던지기) | `src/AgentView.Data/Default/desktop.json` (+ `Schemas/desktop.schema.json`) |
 | 바탕화면 캐릭터·우클릭 메뉴 | `src/AgentView.App/Desktop/DesktopStage.cs` |
-| 하단 띠·세션 메뉴·응답 창 | `src/AgentView.App/Cards/` |
+| 요약 띠·세션 메뉴·응답 창 | `src/AgentView.App/Cards/` |
 | 캐릭터 그림·리그 | `assets/characters/<id>/default/` |
 
 ## 문서

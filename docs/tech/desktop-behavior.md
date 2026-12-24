@@ -64,7 +64,7 @@
 | | `on`: 다른 캐릭터 때문에 시작한다. `finished`(작업이 끝남), `chatter`(`of` 종류의 잡담), `working`(제자리에서 작업 중), `motion`(`of` 동작을 하는 중) |
 | `within` | `on`의 최대 거리(크기 100%의 DIP, 같은 표면). 없으면 거리와 표면을 보지 않는다 |
 | `weight` | `on`이 같은 때에 여럿 맞으면 이 비율로 고른다. 없으면 1 |
-| `cooldown_sec` | 같은 상대에게 다시 시작하기까지의 시간 |
+| `cooldown_sec` | 같은 상대에게 다시 시작하기까지의 시간. `chatter`에는 쓰지 않는다 |
 | `with` | `"partner"`면 둘이 같은 단계를 함께 한다. `every_sec`와 `chatter`에는 꼭 적고, 다른 시작에는 적지 않는다 |
 | `when.pose` | `stand` 또는 `transitions`의 자세 이름. 이 자세일 때만 한다. 없으면 어느 자세에서든 하고, 필요하면 일어난다 |
 
@@ -84,7 +84,7 @@
 - 동작 시간은 자세를 다 바꾼 뒤부터 센다.
 - 끝이 있는 리그 동작을 이어서 또 하면 처음부터 다시 재생하고, 반복 동작은 끊지 않고 잇는다(`ActorBrain.Round`, `ActorBody.Repeat`).
 - `ActorBrain`은 다른 캐릭터를 모른다. 누구와 언제 할지는 무대가 정하고, 갈 자리와 볼 방향을 `Start`로 넘긴다. 무대에서 둘이 하는 것은 `Together`(간격)와 `Chatter`(잡담)가, 반응은 `React`가 맡는다.
-- `finished`와 `chatter`는 일어난 때에 한 번 보고, 하던 데이터 행동을 바꾼다. `working`과 `motion`은 프레임마다 보고, 하던 반응이 끝난 캐릭터만 시작한다. 방금 끝낸 행동은 이어서 다시 고르지 않는다.
+- `finished`와 `chatter`는 일어난 때에 한 번 보고, 하던 데이터 행동을 바꾼다. `working`과 `motion`은 프레임마다 보고, 하던 반응이 끝난 캐릭터만 시작한다. `working`과 `motion`으로 방금 끝낸 행동은 이어서 다시 고르지 않는다.
 - 반응이 끝나면 하던 혼자 하는 행동의 남은 시간을 잇는다. `face`나 `approach`가 있었으면 새로 고른다.
 - 손이 닿는지는 리그 그림에 달려 있고 코드는 확인하지 않는다.
 
@@ -115,7 +115,7 @@
 | 앉거나 누워서 하는 동작 | 위에 더해 `transitions`의 그 자세 목록과 `sink` |
 | 사용자가 시키는 새 반응 | `ActorBrain`에 메서드, 무대의 메뉴 처리, 메뉴 항목(`IDesktopActions`) |
 | 새 이모티콘 | `emotes.json`에 이름과 글자, 쓰는 곳(`chatter.json`, `dialogue.json`)에 그 이름, 기본값을 단언하는 `DefaultDataTests` |
-| 효과 그림·소리를 동작에 맞추기 | `Core/Desktop/EffectTimeline`, `SoundCues`, 무대의 `Effect` |
+| 효과 그림·소리를 동작에 맞추기 | `Core/Desktop/EffectTimeline`, 무대의 `Effect` |
 | 동작에 응원봉·음표 띄우기 | `desktop.json`의 `motion_effects`에 동작과 효과 이름. 높이는 리그가 동작마다 한 번 잰 머리 위치를 따른다(`ActorBody.HeadDrop`). 새 효과 이름은 `desktop.schema.json`의 이름 목록, `EffectTimeline`, `ActorEffects`, `ActorWindow`, 무대의 `MotionEffect` |
 
 ## 한계

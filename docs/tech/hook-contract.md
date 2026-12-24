@@ -35,7 +35,7 @@ Claude Code 훅 자체의 동작(이벤트 종류, 입력 필드, timeout)은 `h
 | `cwd` | 작업 폴더 |
 | `pm` | 권한 모드 |
 | `kind` | 알림 종류. 명령줄 `--kind`로 받는다 |
-| `host_pid` | 터미널 창을 가진 조상 프로세스의 PID |
+| `host_pid` | 터미널 창을 가진 조상 프로세스(또는 조상의 콘솔 창을 가진 프로세스)의 PID |
 | `ancestors` | 조상 사슬 `[[pid, 생성 시각 ms 또는 null], …]`. 가까운 순, 훅 자신은 뺀다. 최대 16개 |
 | `agent_type` | 하위 에이전트 종류. 빈 문자열이면 Claude Code 내부 에이전트다 |
 | `session_title` | 세션 이름(SessionStart에만) |
@@ -59,7 +59,7 @@ Claude Code 훅 자체의 동작(이벤트 종류, 입력 필드, timeout)은 `h
 
 `PermissionRequest`이면 이벤트 줄을 쓴 **뒤에** 앱으로 요약을 보낸다. 앱이 없거나 느려도 이벤트 줄은 남는다.
 
-- 이름: `agentview-ask-` + SHA-256(앱 데이터 폴더 경로를 대문자로 바꾼 것)의 앞 16자(16진). 데이터 폴더마다 파이프가 하나다(시험 프로필과 실제 프로필이 섞이지 않는다).
+- 이름: `agentview-ask-` + SHA-256(`%LOCALAPPDATA%\agentview` 경로를 대문자로 바꾼 것)의 앞 16자(16진). 데이터 폴더마다 파이프가 하나다(시험 프로필과 실제 프로필이 섞이지 않는다).
 - 방향은 훅 → 앱 한쪽이다. `CurrentUserOnly`. 연결은 200ms까지만 기다린다.
 - 한 줄 JSON: `{sid, aid, tool, ts, summary, questions}`.
   - `summary`: 명령은 앞 80자, 파일 도구는 파일 이름만, 그 밖은 없음(`Hook/InputSummary`).

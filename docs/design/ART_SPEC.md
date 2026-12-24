@@ -57,7 +57,7 @@
 
 | 그림 | 이름 | 크기 | 지금 |
 |---|---|---|---|
-| 상태 배지 11종 | `badges.json`의 `icon` 값(`badge_working` 등) | 64×64 | `badges.json`의 `placeholder` 글자 |
+| 상태 배지 11종 | `badges.json`의 `icon` 값(`badge_working` 등) | 64×64 | 코드가 그린다(`BadgeIcons`) |
 | 하위 트리의 상태 점 4종 | `dot_working`, `dot_done`, `dot_calling`, `dot_error` | 작게 보이므로 색과 기호를 함께 쓴다 | 코드가 그린다 |
 | 말풍선 틀 | `bubble_frame.png` | 96×80 | 코드가 그린다 |
 

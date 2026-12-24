@@ -33,6 +33,46 @@
 
 사용자가 말하기 전에는 시작하지 않는 것: 노래 추천(캐릭터가 스스로 노래하는 행동), LLM 대화(F25), 지목 행동 메뉴, 자기(`sleep`, 침대 그림이 생긴 뒤).
 
+## 문서 점검에서 남은 것 (2026-12-24)
+
+문서 전체를 코드와 대조했다. 틀린 문장은 고쳤고 아래가 남았다. 줄 번호는 적지 않았으니 문서에서 찾아 확인한 뒤에 고친다.
+
+사용자가 정할 것:
+- 중복과 경위 문구를 어디까지 걷어낼지. 수용 기준이 본문을 되풀이하는 곳(F01, F02, F03, F04, F05, F07, F09, F13, F15, F16, F19, F20, F22, F24), 문서끼리 같은 내용을 적은 곳(F15와 F22, F23과 backlog, `docs/tech/README.md`와 `ids.md`·`transcript.md`, `open_decisions.md`와 `measurements.md`), "예전에는" 식의 문구(F06, F07, F09, F14, `docs/spec/README.md`). 수용 기준을 지울 때는 테스트가 그 기준을 인용하는지 먼저 본다.
+- `docs/design/credits_draft.md`를 지울지. `credits.json`과 내용이 같다.
+- 크레딧 고지문(`credits.json`): 응원봉 제작자 표기가 없고, 없는 "!" 이펙트 그림을 적고 있고, "대사는 2차 창작물" 구절이 남아 있다.
+- 캐릭터 폴더의 `original.png` 세 장: 쓰지 않는데 배포물에 들어가고 `assets/CREDITS.md`에 출처 줄이 없다. 배포에서 뺄지, 출처를 적을지.
+- GLOSSARY의 식별자 약 30개가 코드에 없는 이름이다(`summary_bar`, `peek_alert`, `status_dot` 등). 실제 이름으로 바꿀지, 칸을 비울지. "완료 효과"와 "완수 연출"도 한 이름으로 맞춘다.
+- 이 문서의 통과 수 표. `docs/verification_policy.md`는 통과 수를 문서에 고정하지 않는다고 한다.
+- F16 "원본을 처음 한 번 백업한다": 코드는 설치·제거 때마다 덮어쓴다. 코드를 고칠지 명세를 고칠지. "파일의 나머지는 그대로 둔다"도 한 줄짜리 배열·객체가 여러 줄로 펼쳐지는 점이 빠져 있다.
+- F07 "대파": 화면의 이름은 "파"다. 어느 쪽에 맞출지.
+- F03 "카드가 열리기 전의 토큰은 소급하지 않는다": 코드는 잡아 두었다가 카드가 열리면 준다.
+- `open_decisions.md`의 결정 표에서 값이 이미 명세에 있는 행(D32, D34, D36~D39)과 정리된 M1~M3을 줄일지.
+
+코드가 명세대로 하지 않는 것(`open_decisions.md` "남은 결함·빈틈"에 없는 것, 적어 넣는다):
+- 포인터가 띠 위에 있으면 배지 갱신이 포인터가 나갈 때까지 미뤄진다. F13은 "즉시"라고 한다.
+- 응답 창을 연 채 세션이 떠나면 "이미 처리됨" 안내 없이 창이 닫힌다(F22).
+- `characters.json`의 널 캐릭터 `tint`, `timing.json`의 `response_window_sec`, 세이브의 `hints_shown`은 읽는 코드가 없다.
+- `ui.json`의 띠 치수 일부(`card_width`, `avatar_size`, `badge_size`, `off_duty_alpha`, `gauge_width`, `gauge_color`)는 그릴 때 쓰이지 않는다.
+
+명세에 더할 규칙(코드에는 있다):
+- F23: 크기를 바꾸면 캐릭터를 다시 만들어 위치와 토라짐이 처음으로 돌아간다. 메뉴의 "말 걸기"는 토라진 캐릭터에게도 된다. 양쪽 다 자리가 없으면 그 행동을 건너뛴다. 앱 자신의 창과 도구 창은 표면이 아니다. 새 캐릭터는 바닥의 무작위 자리에 나온다.
+- F07·F09: 상점에서 산 간식은 쓸 화면이 없다. 우클릭 "간식"은 재고가 아니라 재화 50을 쓴다. 좋아하는 간식 목록(`snack_exceptions`)이 비어 있어 "좋아함" 반응은 나오지 않는다.
+- F08·F09: 기분 구간과 애정 단계에 따라 달라지는 이모티콘은 말 걸기에만 있다. 하위 에이전트만 일해도 기분이 오른다.
+- F01: `SessionStart`만으로는 카드가 생기지 않는다. 시간 값의 데이터 키(`off_duty_threshold_min`, `humming_min`, `complete_effect_sec`). `headless_turn_end_fallback`.
+- F02·F22: 캐릭터 교체 메뉴는 다른 명단원이 있을 때만 나오고 쓰는 중인 캐릭터에 "(사용 중)"이 붙는다.
+- F04·F09: 캐릭터의 `dialogue_set`이 반응 묶음을 고르고 없으면 `default`를 쓴다. 개명은 앞뒤 공백을 떼고 제어 문자를 받지 않는다.
+- F10: 조건에 맞는 줄은 종류와 상관없이 같은 확률로 뽑힌다.
+- F12: 훅이 끊긴 동안의 턴도 경험치를 주지 않는다.
+- F13: 트레이 "상점"과 "충원"이 같은 탭을 연다. 띠를 숨긴 동안 트레이 항목은 "띠 보이기"다. "보냄" 소리는 쉬던 세션이 다시 일할 때도 난다.
+- F14·F15: 세이브가 널 세션의 `cwd`와 폴더 키를 담는다. 잘못된 `band_pos`는 손상으로 보지 않는다.
+- F16: 자체 점검이 도는 때(시작, 설치 뒤, 실패로 막힌 동안의 재확인). 문제 목록의 "폴더 열기"와 "기본값으로 복구"가 하는 일.
+- F20: `timing.json`·`hook_mapping.json` 행에 빠진 값.
+- `docs/tech/`: 디스크 표의 `install_state.json`과 `settings.json.agentview.bak`, `transcript.md` 표의 `sessionId`·`cwd`·`agentId`, 새 행동을 넣을 때 고칠 곳의 `CrossValidator.CheckBehaviors`, `ids.md`의 TECH_SPEC 2.5·CODING_GUIDE 설명.
+- `docs/tech/planned.md`: 가구 `kind`의 `sofa`, 벽 선반 id(`shelf`와 ART_SPEC의 `shelf_wall`), 새 파일 이름 `behavior.json`이 `behaviors.json`과 헷갈린다.
+- ART_SPEC: `assets/ui`의 그림을 읽는 코드가 없다. `assets/README.md`의 폴더 그림에 `body.png`와 `characters/base/`가 없다.
+- `open_decisions.md` "미확인": `sing`을 보지 않았다는 줄이 뒤의 줄과 어긋난다. 토라진 얼굴은 "정할 것"에 없다.
+
 ## 미뤄 둔 것: 지목 행동 메뉴 (F9, F23)
 
 브랜치 `wip/target-actions`. 바탕화면 캐릭터의 우클릭 메뉴에 선물(간식만), 응원, 즐겨찾기, 개명을 넣었다. 옛 캐릭터 id와 세이브 형식 버전 3 기준이라, 이어 갈 때 먼저 지금 브랜치에 맞춘다. 반응 대사도 이모티콘으로 바꾼다. 이어 갈 때 남은 것:
